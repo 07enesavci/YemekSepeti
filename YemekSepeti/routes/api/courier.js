@@ -821,38 +821,8 @@ router.put("/profile", async (req, res) => {
 
         updateValues.push(courierId);
 
-        try {
-            await db.execute(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`, updateValues);
-        } catch (dbError) {
-            if (dbError.code === 'ER_BAD_FIELD_ERROR') {
-                try {
-                    const columnsCheck = await db.query(`
-                        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-                        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
-                        AND COLUMN_NAME IN ('courier_status', 'vehicle_type')
-                    `);
-                    const existingColumns = columnsCheck.map(col => col.COLUMN_NAME);
-                    if (!existingColumns.includes('courier_status')) {
-                        await db.execute("ALTER TABLE users ADD COLUMN courier_status ENUM('online', 'offline') DEFAULT 'online'");
-                    }
-                    if (!existingColumns.includes('vehicle_type')) {
-                        await db.execute("ALTER TABLE users ADD COLUMN vehicle_type ENUM('motorcycle', 'car', 'bicycle') DEFAULT 'motorcycle'");
-                    }
-                    await db.execute(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`, updateValues);
-                } catch (alterError) {
-                    const fallbackFields = [];
-                    const fallbackValues = [];
-                    if (fullname) { fallbackFields.push("fullname = ?"); fallbackValues.push(fullname); }
-                    if (phone) { fallbackFields.push("phone = ?"); fallbackValues.push(phone); }
-                    if (fallbackFields.length > 0) {
-                        fallbackValues.push(courierId);
-                        await db.execute(`UPDATE users SET ${fallbackFields.join(', ')} WHERE id = ?`, fallbackValues);
-                    }
-                }
-            } else {
-                throw dbError;
-            }
-        }
+        // courier_status / vehicle_type kolonları migration 001'de garanti edilir
+        await db.execute(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`, updateValues);
 
         if (req.session.user) {
             if (fullname) req.session.user.fullname = fullname;
@@ -941,24 +911,13 @@ router.put("/location", async (req, res) => {
         const courierId = req.session.user.id;
         if (!courierId) return res.status(401).json({ success: false, message: "Oturum bulunamadı." });
         
-        const { latitude, longitude } = req.body;
-        if (!latitude || !longitude) return res.status(400).json({ success: false, message: "Koordinatlar eksik." });
-
-        try {
-            await db.execute(`UPDATE users SET last_latitude = ?, last_longitude = ? WHERE id = ?`, [latitude, longitude, courierId]);
-        } catch (dbError) {
-            if (dbError.code === 'ER_BAD_FIELD_ERROR') {
-                try {
-                    await db.execute("ALTER TABLE users ADD COLUMN last_latitude DECIMAL(10,8) NULL, ADD COLUMN last_longitude DECIMAL(11,8) NULL");
-                    await db.execute(`UPDATE users SET last_latitude = ?, last_longitude = ? WHERE id = ?`, [latitude, longitude, courierId]);
-                } catch (alterErr) {
-                    console.error('Konum DB update/alter hatası:', alterErr);
-                    return res.status(500).json({ success: false, message: "Sütunlar oluşturulamadı." });
-                }
-            } else {
-                throw dbError;
-            }
+        const lat = parseFloat(req.body && req.body.latitude);
+        const lng = parseFloat(req.body && req.body.longitude);
+        if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return res.status(400).json({ success: false, message: "Geçerli enlem/boylam girin." });
         }
+        // Kolonlar migration 001'de garanti edilir (request içinde ALTER TABLE yapılmaz)
+        await db.execute(`UPDATE users SET last_latitude = ?, last_longitude = ? WHERE id = ?`, [lat, lng, courierId]);
         res.json({ success: true });
     } catch (error) {
         console.error('IDLE LOCATION UPDATE HATA:', error);

@@ -643,6 +643,7 @@ router.get("/payment-cards", requireRole('buyer'), async (req, res) => {
                     id,
                     card_name,
                     card_number,
+                    iyzico_card_token,
                     card_expiry_month,
                     card_expiry_year,
                     is_default,
@@ -665,7 +666,9 @@ router.get("/payment-cards", requireRole('buyer'), async (req, res) => {
                     cardLastFour: lastFour,
                     expiryMonth: card.card_expiry_month,
                     expiryYear: card.card_expiry_year,
-                    isDefault: card.is_default === 1 || card.is_default === true
+                    isDefault: card.is_default === 1 || card.is_default === true,
+                    // Token'lı (iyzico kasasında) kartlarda ödeme için CVC gerekmez
+                    isTokenized: !!card.iyzico_card_token
                 };
             });
             res.json({
