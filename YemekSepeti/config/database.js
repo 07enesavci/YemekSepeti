@@ -1,71 +1,70 @@
-const mysql = require('mysql2/promise');
+/**
+ * Ham SQL erişimi — TEK bağlantı havuzu.
+ *
+ * Eskiden burada ayrı bir mysql2 havuzu (10 bağlantı) vardı; Sequelize de kendi havuzunu (10) açıyordu.
+ * Aynı veritabanına iki bağımsız havuz → 20 bağlantıya kadar çıkış, iki farklı SSL/timezone ayarı ve
+ * birbirinden habersiz transaction'lar. Artık ham sorgular da Sequelize'ın havuzundan bağlantı ödünç alır.
+ *
+ * API geriye dönük uyumludur:
+ *   db.query(sql, params)      → satırlar
+ *   db.execute(sql, params)    → ResultSetHeader (insertId, affectedRows)
+ *   db.pool.query/execute      → [rows, fields]
+ *   db.pool.getConnection()    → promise bağlantı (+ release())
+ *
+ * Yeni kodda ham SQL yerine Sequelize modelleri veya sequelize.query({ replacements }) tercih edilmelidir.
+ */
 require('dotenv').config();
+const { sequelize, testConnection: sequelizeTestConnection } = require('./sequelize');
 
-const { getDbSslConfig } = require('./dbSsl');
+async function acquire() {
+    const raw = await sequelize.connectionManager.getConnection({ type: 'write' });
+    const conn = raw.promise();
+    conn.release = () => sequelize.connectionManager.releaseConnection(raw);
+    return conn;
+}
 
-const sslConfig = getDbSslConfig();
+async function withConnection(fn) {
+    const conn = await acquire();
+    try {
+        return await fn(conn);
+    } finally {
+        conn.release();
+    }
+}
 
-const dbConfig = {
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'yemek_sepeti',
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
-    charset: 'utf8mb4',
-    connectTimeout: 30000,
-    ssl: sslConfig,
-    timezone: '+00:00',
-    dateStrings: false
+const pool = {
+    query: (sql, params = []) => withConnection((c) => c.query(sql, params)),
+    execute: (sql, params = []) => withConnection((c) => c.execute(sql, params)),
+    getConnection: acquire
 };
-
-const pool = mysql.createPool(dbConfig);
 
 async function testConnection() {
     try {
-        const connection = await pool.getConnection();
-        connection.release();
+        await withConnection((c) => c.query('SELECT 1'));
         return true;
-    } catch (error) {
+    } catch (_) {
         return false;
     }
 }
 
 async function query(sql, params = []) {
-    try {
-        const [rows] = await pool.execute(sql, params);
-        return rows;
-    } catch (error) {
-        if (error.code === 'ECONNREFUSED' || error.code === 'ER_ACCESS_DENIED_ERROR' || error.code === 'ER_BAD_DB_ERROR') {
-            return [];
-        }
-        throw error;
-    }
+    const [rows] = await pool.execute(sql, params);
+    return rows;
 }
 
 async function execute(sql, params = []) {
-    try {
-        const [result] = await pool.execute(sql, params);
-        return result;
-    } catch (error) {
-        if (error.code === 'ECONNREFUSED' || error.code === 'ER_ACCESS_DENIED_ERROR' || error.code === 'ER_BAD_DB_ERROR') {
-            return { insertId: 0, affectedRows: 0 };
-        }
-        throw error;
-    }
+    const [result] = await pool.execute(sql, params);
+    return result;
 }
-
-const { sequelize: sequelizeInstance, testConnection: sequelizeTestConnection } = require('./sequelize');
-const dbModels = require('../models');
 
 module.exports = {
     pool,
     testConnection,
     query,
     execute,
-    sequelize: sequelizeInstance,
+    sequelize,
     sequelizeTestConnection,
-    models: dbModels
+    get models() {
+        return require('../models');
+    }
 };

@@ -114,6 +114,16 @@ describe('kayıtlı kartlar (iyzico kart saklama)', () => {
         await mock('/__mock/fail-next', { path: '/cardstorage/card' });
         assert.equal((await c.post('/api/buyer/payment-cards', { cardName: 'A', cardNumber: '5528790000000008', expiryMonth: 1, expiryYear: 2030 })).status, 400);
     });
+    test('kart bilgisini aynı değerlerle güncellemek 404 vermez (affectedRows = eşleşen satır)', async () => {
+        const { u, c } = await buyer();
+        await c.post('/api/buyer/payment-cards', { cardName: 'A', cardNumber: '5528790000000008', expiryMonth: 1, expiryYear: 2030 });
+        const id = (await F.one('SELECT id FROM payment_cards WHERE user_id = ?', [u.id])).id;
+        const body = { cardName: 'Yeni Ad', expiryMonth: 2, expiryYear: 2031 };
+        assert.equal((await c.put(`/api/buyer/payment-cards/${id}`, body)).status, 200);
+        assert.equal((await c.put(`/api/buyer/payment-cards/${id}`, body)).status, 200);
+        const { c: other } = await buyer();
+        assert.equal((await other.put(`/api/buyer/payment-cards/${id}`, body)).status, 404);
+    });
     test('silme iyzico kasasından da siler; başkasının kartı silinemez', async () => {
         const { u, c } = await buyer();
         await c.post('/api/buyer/payment-cards', { cardName: 'A', cardNumber: '5528790000000008', expiryMonth: 1, expiryYear: 2030 });

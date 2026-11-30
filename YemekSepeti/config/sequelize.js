@@ -15,10 +15,14 @@ const sequelize = new Sequelize(
         dialect: 'mysql',
         dialectOptions: {
             ssl: sslConfig,
-            charset: 'utf8mb4'
+            charset: 'utf8mb4',
+            // affectedRows = eşleşen satır sayısı (değeri değişmese de). Ham SQL kodu "0 satır → bulunamadı"
+            // varsayımıyla yazıldığı için Sequelize'ın varsayılan '-FOUND_ROWS' ayarı geçersiz kılınır.
+            flags: 'FOUND_ROWS'
         },
         pool: {
-            max: 10,
+            // Ham SQL (config/database.js) de bu havuzu kullanır — eskiden ayrı bir 10'luk havuz vardı
+            max: parseInt(process.env.DB_POOL_MAX || '15', 10),
             min: 0,
             acquire: 30000,
             idle: 10000
