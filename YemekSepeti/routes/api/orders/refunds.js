@@ -6,8 +6,7 @@ const express = require("express");
 const { requireAuth } = require("../../../middleware/auth");
 const { sequelize } = require("../../../config/database");
 const { Order } = require("../../../models");
-const { refundIyzicoPaymentPartial } = require("../../../lib/iyzicoRefund");
-const { refundWalletForOrder } = require("../../../lib/walletHelper");
+const { refundOrder, RefundError } = require("../../../lib/orderRefund");
 const router = express.Router();
 
 
@@ -53,72 +52,23 @@ router.post("/:id/partial-refund", requireAuth, async (req, res) => {
             return res.json({ success: true, message: `Nakit iade notu kaydedildi: ${refAmount.toFixed(2)} TL` });
         }
 
-        // Satırı kilitle ve kalan iade edilebilir tutarı TEKRAR kontrol et — eşzamanlı iki kısmi
-        // iade isteğinin toplam iade tutarını sınırın üzerine çıkarmasını önler.
-        const refundTx = await sequelize.transaction();
-        let order, alreadyRefunded, totalPaid, newRefundTotal;
+        // Satır kilitli: eşzamanlı iki kısmi iade toplam tutarı aşamaz. Tutar kalemlere dağıtılır (lib/orderRefund.js).
+        let refund;
         try {
-            order = await Order.findByPk(orderId, {
-                attributes: ['id', 'status', 'payment_method', 'iyzico_payment_data', 'iyzico_refunded_at',
-                            'order_number', 'total_amount', 'partial_refund_amount'],
-                transaction: refundTx,
-                lock: refundTx.LOCK.UPDATE
-            });
-
-            if (order && order.payment_method === 'wallet') {
-                alreadyRefunded = parseFloat(order.partial_refund_amount || 0);
-                totalPaid = parseFloat(order.total_amount || 0);
-                try {
-                    await refundWalletForOrder(orderId, { transaction: refundTx, amount, reason: reason || 'Admin kısmi iade' });
-                } catch (wErr) {
-                    await refundTx.rollback();
-                    if (wErr.code === 'REFUND_EXCEEDS') {
-                        return res.status(400).json({ success: false, message: wErr.message });
-                    }
-                    throw wErr;
+            refund = await sequelize.transaction(async (t) => {
+                const order = await Order.findByPk(orderId, { transaction: t, lock: t.LOCK.UPDATE });
+                if (!order || ['awaiting_payment', 'payment_failed'].includes(order.status)) {
+                    throw new RefundError(400, "Bu sipariş için iade yapılamaz.");
                 }
-                newRefundTotal = alreadyRefunded + amount;
-                await Order.update({ partial_refund_amount: newRefundTotal.toFixed(2) }, { where: { id: orderId }, transaction: refundTx });
-                await refundTx.commit();
-                const { writeLog } = require('../../../config/logger');
-                writeLog('INFO', 'Cüzdana kısmi iade yapıldı', { orderId, amount, reason, adminId: req.session?.user?.id });
-                return res.json({
-                    success: true,
-                    message: `${amount.toFixed(2)} TL cüzdana iade edildi.`,
-                    refundedAmount: amount,
-                    totalRefunded: newRefundTotal
+                const r = await refundOrder({
+                    order, transaction: t, amount, to: req.body.refundTo === 'wallet' ? 'wallet' : 'card', ip: req.ip,
+                    reason: (typeof reason === 'string' && reason.trim().slice(0, 150)) || 'Admin kısmi iade'
                 });
-            }
-
-            if (!order || order.payment_method !== 'iyzico' || !order.iyzico_payment_data) {
-                await refundTx.rollback();
-                return res.status(400).json({ success: false, message: "Bu sipariş için iade yapılamaz (ödeme yöntemi uyumsuz)." });
-            }
-
-            alreadyRefunded = parseFloat(order.partial_refund_amount || 0);
-            totalPaid = parseFloat(order.total_amount || 0);
-            const maxRefundable = totalPaid - alreadyRefunded;
-
-            if (amount > maxRefundable) {
-                await refundTx.rollback();
-                return res.status(400).json({
-                    success: false,
-                    message: `İade edilebilir maksimum tutar: ${maxRefundable.toFixed(2)} TL`
-                });
-            }
-
-            await refundIyzicoPaymentPartial(order, amount, req.ip, reason || 'Admin kısmi iade');
-
-            newRefundTotal = alreadyRefunded + amount;
-            const updateData = { partial_refund_amount: newRefundTotal.toFixed(2) };
-            if (newRefundTotal >= totalPaid) {
-                updateData.iyzico_refunded_at = new Date();
-            }
-            await Order.update(updateData, { where: { id: orderId }, transaction: refundTx });
-
-            await refundTx.commit();
+                if (!r.to) throw new RefundError(400, "Bu sipariş için iade yapılamaz (ödeme yöntemi uyumsuz).");
+                return r;
+            });
         } catch (err) {
-            try { await refundTx.rollback(); } catch (_) {}
+            if (err.status) return res.status(err.status).json({ success: false, message: err.message });
             console.error('Kısmi iade hatası:', err?.message);
             return res.status(500).json({ success: false, message: "İade işlemi sırasında hata oluştu. Lütfen tekrar deneyin." });
         }
@@ -131,8 +81,9 @@ router.post("/:id/partial-refund", requireAuth, async (req, res) => {
         res.json({
             success: true,
             message: `${amount.toFixed(2)} TL iade başarıyla yapıldı.`,
-            refundedAmount: amount,
-            totalRefunded: newRefundTotal
+            refundedAmount: refund.refunded,
+            refundedTo: refund.to,
+            totalRefunded: refund.total
         });
     } catch (error) {
         console.error('Kısmi iade hatası:', error?.message);

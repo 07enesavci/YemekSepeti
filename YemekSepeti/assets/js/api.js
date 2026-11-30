@@ -601,7 +601,7 @@ async function getPastOrders(userId)
     }
 }
 
-async function cancelOrder(orderId) 
+async function cancelOrder(orderId, refundTo) 
 {
     try 
     {
@@ -613,7 +613,8 @@ async function cancelOrder(orderId)
         const response=await fetch(`${API_BASE_URL}/api/orders/${orderId}/cancel`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include'
+            credentials: 'include',
+            body: JSON.stringify({ refundTo: refundTo === 'wallet' ? 'wallet' : 'card' })
         });
 
         const data=await response.json();

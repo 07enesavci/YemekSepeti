@@ -114,6 +114,7 @@ async function anonymizeAccount(userId, { password, byAdmin = false } = {}) {
             [userId], t);
 
         for (const sql of [
+            `UPDATE wallet_withdrawals SET iban = CONCAT('TR**', RIGHT(iban, 4)), account_holder = 'Silindi' WHERE user_id = ?`,
             'DELETE FROM payment_cards WHERE user_id = ?',
             'DELETE FROM user_favorite_sellers WHERE user_id = ?',
             'DELETE FROM push_subscriptions WHERE user_id = ?',

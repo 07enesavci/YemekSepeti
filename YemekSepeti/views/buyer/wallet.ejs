@@ -44,6 +44,33 @@
                 </div>
             </section>
 
+            <!-- Para çekme -->
+            <section id="withdraw-section" class="profile-section active" style="margin-top: 1.5rem;">
+                <div class="card">
+                    <div class="card-content">
+                        <h3 class="checkout-card-title">Para Çek</h3>
+                        <p>Çekilebilir bakiye: <strong id="withdrawable-amount">-</strong></p>
+                        <p class="text-muted" id="withdraw-hint"></p>
+                        <form id="withdraw-form" autocomplete="off">
+                            <div class="form-group">
+                                <label class="form-label" for="withdraw-amount">Tutar (TL)</label>
+                                <input class="form-input" id="withdraw-amount" type="text" inputmode="decimal" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="withdraw-iban">IBAN</label>
+                                <input class="form-input" id="withdraw-iban" type="text" maxlength="34" placeholder="TR00 0000 0000 0000 0000 0000 00" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="withdraw-holder">Hesap sahibi (üyelik adınızla aynı olmalı)</label>
+                                <input class="form-input" id="withdraw-holder" type="text" maxlength="120" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="withdraw-submit">Para Çekme Talebi Oluştur</button>
+                        </form>
+                        <div id="withdraw-list" class="withdraw-list" aria-live="polite"></div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Kayıtlı kartlar -->
             <section id="payment-cards-section" class="payment-cards-section" style="margin-top: 1.5rem;">
                 <div class="card payment-cards-card">
@@ -422,3 +449,4 @@
     .topup-modal { width: 95%; }
 }
 </style>
+<script src="/assets/js/modules/wallet-withdraw.js" defer></script>

@@ -7,6 +7,8 @@ const { User, Address, Order, Review, Seller, WalletTransaction } = require("../
 const { Iyzipay, isIyzicoConfigured } = require("../../lib/iyzicoClient");
 const { isThreeDSEnabled, newConversationId, buildParties, initThreeDS, chargeDirect } = require("../../lib/iyzicoPayments");
 const { topupBasketId } = require("../../lib/paymentFinalizer");
+const { getWithdrawable, requestWithdrawal, closeWithdrawal, listForUser } = require("../../lib/walletWithdrawal");
+const { writeLog } = require("../../config/logger");
 const { strictLimiter } = require("../../middleware/security");
 
 const { Op } = require('sequelize');
@@ -489,6 +491,33 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
         return res.status(500).json({ success: false, message: "Sunucu hatası. Lütfen daha sonra tekrar deneyin." });
     }
 });
+
+// --- CÜZDANDAN PARA ÇEKME ---
+function withdrawalHandler(fn) {
+    return async (req, res) => {
+        try {
+            res.set('Cache-Control', 'no-store');
+            res.json({ success: true, ...(await fn(req)) });
+        } catch (err) {
+            if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+            writeLog('ERROR', 'Para çekme hatası', { userId: req.session.user.id, error: err.message });
+            res.status(500).json({ success: false, message: "Sunucu hatası. Lütfen daha sonra tekrar deneyin." });
+        }
+    };
+}
+
+router.get("/wallet/withdrawals", requireRole('buyer'), withdrawalHandler(async (req) => ({
+    ...(await getWithdrawable(req.session.user.id)),
+    withdrawals: await listForUser(req.session.user.id)
+})));
+
+router.post("/wallet/withdraw", requireRole('buyer'), strictLimiter, withdrawalHandler(async (req) => ({
+    withdrawal: await requestWithdrawal(req.session.user.id, req.body || {})
+})));
+
+router.delete("/wallet/withdrawals/:id", requireRole('buyer'), withdrawalHandler(async (req) => ({
+    withdrawal: await closeWithdrawal(parseInt(req.params.id, 10) || 0, 'cancelled', { userId: req.session.user.id })
+})));
 
 router.put("/password", requireRole('buyer'), async (req, res) => {
     try {

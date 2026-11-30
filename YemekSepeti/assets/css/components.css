@@ -1127,3 +1127,7 @@ input[type="checkbox"]:checked:active:not(:disabled)::before {
 .ys-password-modal-actions { display: flex; gap: 0.75rem; justify-content: center; }
 .ys-password-modal-actions .btn { flex: 1; }
 .account-privacy-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+.withdraw-list { margin-top: 1rem; }
+.withdraw-item { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color, #eee); }
+.withdraw-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

@@ -57,7 +57,7 @@ async function applyScheduleAutoToggle() {
 
 async function applyOrderTimeout() {
     let Order, Seller, CourierTask, User, Op;
-    let refundIyzicoPaymentForOrder, createNotification;
+    let createNotification;
     try {
         const models = require('../models');
         const sequelize = require('sequelize');
@@ -66,7 +66,6 @@ async function applyOrderTimeout() {
         CourierTask = models.CourierTask;
         User = models.User;
         Op = sequelize.Op;
-        ({ refundIyzicoPaymentForOrder } = require('./iyzicoRefund'));
         ({ createNotification } = require('./notificationHelper'));
     } catch (e) {
         return;
@@ -96,55 +95,18 @@ async function applyOrderTimeout() {
 
     for (const order of expiredOrders) {
         try {
-            // Liste çekildikten sonra durum değişmiş olabilir (örn. satıcı tam bu sırada onayladı) —
-            // iade/iptal öncesi güncel durumu tekrar kontrol et (TOCTOU önlemi).
-            const freshStatus = await Order.findByPk(order.id, { attributes: ['status'] });
-            if (!freshStatus || freshStatus.status !== 'pending') {
-                debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });
-                continue;
-            }
-
-            // iyzico iadesi (varsa)
-            if (order.payment_method === 'iyzico' && order.iyzico_payment_data && !order.iyzico_refunded_at) {
-                try {
-                    await refundIyzicoPaymentForOrder(order, '127.0.0.1');
-                    await Order.update({ iyzico_refunded_at: new Date() }, { where: { id: order.id } });
-                } catch (refErr) {
-                    console.error('Otomatik iptal iadesi başarısız, sipariş iptal edilmedi:', order.id, refErr.message);
-                    continue;
+            // Durum kontrolü + iade + iptal tek kilitli transaction'da: satıcı tam bu sırada onaylarsa iade yapılmaz
+            try {
+                await require('./orderCancellation').cancelOrder({
+                    orderId: order.id, allowedStatuses: ['pending'], ip: '127.0.0.1', reason: 'Otomatik iptal iadesi'
+                });
+            } catch (cancelErr) {
+                if (cancelErr.status === 400 || cancelErr.status === 404) {
+                    debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });
+                } else {
+                    writeLog('ERROR', 'Otomatik iptal başarısız, sipariş iptal edilmedi', { orderId: order.id, error: cancelErr.message });
                 }
-            }
-
-            const { sequelize } = require('../models');
-            const { restoreOrderStock } = require('./orderStock');
-            const cancelledCount = await sequelize.transaction(async (t) => {
-                const [n] = await Order.update(
-                    { status: 'cancelled' },
-                    { where: { id: order.id, status: 'pending' }, transaction: t }
-                );
-                if (n) await restoreOrderStock(order.id, t);
-                return n;
-            });
-            if (cancelledCount === 0) {
-                // Durum bu arada değişti (örn. satıcı onayladı) — artık pending değil, dokunma.
-                debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });
                 continue;
-            }
-
-            if (order.courier_id) {
-                try {
-                    await CourierTask.update({ status: 'cancelled' }, { where: { order_id: order.id } });
-                } catch (_) {}
-            }
-
-            // Cüzdanla ödenmiş siparişte bakiyeyi iade et (iptal kesinleştikten sonra; idempotent)
-            if (order.payment_method === 'wallet') {
-                try {
-                    const { refundWalletForOrder } = require('./walletHelper');
-                    await refundWalletForOrder(order.id, { reason: 'Otomatik iptal iadesi' });
-                } catch (wErr) {
-                    console.error('Otomatik iptal cüzdan iadesi başarısız:', order.id, wErr.message);
-                }
             }
 
             // Socket bildirimleri

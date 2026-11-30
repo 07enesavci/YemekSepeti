@@ -1,0 +1,24 @@
+<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
+<link rel="stylesheet" href="/assets/css/pages/admin.css">
+
+<div class="panel-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="panel-content">
+        <h1 class="panel-title">Para Çekme Talepleri</h1>
+        <p class="panel-subtitle">Havaleyi bankadan yaptıktan sonra işlem referansıyla "Ödendi" işaretleyin. Reddedilen tutar kullanıcının cüzdanına geri yüklenir.</p>
+        <div class="card">
+            <div class="card-content">
+                <label class="form-label" for="withdrawals-status">Durum</label>
+                <select id="withdrawals-status" class="form-input">
+                    <option value="pending">Bekleyen</option>
+                    <option value="paid">Ödenen</option>
+                    <option value="rejected">Reddedilen</option>
+                    <option value="cancelled">İptal edilen</option>
+                </select>
+                <div id="withdrawals-list" class="withdraw-list" aria-live="polite"></div>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="/assets/js/modules/admin-withdrawals.js" defer></script>

@@ -839,6 +839,7 @@ try {
     app.get("/admin/uzak-mesafe-menu-control", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/uzak-mesafe-menu-control", { title: "Uzak Mesafe Menü Kontrol", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/reports", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/reports", { title: "Raporlar", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/review-requests", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/review-requests", { title: "Dükkan Yorumları", pageCss: "admin.css", pageJs: "admin.js" }));
+    app.get("/admin/withdrawals", requireRole(['admin','super_admin']), (req, res) => res.render("admin/withdrawals", { title: "Para Çekme Talepleri", pageCss: "admin.css" }));
     app.get("/admin/settings", requireRole(['admin','super_admin']), (req, res) => res.render("admin/settings", { title: "Ayarlar", pageCss: "admin.css", pageJs: "admin.js" }));
 
     // --- HATA YAKALAMA FONKSİYONLARI ---

@@ -5,19 +5,17 @@
 const express = require("express");
 const db = require("../../../config/database");
 const { requireAuth, requireRole } = require("../../../middleware/auth");
-const { sequelize } = require("../../../config/database");
-const { Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, CourierTask, Review } = require("../../../models");
+const { Seller, Address, Order, OrderItem, User, Review } = require("../../../models");
 const { Op } = require("sequelize");
 const { refundIyzicoPaymentForOrder } = require("../../../lib/iyzicoRefund");
 const iyzicoCards = require("../../../lib/iyzicoCards");
 const { ALLOWED_PAYMENT_METHODS, buildIyzicoBasketItems, getStatusText } = require("../../../lib/orderHelpers");
-const { refundWalletForOrder } = require("../../../lib/walletHelper");
-const { restoreOrderStock } = require("../../../lib/orderStock");
 const { evaluateCargo } = require("../../../lib/cargoGeo");
 const { isIyzicoConfigured } = require("../../../lib/iyzicoClient");
 const { OrderError, quoteOrder, findRecentDuplicate, persistOrder, cancelUnpaidOrder, notifyOrderPlaced, quoteSummary } = require("../../../lib/orderService");
 const { isThreeDSEnabled, newConversationId, buildParties, initThreeDS, chargeDirect, paymentDataFrom } = require("../../../lib/iyzicoPayments");
 const { orderBasketId } = require("../../../lib/paymentFinalizer");
+const { cancelOrder } = require("../../../lib/orderCancellation");
 const { writeLog } = require("../../../config/logger");
 const router = express.Router();
 
@@ -424,99 +422,16 @@ router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
             });
         }
 
-        let order = await Order.findOne({
-            where: {
-                id: orderId,
-                user_id: userId
-            },
-            attributes: ['id', 'status', 'courier_id', 'payment_method', 'iyzico_payment_data', 'iyzico_refunded_at', 'order_number', 'coupon_code']
-        });
-
-        if (!order) {
-            return res.status(404).json({
-                success: false,
-                message: "Sipariş bulunamadı veya size ait değil."
-            });
-        }
-
-        // Sadece belirli durumlardaki siparişler iptal edilebilir
-        const cancellableStatuses = ['pending', 'confirmed'];
-        if (!cancellableStatuses.includes(order.status)) {
-            return res.status(400).json({
-                success: false,
-                message: `Bu sipariş ${getStatusText(order.status)} durumunda olduğu için tarafınızca iptal edilemez. Lütfen destek talebi oluşturun.`
-            });
-        }
-
-        const cancelTx = await sequelize.transaction();
+        // Kartla ödenen siparişte alıcı iade hedefini seçebilir: 'card' (varsayılan) veya 'wallet' (anında)
+        const refundTo = req.body && req.body.refundTo === 'wallet' ? 'wallet' : 'card';
+        let order, refund;
         try {
-            // Satırı kilitle ve durum/iade bilgisini TEKRAR kontrol et — eşzamanlı iki iptal
-            // isteğinin ikisinin de iade tetiklemesini (çift iade) önler.
-            order = await Order.findOne({
-                where: { id: orderId, user_id: userId },
-                attributes: ['id', 'status', 'courier_id', 'payment_method', 'iyzico_payment_data', 'iyzico_refunded_at', 'order_number', 'coupon_code'],
-                transaction: cancelTx,
-                lock: cancelTx.LOCK.UPDATE
-            });
-            if (!order || !cancellableStatuses.includes(order.status)) {
-                await cancelTx.rollback();
-                return res.status(400).json({
-                    success: false,
-                    message: `Bu sipariş ${getStatusText(order ? order.status : 'bilinmeyen')} durumunda olduğu için tarafınızca iptal edilemez. Lütfen destek talebi oluşturun.`
-                });
-            }
-
-            if (order.payment_method === 'wallet') {
-                await refundWalletForOrder(orderId, { transaction: cancelTx, reason: 'Sipariş iptali iadesi' });
-            }
-            if (order.payment_method === 'iyzico' && order.iyzico_payment_data && !order.iyzico_refunded_at) {
-                try {
-                    await refundIyzicoPaymentForOrder(order, req.ip);
-                } catch (refErr) {
-                    await cancelTx.rollback();
-                    console.error('iyzico iade hatası:', refErr);
-                    return res.status(502).json({
-                        success: false,
-                        message: "Ödeme iadesi tamamlanamadı. Sipariş iptal edilmedi. " + (refErr.message || '')
-                    });
-                }
-                await Order.update(
-                    { iyzico_refunded_at: new Date() },
-                    { where: { id: orderId, user_id: userId }, transaction: cancelTx }
-                );
-            }
-
-            await Order.update(
-                { status: 'cancelled' },
-                { where: { id: orderId, user_id: userId }, transaction: cancelTx }
-            );
-            await restoreOrderStock(orderId, cancelTx);
-
-            // Kupon kurtarma — iptal edilen siparişteki kupon kullanım hakkını geri ver
-            if (order.coupon_code) {
-                try {
-                    const usageRow = await CouponUsage.findOne({ where: { order_id: orderId }, transaction: cancelTx });
-                    if (usageRow) {
-                        await CouponUsage.destroy({ where: { order_id: orderId }, transaction: cancelTx });
-                        await Coupon.decrement('used_count', {
-                            by: 1,
-                            where: { id: usageRow.coupon_id, used_count: { [Op.gt]: 0 } },
-                            transaction: cancelTx
-                        });
-                    }
-                } catch (couponErr) {
-                    console.error('Kupon kurtarma hatası (alıcı iptal):', couponErr);
-                }
-            }
-
-            if (order.courier_id) {
-                await CourierTask.update({ status: 'cancelled' }, { where: { order_id: orderId }, transaction: cancelTx });
-            }
-
-            await cancelTx.commit();
+            ({ order, refund } = await cancelOrder({
+                orderId, where: { user_id: userId }, allowedStatuses: ['pending', 'confirmed'], refundTo, ip: req.ip
+            }));
         } catch (err) {
-            try { await cancelTx.rollback(); } catch (_) {}
-            console.error('Sipariş iptal hatası (alıcı):', err);
+            if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+            writeLog('ERROR', 'Sipariş iptal hatası (alıcı)', { orderId, error: err.message });
             return res.status(500).json({ success: false, message: "Sipariş iptal edilirken bir hata oluştu." });
         }
 
@@ -556,7 +471,10 @@ router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
 
         res.json({
             success: true,
-            message: "Sipariş başarıyla iptal edildi."
+            message: refund.refunded > 0
+                ? `Sipariş iptal edildi. ${refund.refunded.toFixed(2)} TL ${refund.to === 'wallet' ? 'cüzdanınıza yüklendi' : 'kartınıza iade edildi'}.`
+                : "Sipariş başarıyla iptal edildi.",
+            refund
         });
 
     } catch (error) {

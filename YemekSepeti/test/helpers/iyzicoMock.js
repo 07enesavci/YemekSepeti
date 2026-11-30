@@ -15,6 +15,7 @@ function createIyzicoMock() {
     let failNext = new Set();
     let dropNext = new Set();   // işlemi yap ama yanıtı kopar (ağ hatası)
     let overrideNext = new Map(); // bir sonraki yanıta alan ekle/değiştir
+    let failAfter = new Map();  // N istekten sonrakini reddet
     let seq = 1000;
     const payments = new Map(); // paymentId -> { paidPrice, itemTransactions }
 
@@ -57,14 +58,20 @@ function createIyzicoMock() {
                 res.end(JSON.stringify(obj));
             };
 
-            if (path === '/__mock/reset') { calls = []; failNext = new Set(); dropNext = new Set(); overrideNext = new Map(); return send({ ok: true }); }
+            if (path === '/__mock/reset') { calls = []; failNext = new Set(); dropNext = new Set(); overrideNext = new Map(); failAfter = new Map(); return send({ ok: true }); }
             if (path === '/__mock/calls') return send(calls);
             if (path === '/__mock/fail-next') { failNext.add(body.path); return send({ ok: true }); }
 
+            if (path === '/__mock/fail-after') { failAfter.set(body.path, body.skip); return send({ ok: true }); }
             if (path === '/__mock/drop-next') { dropNext.add(body.path); return send({ ok: true }); }
             if (path === '/__mock/override-next') { overrideNext.set(body.path, body.fields); return send({ ok: true }); }
 
             calls.push({ method: req.method, path, body });
+            if (failAfter.has(path)) {
+                const left = failAfter.get(path);
+                if (left <= 0) { failAfter.delete(path); return send(fail()); }
+                failAfter.set(path, left - 1);
+            }
             if (failNext.has(path)) { failNext.delete(path); return send(fail()); }
 
             switch (`${req.method} ${path}`) {

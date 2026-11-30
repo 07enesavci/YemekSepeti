@@ -85,7 +85,7 @@ async function refundWalletForOrder(orderId, opts = {}) {
             transaction,
             lock: transaction.LOCK.UPDATE
         });
-        if (!order || order.payment_method !== 'wallet') {
+        if (!order || (order.payment_method !== 'wallet' && !opts.allowAnyMethod)) {
             if (ownTx) await transaction.commit();
             return { refunded: 0, skipped: true };
         }

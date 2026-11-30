@@ -4,9 +4,8 @@
  */
 const express = require("express");
 const { requireRole } = require("../../../middleware/auth");
-const { User, Seller, Order, OrderItem, Address, Coupon, CouponUsage, CourierTask } = require("../../../models");
+const { User, Seller, Order, OrderItem, Address } = require("../../../models");
 const { Op } = require("sequelize");
-const { sequelize } = require("../../../models");
 const router = express.Router();
 
 // --- TÜM KURYELER BİTİŞ ---
@@ -112,69 +111,34 @@ router.put("/orders/:id/status", requireRole(['admin','super_admin']), async (re
             return res.status(400).json({ success: false, message: "Ödemesi tamamlanmamış siparişin durumu değiştirilemez." });
         }
 
-        // Admin iptali: iyzico iade + kupon kurtarma
-        if (status === 'cancelled' && order.status !== 'cancelled') {
-            // iyzico iadesi
-            if (order.payment_method === 'iyzico' && order.iyzico_payment_data && !order.iyzico_refunded_at) {
-                try {
-                    const { refundIyzicoPaymentForOrder } = require('../../../lib/iyzicoRefund');
-                    await refundIyzicoPaymentForOrder(order, req.ip);
-                    await order.update({ iyzico_refunded_at: new Date() });
-                } catch (refErr) {
-                    console.error('Admin iyzico iade hatası:', refErr);
-                    return res.status(502).json({ success: false, message: "Ödeme iadesi tamamlanamadı." });
-                }
-            }
-            // Cüzdan iadesi (idempotent — daha önce iade edilen tutar düşülür)
-            if (order.payment_method === 'wallet') {
-                try {
-                    const { refundWalletForOrder } = require('../../../lib/walletHelper');
-                    await refundWalletForOrder(order.id, { reason: 'Admin iptali iadesi' });
-                } catch (wErr) {
-                    console.error('Admin cüzdan iade hatası:', wErr);
-                    return res.status(500).json({ success: false, message: "Cüzdan iadesi tamamlanamadı." });
-                }
-            }
-            // Kupon kurtarma
-            if (order.coupon_code) {
-                try {
-                    const { CouponUsage, Coupon } = require('../../../models');
-                    const { Op } = require('sequelize');
-                    const usageRow = await CouponUsage.findOne({ where: { order_id: orderId } });
-                    if (usageRow) {
-                        await CouponUsage.destroy({ where: { order_id: orderId } });
-                        await Coupon.decrement('used_count', {
-                            by: 1,
-                            where: { id: usageRow.coupon_id, used_count: { [Op.gt]: 0 } }
-                        });
-                    }
-                } catch (couponErr) {
-                    console.error('Admin kupon kurtarma hatası:', couponErr);
-                }
-            }
-            // Aktif kurye görevini iptal et
-            if (order.courier_id) {
-                await CourierTask.update({ status: 'cancelled' }, { where: { order_id: orderId } });
-                if (global.io) {
-                    global.io.to(`courier-${order.courier_id}`).emit('order_cancelled', {
-                        id: order.id, orderNumber: order.order_number, status: 'cancelled'
-                    });
-                }
-            }
+        // İptal edilmiş (iadesi yapılmış) sipariş yeniden açılamaz: ödemesiz sipariş olurdu
+        if (order.status === 'cancelled') {
+            return res.status(400).json({ success: false, message: "İptal edilmiş siparişin durumu değiştirilemez." });
         }
 
-        const updateData = { status };
-        if (status === 'delivered') updateData.delivered_at = new Date();
-        if (status === 'cancelled' && order.status !== 'cancelled') {
-            // Durum geçişi + stok iadesi tek transaction'da; eşzamanlı iki iptal stoğu iki kez artırmaz
-            const { sequelize } = require('../../../models');
-            const { restoreOrderStock } = require('../../../lib/orderStock');
-            await sequelize.transaction(async (t) => {
-                const [changed] = await Order.update(updateData, { where: { id: order.id, status: { [Op.ne]: 'cancelled' } }, transaction: t });
-                if (changed) await restoreOrderStock(order.id, t);
-            });
+        if (status === 'cancelled') {
+            const { cancelOrder } = require('../../../lib/orderCancellation');
+            try {
+                await cancelOrder({
+                    orderId, ip: req.ip, reason: 'Admin iptali iadesi', refundTo: req.body.refundTo === 'wallet' ? 'wallet' : 'card',
+                    allowedStatuses: ['pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered']
+                });
+            } catch (cancelErr) {
+                if (cancelErr.status) return res.status(cancelErr.status).json({ success: false, message: cancelErr.message });
+                throw cancelErr;
+            }
+            if (order.courier_id && global.io) {
+                global.io.to(`courier-${order.courier_id}`).emit('order_cancelled', {
+                    id: order.id, orderNumber: order.order_number, status: 'cancelled'
+                });
+            }
         } else {
-            await order.update(updateData);
+            const updateData = { status };
+            if (status === 'delivered') updateData.delivered_at = new Date();
+            const [changed] = await Order.update(updateData, { where: { id: order.id, status: order.status } });
+            if (!changed) {
+                return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
+            }
         }
 
         const { writeLog } = require('../../../config/logger');

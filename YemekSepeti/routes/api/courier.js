@@ -428,7 +428,8 @@ router.put("/tasks/:id/complete", async (req, res) => {
             return res.status(400).json({ success: false, message: `Siparişi teslim etmeden önce 'Paketi Teslim Al' adımını tamamlayın (mevcut durum: ${orderCheck.status}).` });
         }
 
-        await Order.update({ status: 'delivered', delivered_at: new Date() }, { where: { id: orderId } });
+        const [completed] = await Order.update({ status: 'delivered', delivered_at: new Date() }, { where: { id: orderId, courier_id: courierId, status: 'on_delivery' } });
+        if (!completed) return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
         const taskRow = await CourierTask.findOne({ where: { order_id: orderId, courier_id: courierId }, attributes: ['id', 'estimated_payout'] });
         if (taskRow) {
             await CourierTask.update(

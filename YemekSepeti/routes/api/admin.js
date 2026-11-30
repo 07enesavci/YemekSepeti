@@ -23,5 +23,6 @@ router.use(require("./admin/reports"));
 router.use(require("./admin/menu"));
 router.use(require("./admin/reviews"));
 router.use(require("./admin/settings"));
+router.use(require("./admin/withdrawals"));
 
 module.exports = router;

@@ -5,17 +5,15 @@
 const express = require("express");
 const db = require("../../../config/database");
 const { requireRole } = require("../../../middleware/auth");
-const { sequelize } = require("../../../config/database");
-const { Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, CourierTask, Courier } = require("../../../models");
+const { Seller, Address, Order, OrderItem, User, CourierTask, Courier } = require("../../../models");
 const { Op } = require("sequelize");
 const { createNotification } = require("../../../lib/notificationHelper");
-const { refundIyzicoPaymentForOrder } = require("../../../lib/iyzicoRefund");
 const { getStatusText } = require("../../../lib/orderHelpers");
-const { refundWalletForOrder } = require("../../../lib/walletHelper");
 const { debugLog } = require("../../../config/logger");
-const { restoreOrderStock } = require("../../../lib/orderStock");
 const { sendPickupReadyEmail, sendInvoiceEmail } = require("../../../config/email");
 const { buildCargoTracking } = require("../../../lib/cargoCarriers");
+const { cancelOrder } = require("../../../lib/orderCancellation");
+const { writeLog } = require("../../../config/logger");
 const router = express.Router();
 
 
@@ -189,71 +187,20 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
         }
         let fullOrder = null;
         if (status === 'cancelled') {
-            const t = await sequelize.transaction();
             try {
-                // Satırı kilitle ve iade durumunu TEKRAR kontrol et — eşzamanlı iki iptal isteğinin
-                // ikisinin de iade tetiklemesini (çift iade) önler.
-                fullOrder = await Order.findByPk(orderId, {
-                    attributes: ['id', 'courier_id', 'payment_method', 'iyzico_payment_data', 'iyzico_refunded_at', 'order_number', 'seller_id', 'coupon_code'],
-                    transaction: t,
-                    lock: t.LOCK.UPDATE
-                });
-                if (fullOrder && fullOrder.seller_id === shopId) {
-                    if (fullOrder.courier_id) {
-                        await CourierTask.update({ status: 'cancelled' }, { where: { order_id: orderId }, transaction: t });
-                    }
-                    if (fullOrder.payment_method === 'wallet') {
-                        await refundWalletForOrder(orderId, { transaction: t, reason: 'Satıcı iptali iadesi' });
-                    }
-                    if (fullOrder.payment_method === 'iyzico' && fullOrder.iyzico_payment_data && !fullOrder.iyzico_refunded_at) {
-                        try {
-                            await refundIyzicoPaymentForOrder(fullOrder, req.ip);
-                        } catch (refErr) {
-                            await t.rollback();
-                            console.error('iyzico iade hatası (satıcı iptal):', refErr);
-                            return res.status(502).json({
-                                success: false,
-                                message: "Ödeme iadesi tamamlanamadı. Sipariş iptal edilmedi. " + (refErr.message || '')
-                            });
-                        }
-                        await Order.update(
-                            { iyzico_refunded_at: new Date() },
-                            { where: { id: orderId }, transaction: t }
-                        );
-                    }
-                    // Kupon kurtarma — satıcı iptali sonrası kuponu geri ver
-                    if (fullOrder.coupon_code) {
-                        try {
-                            const usageRow = await CouponUsage.findOne({ where: { order_id: orderId }, transaction: t });
-                            if (usageRow) {
-                                await CouponUsage.destroy({ where: { order_id: orderId }, transaction: t });
-                                await Coupon.decrement('used_count', {
-                                    by: 1,
-                                    where: { id: usageRow.coupon_id, used_count: { [Op.gt]: 0 } },
-                                    transaction: t
-                                });
-                            }
-                        } catch (couponErr) {
-                            console.error('Kupon kurtarma hatası (satıcı iptal):', couponErr);
-                        }
-                    }
-                }
-                await Order.update({ status: 'cancelled' }, { where: { id: orderId, seller_id: shopId }, transaction: t });
-                await restoreOrderStock(orderId, t);
-                await t.commit();
-
-                if (fullOrder && fullOrder.seller_id === shopId && fullOrder.courier_id && global.io) {
-                    global.io.to(`courier-${fullOrder.courier_id}`).emit('order_cancelled', {
-                        id: fullOrder.id,
-                        orderNumber: fullOrder.order_number,
-                        status: 'cancelled',
-                        message: 'Sipariş iptal edildi.'
-                    });
-                }
+                ({ order: fullOrder } = await cancelOrder({
+                    orderId, where: { seller_id: shopId }, ip: req.ip, reason: 'Satıcı iptali iadesi',
+                    allowedStatuses: Object.keys(allowedTransitions).filter((st) => allowedTransitions[st].includes('cancelled'))
+                }));
             } catch (err) {
-                try { await t.rollback(); } catch (_) {}
-                console.error('Sipariş iptal hatası (satıcı):', err);
+                if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+                writeLog('ERROR', 'Sipariş iptal hatası (satıcı)', { orderId, error: err.message });
                 return res.status(500).json({ success: false, message: "Sipariş iptal edilirken bir hata oluştu." });
+            }
+            if (fullOrder.courier_id && global.io) {
+                global.io.to(`courier-${fullOrder.courier_id}`).emit('order_cancelled', {
+                    id: fullOrder.id, orderNumber: fullOrder.order_number, status: 'cancelled', message: 'Sipariş iptal edildi.'
+                });
             }
         }
         const updateData = { status };
@@ -261,7 +208,11 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
             updateData.delivered_at = new Date();
         }
         if (status !== 'cancelled') {
-            await Order.update(updateData, { where: { id: orderId, seller_id: shopId } });
+            // Koşullu: kontrol ile güncelleme arasında alıcı iptal ettiyse (iade yapıldı) sipariş yeniden canlanmamalı
+            const [changed] = await Order.update(updateData, { where: { id: orderId, seller_id: shopId, status: currentStatus } });
+            if (!changed) {
+                return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
+            }
         }
         const updatedOrder = await Order.findByPk(orderId, { attributes: ['user_id', 'order_number', 'courier_id', 'delivery_type'] });
         const isPickupOrder = updatedOrder && updatedOrder.delivery_type === 'pickup';

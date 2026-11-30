@@ -175,6 +175,13 @@
                         <span>🎟️</span> Kuponlar
                     </a>
                 </li>
+                <% if (user && ['admin', 'super_admin'].includes(user.role)) { %>
+                <li>
+                    <a href="/admin/withdrawals" class="<%= title === 'Para Çekme Talepleri' ? 'active' : '' %>">
+                        <span>🏦</span> Para Çekme
+                    </a>
+                </li>
+                <% } %>
                 <li>
                     <a href="/admin/review-requests" class="<%= title === 'Dükkan Yorumları' ? 'active' : '' %>">
                         <span>⭐</span> Dükkan Yorumları

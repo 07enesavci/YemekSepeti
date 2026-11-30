@@ -365,14 +365,23 @@ async function handleOrderAction(e, orderId, actionType) {
                     // API'ye istek gönder
                     const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
                     
+                    // Kartla ödendiyse iade hedefini sor (cüzdana iade anında yansır)
+                    let refundTo = 'card';
+                    try {
+                        const detail = await (await fetch(`${baseUrl}/api/orders/${orderId}`, { credentials: 'include' })).json();
+                        const method = (detail.order || detail.data || detail).paymentMethod;
+                        if (method === 'iyzico' && await window.showConfirm('İade cüzdanınıza anında yüklensin mi? TAMAM: cüzdan — İPTAL: kartıma iade (birkaç iş günü sürebilir)')) refundTo = 'wallet';
+                    } catch (_) { /* detay alınamazsa karta iade */ }
+
                     let result;
                     if (window.cancelOrder && typeof window.cancelOrder === 'function') {
-                        result = await window.cancelOrder(orderId);
+                        result = await window.cancelOrder(orderId, refundTo);
                     } else {
                         const response = await fetch(`${baseUrl}/api/orders/${orderId}/cancel`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            credentials: 'include'
+                            credentials: 'include',
+                            body: JSON.stringify({ refundTo })
                         });
                         const data = await response.json();
                         if (!response.ok) {
