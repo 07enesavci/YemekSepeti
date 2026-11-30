@@ -4,14 +4,9 @@ const db=require("../../config/database");
 const { requireRole }=require("../../middleware/auth");
 const bcrypt=require("bcryptjs");
 const { User, Address, Order, Review, Seller, WalletTransaction } = require("../../models");
-const Iyzipay = require("iyzipay");
+const { Iyzipay, getIyzipay } = require("../../lib/iyzicoClient");
 const { strictLimiter } = require("../../middleware/security");
 
-const iyzipay = new Iyzipay({
-    apiKey: process.env.IYZICO_API_KEY || "",
-    secretKey: process.env.IYZICO_SECRET_KEY || "",
-    uri: process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com"
-});
 const { Op } = require('sequelize');
 const iyzicoCards = require("../../lib/iyzicoCards");
 const { recalculateSellerRatings } = require("../../lib/sellerRatingHelper");
@@ -514,7 +509,7 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
         };
 
         const paymentResult = await new Promise((resolve, reject) => {
-            iyzipay.payment.create(paymentRequest, (err, result) => {
+            getIyzipay().payment.create(paymentRequest, (err, result) => {
                 if (err) return reject(err);
                 return resolve(result);
             });

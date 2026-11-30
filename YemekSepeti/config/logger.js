@@ -28,8 +28,11 @@ const transport = new DailyRotateFile({
     )
 });
 
+// LOG_LEVEL: error | warn | info | debug  (varsayılan info; ayrıntılı socket/sipariş izleri için debug)
+const LOG_LEVEL = (process.env.LOG_LEVEL || 'info').toLowerCase();
+
 const logger = winston.createLogger({
-    level: 'info',
+    level: LOG_LEVEL,
     format: winston.format.combine(
         winston.format.timestamp({ format: 'YYYY-MM-DDTHH:mm:ss.SSSZ' }),
         winston.format.printf(({ level, message, timestamp, ...meta }) => {
@@ -47,7 +50,15 @@ function writeLog(level, message, data = null) {
         console.error(`[${new Date().toISOString()}] ${message}`, data || '');
     } else if (level === 'WARN') {
         console.warn(`[${new Date().toISOString()}] ${message}`, data || '');
+    } else if (level === 'DEBUG' && LOG_LEVEL === 'debug') {
+        console.log(`[${new Date().toISOString()}] ${message}`, data || '');
     }
 }
 
-module.exports = { writeLog, logger };
+/** Ayrıntılı izleme logu — yalnızca LOG_LEVEL=debug iken yazılır/gösterilir. */
+function debugLog(message, data = null) {
+    if (LOG_LEVEL !== 'debug') return;
+    writeLog('DEBUG', message, data);
+}
+
+module.exports = { writeLog, debugLog, logger };

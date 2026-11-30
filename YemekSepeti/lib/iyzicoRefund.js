@@ -1,11 +1,6 @@
-const Iyzipay = require("iyzipay");
+const { Iyzipay, getIyzipay } = require("./iyzicoClient");
 require("dotenv").config();
 
-const iyzipay = new Iyzipay({
-    apiKey: process.env.IYZICO_API_KEY || "",
-    secretKey: process.env.IYZICO_SECRET_KEY || "",
-    uri: process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com"
-});
 
 /**
  * Sipariş iptalinde iyzico ödemesini tam iade eder (tüm itemTransactions satırları).
@@ -44,7 +39,7 @@ async function refundIyzicoPaymentForOrder(order, clientIp) {
 
         try {
             const result = await new Promise((resolve, reject) => {
-                iyzipay.refund.create(
+                getIyzipay().refund.create(
                     {
                         locale: Iyzipay.LOCALE.TR,
                         conversationId: `${baseConv}-refund-${order.id}-${i}-${Date.now()}`,
@@ -124,7 +119,7 @@ async function refundIyzicoPaymentPartial(order, refundAmount, clientIp, reason)
     const price = refundAmount.toFixed(2);
 
     const result = await new Promise((resolve, reject) => {
-        iyzipay.refund.create(
+        getIyzipay().refund.create(
             {
                 locale: Iyzipay.LOCALE.TR,
                 conversationId: `${baseConv}-partial-${order.id}-${Date.now()}`,

@@ -565,7 +565,7 @@ router.get("/pending-sellers", requireRole(['admin','super_admin','support']), a
             return sellerJson;
         }));
 
-        console.log("Onay bekleyen satıcı sayısı:", pending.length);
+        
         res.json({ success: true, data: enrichedPending });
     } catch (error) {
         console.error("Liste Hatası Detayı:", error);

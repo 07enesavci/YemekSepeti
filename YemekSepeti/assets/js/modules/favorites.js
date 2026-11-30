@@ -1,10 +1,8 @@
 (function() {
     const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
     function authHeaders() {
-        const t = localStorage.getItem('token');
-        const h = { 'Content-Type': 'application/json' };
-        if (t) h['Authorization'] = 'Bearer ' + t;
-        return h;
+        // Kimlik doğrulama session cookie ile yapılır (credentials: 'include')
+        return { 'Content-Type': 'application/json' };
     }
     function escapeHtml(s) {
         if (!s) return '';

@@ -7,24 +7,14 @@
  *
  * Eski kayıtlar (card_number_encrypted) geriye dönük uyumluluk için okunmaya devam eder (CVC ile).
  */
-const Iyzipay = require('iyzipay');
-require('dotenv').config();
+const { Iyzipay, getIyzipay, isIyzicoConfigured } = require('./iyzicoClient');
 
-let client = null;
 function getClient() {
-    if (!process.env.IYZICO_API_KEY || !process.env.IYZICO_SECRET_KEY) return null;
-    if (!client) {
-        client = new Iyzipay({
-            apiKey: process.env.IYZICO_API_KEY,
-            secretKey: process.env.IYZICO_SECRET_KEY,
-            uri: process.env.IYZICO_BASE_URL || 'https://sandbox-api.iyzipay.com'
-        });
-    }
-    return client;
+    return isIyzicoConfigured() ? getIyzipay() : null;
 }
 
 function isConfigured() {
-    return !!getClient();
+    return isIyzicoConfigured();
 }
 
 function call(fn, request) {

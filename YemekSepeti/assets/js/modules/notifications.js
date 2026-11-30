@@ -2,10 +2,8 @@
     const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
 
     function getAuthHeaders() {
-        const token = window.localStorage && window.localStorage.getItem('token');
-        const h = { 'Content-Type': 'application/json' };
-        if (token) h['Authorization'] = 'Bearer ' + token;
-        return h;
+        // Kimlik doğrulama session cookie ile yapılır (credentials: 'include')
+        return { 'Content-Type': 'application/json' };
     }
 
     async function fetchNotifications() {

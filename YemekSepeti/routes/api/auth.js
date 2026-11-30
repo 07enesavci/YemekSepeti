@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
@@ -91,25 +90,6 @@ function newDocumentBaseName(fieldName) {
 }
 
 // --- YARDIMCI FONKSİYONLAR ---
-let _devTempSecret = null;
-function ensureSecret() {
-    if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
-    if (process.env.NODE_ENV === 'production') {
-        throw new Error('JWT_SECRET tanımlı değil.');
-    }
-    if (!_devTempSecret) {
-        _devTempSecret = require('crypto').randomBytes(32).toString('hex');
-    }
-    process.env.JWT_SECRET = _devTempSecret;
-    return _devTempSecret;
-}
-
-function generateToken(user) {
-    const secret = ensureSecret();
-    const payload = { id: user.id, email: user.email, role: user.role };
-    return jwt.sign(payload, secret, { expiresIn: "4h", algorithm: "HS256" });
-}
-
 async function hashPassword(password) {
     const salt = await bcrypt.genSalt(10);
     return await bcrypt.hash(password, salt);
@@ -294,7 +274,6 @@ router.post("/login", authLimiter, [
         if (!roleAllowedOnDomain(user.role, domainType)) {
             return res.status(403).json({ success: false, message: "Bu hesap bu domain üzerinden giriş yapamaz." });
         }
-        const token = generateToken(user);
         const userData = await buildSessionUserData(user);
 
         // Session'ı yenile (oturum sabitleme saldırısını önler)
@@ -323,10 +302,10 @@ router.post("/login", authLimiter, [
         if (typeof req.session.save === 'function') {
             req.session.save((err) => {
                 if (err) console.error("Session save error in login:", err);
-                res.json({ success: true, user: userData, token, csrfToken: req.session.csrfToken });
+                res.json({ success: true, user: userData, csrfToken: req.session.csrfToken });
             });
         } else {
-            res.json({ success: true, user: userData, token, csrfToken: req.session.csrfToken });
+            res.json({ success: true, user: userData, csrfToken: req.session.csrfToken });
         }
     } catch (error) {
         console.error("Login error:", error);
@@ -605,7 +584,6 @@ router.post("/verify-email", verifyCodeLimiter, [
         });
 
         const userData = { id: user.id, email, fullname, role };
-        const token = generateToken(user);
         // Session fixation önlemi: oturum açılırken session ID yenilenir
         await regenerateSession(req);
         req.session.user = userData;
@@ -617,14 +595,13 @@ router.post("/verify-email", verifyCodeLimiter, [
             return res.status(201).json({
                 success: true,
                 user: userData,
-                token,
                 needsDocuments: true,
                 redirectUrl: '/register/documents',
                 csrfToken: req.session.csrfToken
             });
         }
 
-        res.status(201).json({ success: true, user: userData, token, csrfToken: req.session.csrfToken });
+        res.status(201).json({ success: true, user: userData, csrfToken: req.session.csrfToken });
     } catch (error) {
         console.error("Kayıt Hatası:", error);
         res.status(500).json({ success: false, message: "Kayıt tamamlanamadı." });
@@ -767,7 +744,7 @@ router.post("/submit-documents", uploadLimiter, requireDocumentUploader, (req, r
 
             req.session.user.sellerId = seller.id;
             req.session.user.sellerApproved = false;
-            console.log("[submit-documents] Satıcı belgeleri kaydedildi, userId:", req.session.user.id);
+            writeLog('INFO', 'Satıcı belgeleri kaydedildi', { userId: req.session.user.id });
             return res.status(201).json({ success: true, redirectUrl: '/seller/pending-approval' });
         }
 
@@ -787,7 +764,7 @@ router.post("/submit-documents", uploadLimiter, requireDocumentUploader, (req, r
             });
             req.session.user.courierId = courier.id;
             req.session.user.courierApproved = false;
-            console.log("[submit-documents] Kurye belgeleri kaydedildi, userId:", req.session.user.id);
+            writeLog('INFO', 'Kurye belgeleri kaydedildi', { userId: req.session.user.id });
             return res.status(201).json({ success: true, redirectUrl: '/courier/pending-approval' });
         }
 

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 function requireEnv(req, res, next) {
     if (process.env.NODE_ENV !== 'production') return next();
-    const required = ['SESSION_SECRET', 'JWT_SECRET', 'DB_HOST', 'DB_NAME'];
+    const required = ['SESSION_SECRET', 'DB_HOST', 'DB_NAME'];
     const missing = required.filter(key => !process.env[key] || process.env[key].trim() === '');
     if (missing.length > 0) {
         console.error('[Security] Eksik env:', missing.join(', '));

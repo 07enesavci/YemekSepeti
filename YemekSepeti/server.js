@@ -22,7 +22,7 @@ try {
     global.io = null;
 
     // --- LOGLAMA (rotasyon: 14 gün, günlük dosya) ---
-    const { writeLog } = require('./config/logger');
+    const { writeLog, debugLog } = require('./config/logger');
 
     // --- HATA VE UYARI YÖNETİMİ ---
     const originalEmitWarning = process.emitWarning;
@@ -935,7 +935,7 @@ try {
     global.io.on('connection', (socket) => {
         const userId = socket.userId;
         const userRole = socket.userRole;
-        console.log(`Socket.IO client baglandi - Socket ID: ${socket.id}, User ID: ${userId}, Role: ${userRole || 'unknown'}`);
+        debugLog('Socket.IO bağlantı', { socketId: socket.id, userId, role: userRole || 'unknown' });
 
         if (userId && userId !== 'guest') {
             // Her kullanıcı kendi user ID ile genel odaya girer
@@ -944,28 +944,28 @@ try {
             if (userRole === 'seller') {
                 const sellerRoom = `seller-${userId}`;
                 socket.join(sellerRoom);
-                console.log(`   Room'a katildi: ${sellerRoom}`);
+                debugLog('Socket room', { room: sellerRoom });
             }
             if (userRole === 'courier') {
                 const courierRoom = `courier-${userId}`;
                 socket.join(courierRoom);
-                console.log(`   Room'a katildi: ${courierRoom}`);
+                debugLog('Socket room', { room: courierRoom });
             }
             if (userRole === 'buyer' || userRole === 'user') {
                 const buyerRoom = `buyer-${userId}`;
                 socket.join(buyerRoom);
-                console.log(`   Room'a katildi: ${buyerRoom}`);
+                debugLog('Socket room', { room: buyerRoom });
             }
             if (userRole === 'admin' || userRole === 'super_admin' || userRole === 'support') {
                 socket.join('admin');
-                console.log(`   Room'a katildi: admin`);
+                debugLog('Socket room', { room: 'admin' });
             }
         } else {
-            console.warn(`   Kimlik dogrulamasi yapilmamis guest baglantisi - Socket ID: ${socket.id}`);
+            debugLog('Socket guest bağlantı', { socketId: socket.id });
         }
 
         socket.on('disconnect', () => {
-            console.log(`Socket.IO client disconnect - Socket ID: ${socket.id}, User ID: ${userId}`);
+            debugLog('Socket.IO ayrıldı', { socketId: socket.id, userId });
         });
 
         socket.on('error', (error) => {

@@ -1,3 +1,4 @@
+const { writeLog, debugLog } = require('../config/logger');
 /**
  * Periyodik (cron benzeri) görevler:
  *  1) Satıcı çalışma saatlerine göre otomatik aç/kapa
@@ -46,7 +47,7 @@ async function applyScheduleAutoToggle() {
                         auto: true
                     });
                 }
-                console.log(`🕒 Otomatik ${shouldBeOpen ? 'açıldı' : 'kapatıldı'}: seller ${seller.id}`);
+                writeLog('INFO', shouldBeOpen ? 'Dükkan otomatik açıldı' : 'Dükkan otomatik kapatıldı', { sellerId: seller.id });
             }
         } catch (e) {
             console.error('Schedule auto-toggle error for seller', seller.id, e.message);
@@ -99,7 +100,7 @@ async function applyOrderTimeout() {
             // iade/iptal öncesi güncel durumu tekrar kontrol et (TOCTOU önlemi).
             const freshStatus = await Order.findByPk(order.id, { attributes: ['status'] });
             if (!freshStatus || freshStatus.status !== 'pending') {
-                console.log('⏱️ Otomatik iptal atlandı (durum değişmiş):', order.order_number);
+                debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });
                 continue;
             }
 
@@ -120,7 +121,7 @@ async function applyOrderTimeout() {
             );
             if (cancelledCount === 0) {
                 // Durum bu arada değişti (örn. satıcı onayladı) — artık pending değil, dokunma.
-                console.log('⏱️ Otomatik iptal atlandı (durum değişmiş):', order.order_number);
+                debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });
                 continue;
             }
 
@@ -183,7 +184,7 @@ async function applyOrderTimeout() {
                 );
             } catch (_) {}
 
-            console.log('⏱️ Otomatik iptal (timeout):', order.order_number);
+            writeLog('INFO', 'Sipariş zaman aşımıyla iptal edildi', { order: order.order_number });
         } catch (e) {
             console.error('Otomatik iptal hatası:', order.id, e.message);
         }
@@ -207,7 +208,7 @@ function startScheduledTasks() {
     setTimeout(tick, 10000);
     _intervals.push(setInterval(tick, 60 * 1000));
 
-    console.log('🕒 Zamanlanmış görevler başlatıldı (her 60s: çalışma saati senkronu + sipariş timeout).');
+    writeLog('INFO', 'Zamanlanmış görevler başlatıldı');
 }
 
 function stopScheduledTasks() {

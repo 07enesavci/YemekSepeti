@@ -1,8 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../../config/database");
-const Iyzipay = require("iyzipay");
-const { authenticateToken, requireAuth, requireRole } = require("../../middleware/auth");
+const { Iyzipay, getIyzipay } = require("../../lib/iyzicoClient");
+const { requireAuth, requireRole } = require("../../middleware/auth");
 const { sequelize } = require("../../config/database");
 const { Meal, Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, CourierTask, Review, Courier } = require("../../models");
 const { Op, QueryTypes } = require("sequelize");
@@ -11,6 +11,7 @@ const { refundIyzicoPaymentForOrder, refundIyzicoPaymentPartial } = require("../
 const iyzicoCards = require("../../lib/iyzicoCards");
 const { debitWalletForOrder, refundWalletForOrder } = require("../../lib/walletHelper");
 const { evaluateOpeningHours } = require("../../lib/openingHours");
+const { debugLog } = require("../../config/logger");
 
 // Kabul edilen ödeme yöntemleri. GÜVENLİK: Eskiden paymentMethod gönderilmezse veya "credit_card"
 // gönderilirse sipariş HİÇ ÖDEME ALINMADAN oluşturuluyor ve satıcıya "Kredi Kartı" olarak görünüyordu.
@@ -20,11 +21,6 @@ const { computeCargoFee } = require("../../lib/cargoPricing");
 const { buildCargoTracking, isKnownCarrier } = require("../../lib/cargoCarriers");
 const { evaluateCargo } = require("../../lib/cargoGeo");
 
-const iyzipay = new Iyzipay({
-    apiKey: process.env.IYZICO_API_KEY || "",
-    secretKey: process.env.IYZICO_SECRET_KEY || "",
-    uri: process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com"
-});
 
 /**
  * iyzico: price / paidPrice, sepet kalemlerinin toplamına (2 ondalık) birebir eşit olmalıdır.
@@ -511,7 +507,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                     appliedCouponCode = coupon.code;
                     appliedCouponId = coupon.id;
                     
-                    console.log(`✅ Kupon uygulandı: ${coupon.code}, İndirim: ${discountAmount} TL`);
+                    debugLog('Kupon uygulandı', { code: coupon.code, discountAmount });
                 } catch (couponError) {
                     console.error('Kupon işleme hatası:', couponError.message);
                     // Kupon hatası sipariş oluşturmayı durdurmaz (warning olarak davran)
@@ -651,7 +647,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                 };
 
                 const paymentResult = await new Promise((resolve, reject) => {
-                    iyzipay.payment.create(paymentRequest, (err, result) => {
+                    getIyzipay().payment.create(paymentRequest, (err, result) => {
                         if (err) return reject(err);
                         return resolve(result);
                     });
@@ -815,7 +811,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                             transaction
                         });
 
-                        console.log(`✅ CouponUsage kaydı oluşturuldu - Order: ${orderId}, Discount: ${discountAmount} TL`);
+                        debugLog('CouponUsage kaydı', { orderId, discountAmount });
                     }
 
                     await transaction.commit();
@@ -880,13 +876,13 @@ router.post("/", requireRole('buyer'), async (req, res) => {
             // Satıcıya Socket.IO ile yeni siparişi bildir
             if (global.io) {
                 try {
-                    console.log('🔔 Socket.IO emit başlıyor - Seller ID:', sellerId);
+                    debugLog('Yeni sipariş bildirimi', { sellerId });
                     
                     const sellerUser = await Seller.findByPk(sellerId, {
                         attributes: ['user_id']
                     });
                     
-                    console.log('   Seller bulunamadı mı?:', !sellerUser, '| User ID:', sellerUser?.user_id);
+                    
                     
                     if (sellerUser) {
                         const newOrder = await Order.findByPk(order.id, {
@@ -918,7 +914,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
 
                         if (newOrder) {
                             const roomName = `seller-${sellerUser.user_id}`;
-                            console.log('   ✅ Socket.IO emit edilecek - Room:', roomName, '| Order:', newOrder.order_number);
+                            debugLog('Socket emit', { room: roomName, order: newOrder.order_number });
                             
                             global.io.to(roomName).emit('new_order', {
                                 id: newOrder.id,
@@ -961,7 +957,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                                         totalAmount: newOrder.total_amount
                                     };
                                     await sendOrderReceivedEmail(newOrder.buyer.email, orderMailData);
-                                    console.log('📧 Sipariş onay e-postası gönderildi:', newOrder.buyer.email);
+                                    
                                 } catch (emailErr) {
                                     console.error('❌ Sipariş onay e-postası gönderilirken hata:', emailErr.message);
                                 }
@@ -979,7 +975,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                     console.error('❌ Socket.IO emit hatası:', ioError.message, ioError.stack);
                 }
             } else {
-                console.warn('⚠️ global.io tanımlı değil');
+                
             }
 
             res.json({ 
@@ -1609,7 +1605,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
                             cancelledBy: 'seller',
                             createdAt: cancelledOrder.created_at
                         });
-                        console.log('🔴 SİPARİŞ İPTAL EDİLDİ (Satıcı tarafından):', cancelledOrder.order_number);
+                        debugLog('Sipariş satıcı tarafından iptal edildi', { order: cancelledOrder.order_number });
                     }
                 }
             } catch (socketError) {
@@ -1670,7 +1666,7 @@ router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res
         if (global.io) {
             // Tüm aktif kuryeler bu olayı dinler (Yeni iş havuzu)
             global.io.emit('order_pool_added', { orderId: orderId });
-            console.log(`🚨 Kurye bildirim yayıldı - order_pool_added: sipariş #${orderId}`);
+            debugLog('Kurye havuzu bildirimi', { orderId });
         }
         
         res.json({

@@ -76,7 +76,6 @@ async function main() {
         USE_MYSQL_SESSION: 'true',
         ORDER_TIMEOUT_MINUTES: '0',
         SESSION_SECRET: 'test-session-secret',
-        JWT_SECRET: 'test-jwt-secret',
         CARD_ENCRYPTION_KEY: 'test-card-key',
         IYZICO_API_KEY: 'test-api-key',
         IYZICO_SECRET_KEY: 'test-secret-key',
