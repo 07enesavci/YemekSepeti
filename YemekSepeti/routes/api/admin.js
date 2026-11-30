@@ -18,6 +18,17 @@ router.use((req,res,next)=>{ requireAuth(req,res,next); });
 
 router.use((req,res,next)=>{ requireRole(['admin','super_admin','support'])(req,res,next); });
 
+/*
+ * YETKİ MATRİSİ
+ *   admin / super_admin : her şey
+ *   support             : görüntüleme (kullanıcı, satıcı, kurye, sipariş, istatistik), öneri/şikayet yanıtlama,
+ *                         yorum silme taleplerini değerlendirme, menü moderasyonu (onaylama / pasife alma).
+ *                         YAPAMAZ: kullanıcı oluşturma/askıya alma/silme, satıcı-kurye başvurusu onay/red
+ *                         (kimlik belgesi doğrulaması), menü ürünü düzenleme/silme, kupon, sipariş durumu,
+ *                         iade, finansal raporlar.
+ */
+const ADMIN_ROLES = ['admin', 'super_admin'];
+
 router.get("/users", async (req, res) => {
     try
     {
@@ -79,7 +90,7 @@ router.get("/users", async (req, res) => {
 });
 
 
-router.post("/users", async (req, res) => {
+router.post("/users", requireRole(ADMIN_ROLES), async (req, res) => {
     try 
     {
         const { fullname, email, password, role } = req.body;
@@ -151,7 +162,7 @@ router.post("/users", async (req, res) => {
 });
 
 
-router.put("/users/:id/suspend", async (req, res) => {
+router.put("/users/:id/suspend", requireRole(ADMIN_ROLES), async (req, res) => {
     try 
     {
         const userId = parseInt(req.params.id);
@@ -574,7 +585,7 @@ router.get("/pending-sellers", requireRole(['admin','super_admin','support']), a
 });
 
 // 2. Satıcıyı Onayla (POST)
-router.post("/approve-seller/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+router.post("/approve-seller/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
         const seller = await Seller.findByPk(req.params.id, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
@@ -877,7 +888,7 @@ router.get("/pending-couriers", requireRole(['admin','super_admin','support']), 
         res.status(500).json({ success: false, message: "Liste çekilemedi." });
     }
 });
-router.post("/approve-courier/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+router.post("/approve-courier/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
         const courier = await Courier.findByPk(req.params.id, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
         if (!courier) return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
@@ -1753,7 +1764,7 @@ router.get("/menu-items", requireRole(['admin','super_admin','support']), async 
 });
 
 // Ürün düzenle (admin)
-router.put("/menu-items/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+router.put("/menu-items/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
         const mealId = parseInt(req.params.id);
         const { name, category, description, price, image_url, is_available, is_approved, stock_quantity } = req.body;
@@ -1823,7 +1834,7 @@ router.patch("/menu-items/:id/approve", requireRole(['admin','super_admin','supp
 });
 
 // Ürün sil (admin)
-router.delete("/menu-items/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+router.delete("/menu-items/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
         const mealId = parseInt(req.params.id);
         const meal = await Meal.findByPk(mealId);

@@ -289,3 +289,14 @@
 :root[data-theme="dark"] .panel-table tbody tr:hover {
     background-color: rgba(255, 255, 255, 0.03);
 }
+
+/* support rolü: yalnızca admin'e açık işlemlerin düğmeleri gizlenir (sunucu da 403 döner) */
+body[data-role="support"] [data-action="approve-seller"],
+body[data-role="support"] .btn-courier-approve,
+body[data-role="support"] .btn-edit-meal,
+body[data-role="support"] .btn-delete-meal,
+body[data-role="support"] .btn-suspend,
+body[data-role="support"] .btn-delete,
+body[data-role="support"] #add-user-form {
+    display: none !important;
+}

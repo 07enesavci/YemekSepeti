@@ -39,7 +39,7 @@
         <link rel="stylesheet" href="/assets/css/pages/<%= pageCss %>">
     <% } %>
 </head>
-<body class="bg-color">
+<body class="bg-color" data-role="<%= (typeof user !== 'undefined' && user && user.role) ? user.role : 'guest' %>">
     <script>
         window.__userId = '<%= typeof user !== "undefined" && user && user.id ? user.id : "" %>';
         window.__userRole = '<%= typeof user !== "undefined" && user && user.role ? user.role : "" %>';
