@@ -12,6 +12,7 @@ const iyzicoCards = require("../../lib/iyzicoCards");
 const { debitWalletForOrder, refundWalletForOrder } = require("../../lib/walletHelper");
 const { evaluateOpeningHours } = require("../../lib/openingHours");
 const { debugLog } = require("../../config/logger");
+const { restoreOrderStock } = require("../../lib/orderStock");
 
 // Kabul edilen ödeme yöntemleri. GÜVENLİK: Eskiden paymentMethod gönderilmezse veya "credit_card"
 // gönderilirse sipariş HİÇ ÖDEME ALINMADAN oluşturuluyor ve satıcıya "Kredi Kartı" olarak görünüyordu.
@@ -1462,6 +1463,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
                     }
                 }
                 await Order.update({ status: 'cancelled' }, { where: { id: orderId, seller_id: shopId }, transaction: t });
+                await restoreOrderStock(orderId, t);
                 await t.commit();
 
                 if (fullOrder && fullOrder.seller_id === shopId && fullOrder.courier_id && global.io) {
@@ -1986,6 +1988,7 @@ router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
                 { status: 'cancelled' },
                 { where: { id: orderId, user_id: userId }, transaction: cancelTx }
             );
+            await restoreOrderStock(orderId, cancelTx);
 
             // Kupon kurtarma — iptal edilen siparişteki kupon kullanım hakkını geri ver
             if (order.coupon_code) {

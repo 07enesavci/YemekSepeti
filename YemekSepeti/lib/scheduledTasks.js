@@ -115,10 +115,16 @@ async function applyOrderTimeout() {
                 }
             }
 
-            const [cancelledCount] = await Order.update(
-                { status: 'cancelled' },
-                { where: { id: order.id, status: 'pending' } }
-            );
+            const { sequelize } = require('../models');
+            const { restoreOrderStock } = require('./orderStock');
+            const cancelledCount = await sequelize.transaction(async (t) => {
+                const [n] = await Order.update(
+                    { status: 'cancelled' },
+                    { where: { id: order.id, status: 'pending' }, transaction: t }
+                );
+                if (n) await restoreOrderStock(order.id, t);
+                return n;
+            });
             if (cancelledCount === 0) {
                 // Durum bu arada değişti (örn. satıcı onayladı) — artık pending değil, dokunma.
                 debugLog('Otomatik iptal atlandı (durum değişmiş)', { order: order.order_number });

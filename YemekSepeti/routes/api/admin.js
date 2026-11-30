@@ -1202,7 +1202,17 @@ router.put("/orders/:id/status", requireRole(['admin','super_admin']), async (re
 
         const updateData = { status };
         if (status === 'delivered') updateData.delivered_at = new Date();
-        await order.update(updateData);
+        if (status === 'cancelled' && order.status !== 'cancelled') {
+            // Durum geçişi + stok iadesi tek transaction'da; eşzamanlı iki iptal stoğu iki kez artırmaz
+            const { sequelize } = require('../../models');
+            const { restoreOrderStock } = require('../../lib/orderStock');
+            await sequelize.transaction(async (t) => {
+                const [changed] = await Order.update(updateData, { where: { id: order.id, status: { [Op.ne]: 'cancelled' } }, transaction: t });
+                if (changed) await restoreOrderStock(order.id, t);
+            });
+        } else {
+            await order.update(updateData);
+        }
 
         const { writeLog } = require('../../config/logger');
         writeLog('INFO', 'Admin sipariş durumu değiştirdi', {
