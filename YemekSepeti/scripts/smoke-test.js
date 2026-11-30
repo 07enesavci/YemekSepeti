@@ -1,7 +1,7 @@
 /**
  * Kritik endpoint'leri test eder. Kullanım:
- *   node test-endpoints.js                    -> http://localhost:3000
- *   node test-endpoints.js https://evlezzetleri.site
+ *   node scripts/smoke-test.js                    -> http://localhost:3000
+ *   node scripts/smoke-test.js https://evlezzetleri.site
  */
 const base = process.argv[2] || 'http://localhost:3000';
 

@@ -44,122 +44,27 @@ try {
         });
     });
 
-    // --- VERİTABANI BAĞLANTILARI ---
-    let db;
+    // --- VERİTABANI: şema hazırlığı (model tabloları + migration'lar) ---
+    // Eskiden her açılışta ~20 ALTER TABLE çalışıyordu (ve liste iki kez kopyalanmıştı).
+    // Artık lib/migrator.js bekleyen migration'ları bir kez çalıştırıp schema_migrations'a kaydediyor.
+    global.__schemaReady = false;
     try {
-        db = require("./config/database");
-        if(db.testConnection) {
-            db.testConnection().then(() => {
-                writeLog('INFO', 'Veritabanı bağlantısı başarılı (mysql2)');
-            }).catch((err) => {
-                writeLog('ERROR', 'Veritabanı bağlantı hatası (mysql2)', { error: err.message });
+        const { sequelize } = require("./models");
+        const { prepareDatabase } = require('./lib/migrator');
+        const { approveAllSellersOnStartupIfEnabled } = require('./config/sequelize');
+        prepareDatabase(sequelize, { log: (m) => writeLog('INFO', m) })
+            .then(async (ran) => {
+                await approveAllSellersOnStartupIfEnabled();
+                global.__schemaReady = true;
+                writeLog('INFO', 'Veritabanı hazır', { migrations: ran });
+                console.log(`✅ Veritabanı hazır (${ran.length} yeni migration)`);
+            })
+            .catch((err) => {
+                writeLog('ERROR', 'Veritabanı hazırlama hatası', { error: err.message });
+                console.error("❌ Veritabanı hazırlama hatası:", err.message);
             });
-        }
     } catch (err) {
-        writeLog('ERROR', 'Veritabanı modülü yüklenemedi', { error: err.message });
-    }
-
-    try {
-        // Modelleri ve Sequelize nesnesini içe aktar
-        const models = require("./models");
-        const sequelize = models.sequelize; 
-
-        if (sequelize) {
-            // alter: true -> Modellerdeki yeni sütunları SQL'e otomatik ekler.
-            // "Too many keys" hatası: unique alanlar artık indexes içinde tanımlı; hâlâ oluşursa alter olmadan sync yapılır.
-            const {
-                ensureOrderDeliveryTypeColumn,
-                ensureOrderPaymentMethodEnum,
-                ensureOrderCashPaymentMethodColumn,
-                ensureMealIsApprovedColumn,
-                ensureSellerIsOpenColumn,
-                ensureSellerGeoColumns,
-                ensureSellerPickupEnabledColumn,
-                approveAllSellersOnStartupIfEnabled,
-                ensurePaymentCardsEncryptionColumns,
-                ensureUserOptionalColumns,
-                ensureSellerOwnCouriersColumn,
-                ensureCourierSellerIdColumn,
-                ensureOrderIsPoolRequestedColumn,
-                ensureOrderExtraColumns,
-                ensureCouponColumns,
-                ensureReviewSellerReplyColumns,
-                ensureReviewDeletionColumns,
-                ensurePushSubscriptionsTable,
-                ensureUserWalletBalanceColumn
-            } = require('./config/sequelize');
-            const useAlterSync = process.env.SEQUELIZE_ALTER_SYNC === 'true';
-            sequelize.sync({ alter: useAlterSync })
-                .then(async () => {
-                    await ensureOrderDeliveryTypeColumn();
-                    if (process.env.SKIP_ORDER_PAYMENT_ENUM_FIX !== 'true') {
-                        await ensureOrderPaymentMethodEnum();
-                    }
-                    await ensureOrderCashPaymentMethodColumn();
-                    await ensureMealIsApprovedColumn();
-                    await ensureSellerIsOpenColumn();
-                    await ensureSellerGeoColumns();
-                    await ensureSellerPickupEnabledColumn();
-                    await approveAllSellersOnStartupIfEnabled();
-                    await ensurePaymentCardsEncryptionColumns();
-                    await ensureUserOptionalColumns();
-                    await ensureSellerOwnCouriersColumn();
-                    await ensureCourierSellerIdColumn();
-                    await ensureOrderIsPoolRequestedColumn();
-                    await ensureOrderExtraColumns();
-                    await ensureCouponColumns();
-                    await ensureReviewSellerReplyColumns();
-                    await ensureReviewDeletionColumns();
-                    await ensurePushSubscriptionsTable();
-                    await ensureUserWalletBalanceColumn();
-                    writeLog('INFO', 'Sequelize: Tablolar ve yeni sütunlar SQL tarafında güncellendi ✅');
-                    console.log("✅ SQL Tabloları ve Sütunlar Başarıyla Senkronize Edildi!");
-                })
-                .catch((err) => {
-                    const isTooManyKeys = err.message && err.message.includes('Too many keys');
-                    if (isTooManyKeys) {
-                        writeLog('WARN', 'Sequelize alter atlandı (çok fazla indeks). Tablolar mevcut haliyle kullanılıyor.', { error: err.message });
-                        console.warn("⚠️ SQL alter atlandı (çok fazla indeks). Tablolar mevcut haliyle kullanılıyor. Veritabanında gereksiz indeksleri temizleyebilirsiniz.");
-                        return sequelize.sync({ alter: false }).then(async () => {
-                            await ensureOrderDeliveryTypeColumn();
-                            if (process.env.SKIP_ORDER_PAYMENT_ENUM_FIX !== 'true') {
-                                await ensureOrderPaymentMethodEnum();
-                            }
-                            await ensureOrderCashPaymentMethodColumn();
-                            await ensureMealIsApprovedColumn();
-                            await ensureSellerIsOpenColumn();
-                            await ensureSellerGeoColumns();
-                            await ensureSellerPickupEnabledColumn();
-                            await approveAllSellersOnStartupIfEnabled();
-                            await ensurePaymentCardsEncryptionColumns();
-                            await ensureUserOptionalColumns();
-                            await ensureSellerOwnCouriersColumn();
-                            await ensureCourierSellerIdColumn();
-                            await ensureOrderIsPoolRequestedColumn();
-                            await ensureOrderExtraColumns();
-                            await ensureCouponColumns();
-                            await ensureReviewSellerReplyColumns();
-                            await ensureReviewDeletionColumns();
-                            await ensurePushSubscriptionsTable();
-                            await ensureUserWalletBalanceColumn();
-                            console.log("✅ Sequelize sync (alter olmadan) tamamlandı.");
-                        });
-                    }
-                    writeLog('ERROR', 'Sequelize Sync Hatası', { error: err.message });
-                    console.error("❌ SQL Güncelleme Hatası:", err.message);
-                });
-        }
-
-        const { sequelizeTestConnection } = require("./config/database");
-        if(sequelizeTestConnection) {
-            sequelizeTestConnection().then(() => {
-                writeLog('INFO', 'Sequelize bağlantısı başarılı');
-            }).catch((err) => {
-                writeLog('ERROR', 'Sequelize bağlantı hatası', { error: err.message });
-            });
-        }
-    } catch (err) {
-        writeLog('ERROR', 'Sequelize modülü yüklenemedi veya senkronize edilemedi', { error: err.message });
+        writeLog('ERROR', 'Sequelize modülü yüklenemedi', { error: err.message });
     }
 
     // --- VIEW ENGINE VE LAYOUT ---
@@ -582,12 +487,11 @@ try {
     });
 
     // --- HEALTH CHECK (yük dengeleyici / izleme) ---
-    app.get('/health', (req, res) => {
-        res.status(200).json({ ok: true, timestamp: new Date().toISOString(), service: 'ev-lezzetleri' });
-    });
-    app.get('/api/health', (req, res) => {
-        res.status(200).json({ ok: true, timestamp: new Date().toISOString(), service: 'ev-lezzetleri' });
-    });
+    const healthHandler = (req, res) => {
+        res.status(200).json({ ok: true, ready: !!global.__schemaReady, timestamp: new Date().toISOString(), service: 'ev-lezzetleri' });
+    };
+    app.get('/health', healthHandler);
+    app.get('/api/health', healthHandler);
 
     // --- API ROUTE'LARI (statik dosyalardan önce; böylece /api/sellers vb. kesin eşleşir) ---
     app.use(blockShoppingApisOnPanelHosts);

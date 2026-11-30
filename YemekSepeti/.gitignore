@@ -1,6 +1,6 @@
 # Dependencies
 node_modules/
-package-lock.json
+# package-lock.json commit edilir (tekrarlanabilir kurulum / npm ci)
 
 # Environment variables
 .env
@@ -37,3 +37,4 @@ canli-dagitim/YemekSepeti/PAKET-TAM-UYGULAMA/
 # Kullanıcı yüklemeleri (kimlik/belge/logo) — ASLA commit'lenmez (KVKK)
 public/uploads/
 iisnode/
+.env.test

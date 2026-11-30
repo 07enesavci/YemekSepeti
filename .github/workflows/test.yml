@@ -1,0 +1,45 @@
+name: Testler
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: YemekSepeti
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: testpw
+      DB_NAME: yemek_sepeti_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MySQL 8.0 başlat
+        run: |
+          docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=testpw -p 3306:3306 mysql:8.0 \
+            --default-authentication-plugin=mysql_native_password \
+            --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          for i in $(seq 1 60); do
+            docker exec mysql mysqladmin -uroot -ptestpw ping --silent && break
+            sleep 2
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: YemekSepeti/package-lock.json
+
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm test
+
+      - name: Sunucu logu (hata durumunda)
+        if: failure()
+        run: cat logs/test-server.log || true

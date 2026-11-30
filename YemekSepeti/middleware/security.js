@@ -47,6 +47,12 @@ function socketIpKey(req) {
     return getClientIp(req);
 }
 
+// Testlerde rate limit kapatılabilir — ama YALNIZCA NODE_ENV=test iken (üretimde env ile kapatılamaz).
+const RATE_LIMIT_DISABLED = process.env.NODE_ENV === 'test' && process.env.DISABLE_RATE_LIMIT === 'true';
+function shouldSkipRateLimit(req) {
+    return RATE_LIMIT_DISABLED || req.method === 'OPTIONS';
+}
+
 // Genel API rate limit (dakikada 200 istek)
 const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -56,7 +62,7 @@ const apiLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // Auth endpoint'leri: 15 dakikada 10 deneme (brute-force önleme)
@@ -68,7 +74,7 @@ const authLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // Kritik endpoint'ler: 1 dakikada 5 deneme (şifre sıfırlama, kayıt, doğrulama)
@@ -80,7 +86,7 @@ const strictLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // E-posta doğrulama kodu denemeleri: 6 haneli kod 5 dk geçerli; 5 dakikada 10 deneme.
@@ -93,7 +99,7 @@ const verifyCodeLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // Belge yükleme (disk yazan uç nokta): 15 dakikada 10 istek
@@ -105,7 +111,7 @@ const uploadLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // Excel export endpoint'leri: her biri DB'de ağır bir sorgu + dosya üretimi tetikler.
@@ -119,7 +125,7 @@ const exportLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
-    skip: (req) => req.method === 'OPTIONS'
+    skip: shouldSkipRateLimit
 });
 
 // CSRF token oluştur ve doğrula (Double-Submit Cookie pattern)

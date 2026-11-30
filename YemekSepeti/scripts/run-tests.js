@@ -1,0 +1,132 @@
+/**
+ * Test orkestratörü — `npm test`
+ *
+ * 1) .env.test (yoksa ortam değişkenleri) ile TEST veritabanını sıfırdan oluşturur
+ *    (GÜVENLİK: DB_NAME "_test" ile bitmiyorsa çalışmayı reddeder — yanlışlıkla canlı DB silinmesin).
+ * 2) Sahte iyzico sunucusunu başlatır.
+ * 3) Uygulamayı ayrı bir süreçte (NODE_ENV=test) başlatır ve şema hazır olana kadar bekler.
+ * 4) `node --test` ile test/ altındaki tüm *.test.js dosyalarını sırayla çalıştırır.
+ *
+ * Yalnızca birim testleri: `npm run test:unit` (DB/sunucu gerektirmez).
+ */
+const path = require('path');
+const fs = require('fs');
+const net = require('net');
+const http = require('http');
+const { spawn } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const envFile = path.join(ROOT, '.env.test');
+if (fs.existsSync(envFile)) {
+    require('dotenv').config({ path: envFile, override: true });
+}
+const mysql = require('mysql2/promise');
+const { createIyzicoMock } = require('../test/helpers/iyzicoMock');
+
+function freePort() {
+    return new Promise((resolve, reject) => {
+        const srv = net.createServer();
+        srv.listen(0, '127.0.0.1', () => {
+            const { port } = srv.address();
+            srv.close(() => resolve(port));
+        });
+        srv.on('error', reject);
+    });
+}
+
+function getJson(url) {
+    return new Promise((resolve) => {
+        http.get(url, (res) => {
+            let d = '';
+            res.on('data', (c) => { d += c; });
+            res.on('end', () => { try { resolve(JSON.parse(d)); } catch (_) { resolve(null); } });
+        }).on('error', () => resolve(null));
+    });
+}
+
+async function resetDatabase() {
+    const name = process.env.DB_NAME || '';
+    if (!/_test$/.test(name)) {
+        throw new Error(`Güvenlik: DB_NAME "_test" ile bitmeli (şu an: "${name}"). Testler veritabanını SİLER.`);
+    }
+    const conn = await mysql.createConnection({
+        host: process.env.DB_HOST || '127.0.0.1',
+        port: parseInt(process.env.DB_PORT || '3306', 10),
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || ''
+    });
+    await conn.query(`DROP DATABASE IF EXISTS \`${name}\``);
+    await conn.query(`CREATE DATABASE \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await conn.end();
+}
+
+async function main() {
+    await resetDatabase();
+
+    const mock = createIyzicoMock();
+    const mockPort = await mock.start();
+    const appPort = await freePort();
+    const baseUrl = `http://127.0.0.1:${appPort}`;
+
+    const serverEnv = {
+        ...process.env,
+        NODE_ENV: 'test',
+        PORT: String(appPort),
+        DISABLE_RATE_LIMIT: 'true',
+        USE_MYSQL_SESSION: 'true',
+        ORDER_TIMEOUT_MINUTES: '0',
+        SESSION_SECRET: 'test-session-secret',
+        JWT_SECRET: 'test-jwt-secret',
+        CARD_ENCRYPTION_KEY: 'test-card-key',
+        IYZICO_API_KEY: 'test-api-key',
+        IYZICO_SECRET_KEY: 'test-secret-key',
+        IYZICO_BASE_URL: `http://127.0.0.1:${mockPort}`,
+        PUBLIC_BASE_URL: baseUrl,
+        BASE_URL: baseUrl
+    };
+    const logFile = path.join(ROOT, 'logs', 'test-server.log');
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const logStream = fs.createWriteStream(logFile);
+    const server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: serverEnv });
+    server.stdout.pipe(logStream);
+    server.stderr.pipe(logStream);
+
+    const stop = async () => {
+        server.kill();
+        await mock.stop().catch(() => {});
+    };
+
+    const deadline = Date.now() + 120000;
+    let ready = false;
+    while (Date.now() < deadline) {
+        const h = await getJson(`${baseUrl}/health`);
+        if (h && h.ready) { ready = true; break; }
+        if (server.exitCode !== null) break;
+        await new Promise((r) => setTimeout(r, 500));
+    }
+    if (!ready) {
+        await stop();
+        console.error(`Sunucu hazır olmadı. Log: ${logFile}`);
+        process.exit(1);
+    }
+
+    const pattern = process.argv[2] || 'test/**/*.test.js';
+    const runner = spawn(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=spec', pattern], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: {
+            ...process.env,
+            TEST_BASE_URL: baseUrl,
+            TEST_IYZICO_MOCK_URL: `http://127.0.0.1:${mockPort}`
+        }
+    });
+    const code = await new Promise((resolve) => runner.on('exit', resolve));
+    await stop();
+    console.log(`Sunucu logu: ${logFile}`);
+    process.exit(code);
+}
+
+main().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+});
