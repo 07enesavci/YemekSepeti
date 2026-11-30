@@ -4,930 +4,155 @@
  */
 const express = require("express");
 const db = require("../../../config/database");
-const { Iyzipay, getIyzipay } = require("../../../lib/iyzicoClient");
 const { requireAuth, requireRole } = require("../../../middleware/auth");
 const { sequelize } = require("../../../config/database");
-const { Meal, Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, CourierTask, Review } = require("../../../models");
+const { Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, CourierTask, Review } = require("../../../models");
 const { Op } = require("sequelize");
-const { createNotification } = require("../../../lib/notificationHelper");
 const { refundIyzicoPaymentForOrder } = require("../../../lib/iyzicoRefund");
 const iyzicoCards = require("../../../lib/iyzicoCards");
-const { ALLOWED_PAYMENT_METHODS, buildIyzicoBasketItems, isDeadlockError, getStatusText } = require("../../../lib/orderHelpers");
-const { debitWalletForOrder, refundWalletForOrder } = require("../../../lib/walletHelper");
-const { evaluateOpeningHours } = require("../../../lib/openingHours");
-const { debugLog } = require("../../../config/logger");
+const { ALLOWED_PAYMENT_METHODS, buildIyzicoBasketItems, getStatusText } = require("../../../lib/orderHelpers");
+const { refundWalletForOrder } = require("../../../lib/walletHelper");
 const { restoreOrderStock } = require("../../../lib/orderStock");
-const { sendOrderReceivedEmail } = require("../../../config/email");
 const { evaluateCargo } = require("../../../lib/cargoGeo");
+const { isIyzicoConfigured } = require("../../../lib/iyzicoClient");
+const { OrderError, quoteOrder, findRecentDuplicate, persistOrder, cancelUnpaidOrder, notifyOrderPlaced, quoteSummary } = require("../../../lib/orderService");
+const { isThreeDSEnabled, newConversationId, buildParties, initThreeDS, chargeDirect, paymentDataFrom } = require("../../../lib/iyzicoPayments");
+const { orderBasketId } = require("../../../lib/paymentFinalizer");
+const { writeLog } = require("../../../config/logger");
 const router = express.Router();
 
+/**
+ * Sipariş oluştur.
+ *  - Fiyat, satıcı, teslimat ücreti ve kupon SUNUCUDA hesaplanır (lib/orderService.quoteOrder).
+ *  - iyzico + 3D Secure (varsayılan): sipariş 'awaiting_payment' olarak kaydedilir (stok/kupon ayrılır),
+ *    tarayıcı banka doğrulamasına yönlendirilir; sonuç /api/payments/iyzico/3ds/callback'te kesinleşir.
+ *  - iyzico 3DS kapalıysa (IYZICO_3DS=false): ödeme hemen alınır, kayıt başarısızsa otomatik iade edilir.
+ *  - Kapıda ödeme / cüzdan: doğrudan kaydedilir (cüzdan bakiyesi aynı transaction'da düşülür).
+ */
 router.post("/", requireRole('buyer'), async (req, res) => {
+    const { cart, address, paymentMethod, couponCode, iyzicoCard, iyzicoSavedCardId, iyzicoSavedCardCvc, deliveryType, cashPaymentMethod } = req.body || {};
+    const userId = req.session.user.id;
+
+    if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+        return res.status(400).json({ success: false, message: "Geçersiz ödeme yöntemi. Lütfen kart, kapıda ödeme veya cüzdan seçin." });
+    }
+
     try {
-        const { cart, address, paymentMethod, couponCode, iyzicoCard, iyzicoSavedCardId, iyzicoSavedCardCvc, deliveryType, cashPaymentMethod } = req.body;
-        // isCargoOrder (ürünlerin uzak mesafe olması) belirlendikten sonra 'cargo'ya sabitlenir
-        let finalDeliveryType = (deliveryType === 'pickup') ? 'pickup' : (deliveryType === 'cargo') ? 'cargo' : 'delivery';
-        const finalCashPaymentMethod = paymentMethod === 'cash'
-            ? (cashPaymentMethod === 'card' ? 'card' : 'cash')
-            : null;
+        const quote = await quoteOrder({ userId, cart, address, deliveryType, couponCode });
 
-        const userId = req.session.user.id;
-
-        if (!cart || !Array.isArray(cart) || cart.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Sepet boş olamaz."
+        const duplicate = await findRecentDuplicate(quote);
+        if (duplicate) {
+            return res.json({
+                success: true,
+                message: "Bu sipariş zaten oluşturuldu.",
+                orderId: duplicate.id,
+                orderNumber: duplicate.order_number,
+                order: { id: duplicate.id, orderNumber: duplicate.order_number }
             });
         }
 
-        for (const cartItem of cart) {
-            const q = Number(cartItem?.adet ?? cartItem?.quantity ?? 1);
-            if (!Number.isInteger(q) || q < 1 || q > 50) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Sepetteki ürün adetleri 1-50 arasında tam sayı olmalıdır."
-                });
+        let order;
+        if (paymentMethod === 'iyzico') {
+            if (!isIyzicoConfigured()) {
+                return res.status(503).json({ success: false, message: "Online ödeme şu an kullanılamıyor. Lütfen başka bir ödeme yöntemi seçin." });
             }
-        }
-
-        if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
-            return res.status(400).json({
-                success: false,
-                message: "Geçersiz ödeme yöntemi. Lütfen kart, kapıda ödeme veya cüzdan seçin."
-            });
-        }
-
-        if (!address && finalDeliveryType !== 'pickup' && finalDeliveryType !== 'cargo') {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Adres bilgisi gereklidir." 
-            });
-        }
-
-        try {
-            const firstCartItem = cart[0];
-            let sellerId = null;
-            if (firstCartItem?.urun?.sellerId) {
-                sellerId = parseInt(firstCartItem.urun.sellerId);
-            } else if (firstCartItem?.urun?.seller_id) {
-                sellerId = parseInt(firstCartItem.urun.seller_id);
-            } else if (firstCartItem?.sellerId) {
-                sellerId = parseInt(firstCartItem.sellerId);
+            if (quote.total <= 0) {
+                return res.status(400).json({ success: false, message: "Ödenecek tutar 0 TL; kart ile ödeme gerekmiyor. Lütfen kapıda ödeme seçin." });
             }
-            if (!sellerId) {
-                const firstMealId = firstCartItem?.urun?.id || firstCartItem?.meal_id;
-                if (firstMealId) {
-                    const meal = await Meal.findByPk(firstMealId, {
-                        attributes: ['seller_id']
-                    });
-                    if (meal) {
-                        sellerId = meal.seller_id;
-                    }
-                }
-            }
-            if (!sellerId) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: "Satıcı bilgisi bulunamadı. Lütfen sepete ürün ekleyin." 
-                });
-            }
-
-            let addressId = typeof address === 'number' ? address : (typeof address === 'string' ? parseInt(address) : null);
-            if (finalDeliveryType === 'pickup') {
-                addressId = null;
-            } else {
-                if (addressId) {
-                    const addressCheck = await Address.findOne({
-                        where: { id: addressId, user_id: userId },
-                        attributes: ['id']
-                    });
-                    if (!addressCheck) {
-                        addressId = null;
-                    }
-                }
-                if (!addressId) {
-                    const defaultAddress = await Address.findOne({
-                        where: { user_id: userId, is_default: true },
-                        attributes: ['id']
-                    });
-                    if (defaultAddress) {
-                        addressId = defaultAddress.id;
-                    } else {
-                        // Sahte adres oluşturmak yerine kullanıcıyı bilgilendir
-                        return res.status(400).json({
-                            success: false,
-                            message: "Teslimat adresi bulunamadı. Lütfen önce profilinizden bir adres ekleyin."
-                        });
-                    }
-                }
-            }
-            const mealIds = cart
-                .map(item => item.urun?.id || item.urun?.meal_id || item.meal_id)
-                .filter(id => id != null);
-            
-            if (mealIds.length === 0) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: "Geçersiz sepet içeriği." 
-                });
-            }
-
-            const meals = await Meal.findAll({
-                where: {
-                    id: { [Op.in]: mealIds },
-                    is_available: true,
-                    is_approved: true
-                },
-                attributes: ['id', 'name', 'price', 'is_uzak_mesafe', 'seller_id', 'stock_quantity', 'cargo_weight_desi']
+            const paymentCard = await resolvePaymentCard({ userId, iyzicoCard, iyzicoSavedCardId, iyzicoSavedCardCvc });
+            const parties = await buildParties(userId, quote.addressId, req.ip);
+            const basketItems = buildIyzicoBasketItems({
+                cart: quote.items.map((it) => ({ meal_id: it.mealId, quantity: it.quantity })),
+                mealPriceMap: Object.fromEntries(quote.items.map((it) => [it.mealId, it.price])),
+                mealNameMap: Object.fromEntries(quote.items.map((it) => [it.mealId, it.name])),
+                deliveryFee: quote.deliveryFee,
+                discountAmount: quote.discountAmount,
+                subtotal: quote.subtotal
             });
 
-            const mealPriceMap = {};
-            const mealNameMap = {};
-            const mealStockMap = {};
-            const mealWeightMap = {};
-            meals.forEach(meal => {
-                mealPriceMap[meal.id] = parseFloat(meal.price);
-                mealNameMap[meal.id] = meal.name;
-                mealStockMap[meal.id] = meal.stock_quantity;
-                mealWeightMap[meal.id] = parseFloat(meal.cargo_weight_desi) || 0;
-            });
-
-            // Karışık sepet kontrolü
-            if (meals.length > 0) {
-                const firstIsUzakMesafe = !!meals[0].is_uzak_mesafe;
-                const mixedProducts = meals.filter(m => !!m.is_uzak_mesafe !== firstIsUzakMesafe);
-                if (mixedProducts.length > 0) {
-                    return res.status(400).json({
-                        success: false,
-                        message: "Kargo ürünleri (Uzak Mesafe) ile normal ürünler aynı siparişte bulunamaz. Lütfen sepetinizi düzenleyin."
-                    });
-                }
-            }
-
-            // Karışık satıcı kontrolü
-            if (meals.length > 0) {
-                const firstSellerId = meals[0].seller_id;
-                const mixedSellers = meals.filter(m => m.seller_id !== firstSellerId);
-                if (mixedSellers.length > 0) {
-                    return res.status(400).json({
-                        success: false,
-                        message: "Farklı restoranlardan ürünler aynı siparişte bulunamaz. Lütfen sepetinizi düzenleyin."
-                    });
-                }
-            }
-            
-            // GÜVENLİK: Satıcı, istemcinin gönderdiği sepet verisinden (urun.sellerId) DEĞİL, ürünlerin
-            // veritabanındaki gerçek sahibinden alınır. Eskiden sahte sellerId ile kapalı dükkân, satıcıya özel
-            // kupon ve gel-al kuralları atlatılabiliyor; sipariş yanlış satıcının paneline düşüyordu.
-            if (meals.length > 0) {
-                sellerId = meals[0].seller_id;
-            }
-
-            const isCargoOrder = meals.length > 0 && !!meals[0].is_uzak_mesafe;
-            // Uzak mesafe ürünü içeren sipariş her zaman kargo olmalı — kurye akışına düşmesin
-            if (isCargoOrder) finalDeliveryType = 'cargo';
-
-            const missingMeals = mealIds.filter(id => !mealPriceMap[id]);
-            if (missingMeals.length > 0) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: `Bazı ürünler bulunamadı veya satışta değil. Ürün ID'leri: ${missingMeals.join(', ')}` 
-                });
-            }
-
-            const seller = await Seller.findByPk(sellerId, {
-                attributes: ['delivery_fee', 'is_active', 'is_open', 'pickup_enabled', 'opening_hours', 'location', 'latitude', 'longitude',
-                    'cargo_pricing_mode', 'cargo_fee', 'cargo_free_threshold', 'cargo_fee_per_100km', 'cargo_regions', 'cargo_max_distance_km', 'cargo_fee_per_desi']
-            });
-
-            if (!seller) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: "Satıcı bilgisi bulunamadı." 
-                });
-            }
-
-            if (seller.is_active === false || seller.is_active === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Bu dükkan şu an sipariş kabul etmiyor."
-                });
-            }
-
-            if (seller.is_open === false || seller.is_open === 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Üzgünüz, bu dükkan şu an kapalı olduğu için sipariş alamıyor."
-                });
-            }
-
-            // Çalışma saatleri kontrolü — satıcı panelinin kaydettiği format ({ days: { mon: {...} }, autoToggle }),
-            // Europe/Istanbul saat dilimi ve gece yarısını geçen vardiyalar lib/openingHours.js'te ele alınır.
-            // (Eskiden { monday: ... } formatı arandığı için kontrol hiç çalışmıyordu ve sunucu saati kullanılıyordu.)
-            {
-                const hoursEval = evaluateOpeningHours(seller.opening_hours);
-                if (hoursEval && !hoursEval.open) {
-                    const w = hoursEval.window;
-                    return res.status(400).json({
-                        success: false,
-                        message: w && w.enabled && w.openText && w.closeText
-                            ? `Bu dükkan şu an kapalı. Çalışma saatleri: ${w.openText} - ${w.closeText}`
-                            : "Bu dükkan şu an kapalı."
-                    });
-                }
-            }
-
-            const pickupAllowed = seller.pickup_enabled !== false && seller.pickup_enabled !== 0;
-            if (finalDeliveryType === 'pickup' && !pickupAllowed) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Bu restoran mağazadan teslim (Gel Al) siparişi kabul etmiyor."
-                });
-            }
-
-            let deliveryFee = parseFloat(seller.delivery_fee) || 15.00;
-            let subtotal = 0;
-            for (const item of cart) {
-                const mealId = item.urun?.id || item.urun?.meal_id || item.meal_id;
-                const quantity = item.adet || item.quantity || 1;
-                const mealPrice = mealPriceMap[mealId];
-                
-                if (!mealPrice) {
-                    return res.status(400).json({
-                        success: false,
-                        message: `Ürün ID ${mealId} için fiyat bulunamadı.`
-                    });
-                }
-
-                const stockQty = mealStockMap[mealId];
-                if (stockQty !== -1 && stockQty != null && stockQty < quantity) {
-                    return res.status(400).json({
-                        success: false,
-                        message: `${mealNameMap[mealId] || 'Ürün'} için yeterli stok yok (mevcut: ${stockQty}).`
-                    });
-                }
-
-                subtotal += mealPrice * quantity;
-            }
-            subtotal = Math.round(subtotal * 100) / 100;
-            if (finalDeliveryType === 'pickup') {
-                deliveryFee = 0; // gel al — teslimat ücreti yok
-            } else if (finalDeliveryType === 'cargo' || isCargoOrder) {
-                // Kargo ücreti + bölge/mesafe uygunluğu satıcının ayarına göre değerlendirilir
-                let destForCargo = null;
-                if (addressId) {
-                    const cargoAddr = await Address.findByPk(addressId, {
-                        attributes: ['city', 'district', 'latitude', 'longitude']
-                    });
-                    if (cargoAddr) {
-                        destForCargo = {
-                            city: cargoAddr.city,
-                            lat: cargoAddr.latitude,
-                            lng: cargoAddr.longitude
-                        };
-                    }
-                }
-                // Ağırlık bazlı (by_weight) için sepetteki toplam desiyi hesapla
-                let totalDesi = 0;
-                for (const item of cart) {
-                    const mid = item.urun?.id || item.urun?.meal_id || item.meal_id;
-                    const qty = item.adet || item.quantity || 1;
-                    totalDesi += (mealWeightMap[mid] || 0) * qty;
-                }
-                totalDesi = Math.round(totalDesi * 100) / 100;
-                const cargoEval = evaluateCargo(seller, destForCargo || {}, subtotal, totalDesi);
-                if (!cargoEval.eligible) {
-                    return res.status(400).json({ success: false, message: cargoEval.message || "Bu adrese kargo gönderilemiyor." });
-                }
-                deliveryFee = cargoEval.fee;
-            } else {
-                deliveryFee = Math.round(deliveryFee * 100) / 100;
-            }
-            const totalAmount = Math.round((subtotal + deliveryFee) * 100) / 100;
-            
-            // Kupon validasyonu ve uygulaması
-            let discountAmount = 0;
-            let appliedCouponCode = null;
-            let appliedCouponId = null;
-            
-            if (couponCode && couponCode.trim() !== '') {
+            if (isThreeDSEnabled()) {
+                order = await persistOrder(quote, { paymentMethod: 'iyzico', status: 'awaiting_payment' });
+                const conversationId = newConversationId('ORDER', order.id);
                 try {
-                    const coupon = await Coupon.findOne({
-                        where: {
-                            code: couponCode.toUpperCase().trim(),
-                            is_active: true
-                        }
+                    await order.update({ payment_conversation_id: conversationId });
+                    const init = await initThreeDS({
+                        conversationId, price: quote.total, basketId: orderBasketId(order.id), basketItems, paymentCard, parties
                     });
-                    
-                    if (!coupon) {
-                        return res.status(400).json({
-                            success: false,
-                            message: "Geçersiz kupon kodu."
-                        });
-                    }
-                    
-                    // Zaman validasyonu
-                    const now = new Date();
-                    const validFrom = new Date(coupon.valid_from);
-                    const validUntil = new Date(coupon.valid_until);
-                    validUntil.setHours(23, 59, 59, 999);
-                    
-                    if (now < validFrom) {
-                        return res.status(400).json({
-                            success: false,
-                            message: "Bu kupon henüz geçerli değil."
-                        });
-                    }
-                    
-                    if (now > validUntil) {
-                        return res.status(400).json({
-                            success: false,
-                            message: "Bu kupon süresi dolmuş."
-                        });
-                    }
-                    
-                    // Minimum tutar kontrolü
-                    if (parseFloat(subtotal) < parseFloat(coupon.min_order_amount || 0)) {
-                        return res.status(400).json({
-                            success: false,
-                            message: `Bu kupon minimum ${parseFloat(coupon.min_order_amount)} TL sipariş için geçerlidir.`
-                        });
-                    }
-                    
-                    // Satıcı kontrolü - tüm roller için uygulanabilir (applicable_seller_ids null ise)
-                    if (coupon.applicable_seller_ids && sellerId) {
-                        let applicableSellers = [];
-                        try {
-                            applicableSellers = typeof coupon.applicable_seller_ids === 'string' 
-                                ? JSON.parse(coupon.applicable_seller_ids) 
-                                : coupon.applicable_seller_ids;
-                        } catch (e) {
-                            applicableSellers = [];
-                        }
-                        
-                        if (Array.isArray(applicableSellers) && applicableSellers.length > 0) {
-                            const sellerIdNum = parseInt(sellerId);
-                            if (!applicableSellers.includes(sellerIdNum)) {
-                                return res.status(400).json({
-                                    success: false,
-                                    message: "Bu kupon bu satıcı için geçerli değil."
-                                });
-                            }
-                        }
-                    }
-                    
-                    // Kullanım limiti kontrolü (-1 = sınırsız, 0 = devre dışı, >0 = limitli)
-                    if (coupon.usage_limit === 0) {
-                        return res.status(400).json({
-                            success: false,
-                            message: "Bu kupon artık kullanılamaz."
-                        });
-                    }
-                    if (coupon.usage_limit > 0) {
-                        const actualUsageCount = await CouponUsage.count({
-                            where: { coupon_id: coupon.id }
-                        });
-                        if (actualUsageCount >= coupon.usage_limit) {
-                            return res.status(400).json({
-                                success: false,
-                                message: "Bu kupon kullanım limiti dolmuş."
-                            });
-                        }
-                    }
-
-                    // Kişi başı kullanım limiti kontrolü
-                    const perUserLimit = coupon.per_user_limit !== undefined && coupon.per_user_limit !== null ? coupon.per_user_limit : 1;
-                    if (perUserLimit !== -1) {
-                        const userUsageCount = await CouponUsage.count({
-                            where: { coupon_id: coupon.id, user_id: userId }
-                        });
-                        if (userUsageCount >= perUserLimit) {
-                            return res.status(400).json({
-                                success: false,
-                                message: perUserLimit === 1
-                                    ? "Bu kuponu daha önce kullandınız."
-                                    : `Bu kuponu en fazla ${perUserLimit} kez kullanabilirsiniz.`
-                            });
-                        }
-                    }
-                    
-                    // İndirim tutarı hesapla
-                    if (coupon.discount_type === 'percentage') {
-                        discountAmount = (parseFloat(subtotal) * parseFloat(coupon.discount_value)) / 100;
-                        if (coupon.max_discount_amount) {
-                            discountAmount = Math.min(discountAmount, parseFloat(coupon.max_discount_amount));
-                        }
-                    } else {
-                        discountAmount = parseFloat(coupon.discount_value);
-                    }
-                    
-                    discountAmount = Math.min(discountAmount, parseFloat(subtotal));
-                    discountAmount = Math.max(0, discountAmount); // negatif max_discount_amount güvenlik sınırı
-                    discountAmount = Math.round(discountAmount * 100) / 100;
-                    
-                    appliedCouponCode = coupon.code;
-                    appliedCouponId = coupon.id;
-                    
-                    debugLog('Kupon uygulandı', { code: coupon.code, discountAmount });
-                } catch (couponError) {
-                    console.error('Kupon işleme hatası:', couponError.message);
-                    // Kupon hatası sipariş oluşturmayı durdurmaz (warning olarak davran)
-                    if (couponError.name === 'SequelizeError' || couponError.name === 'ValidationError') {
-                        return res.status(500).json({
-                            success: false,
-                            message: "Kupon validasyonu sırasında bir hata oluştu."
-                        });
-                    }
-                }
-            }
-            
-            const finalTotal = Math.round((totalAmount - discountAmount) * 100) / 100;
-
-            // İdempotency: aynı kullanıcı/satıcı için son 30 saniyede aynı tutarda oluşturulmuş bir
-            // sipariş varsa (çift tıklama / istemci retry'ı), yeniden ödeme almadan o siparişi döndür.
-            try {
-                const recentDuplicate = await Order.findOne({
-                    where: {
-                        user_id: userId,
-                        seller_id: sellerId,
-                        total_amount: finalTotal.toFixed(2),
-                        created_at: { [Op.gte]: new Date(Date.now() - 30 * 1000) }
-                    },
-                    order: [['created_at', 'DESC']],
-                    attributes: ['id', 'order_number']
-                });
-                if (recentDuplicate) {
-                    return res.json({
+                    req.session.threeDS = { ...(req.session.threeDS || {}), [`order:${order.id}`]: init.html };
+                    return req.session.save(() => res.json({
                         success: true,
-                        message: "Bu sipariş zaten oluşturuldu.",
-                        order: { id: recentDuplicate.id, orderNumber: recentDuplicate.order_number }
-                    });
+                        requires3ds: true,
+                        orderId: order.id,
+                        orderNumber: order.order_number,
+                        redirectUrl: `/api/payments/iyzico/3ds/start/order/${order.id}`
+                    }));
+                } catch (initErr) {
+                    await cancelUnpaidOrder(order.id, '3ds_init_failed');
+                    return res.status(400).json({ success: false, message: initErr.message || "3D Secure başlatılamadı." });
                 }
-            } catch (idemErr) {
-                console.error('İdempotency kontrolü hatası (yok sayıldı):', idemErr.message);
             }
 
-            let iyzicoPaymentData = null;
-
-            if ((paymentMethod || "credit_card") === "iyzico") {
-                if (!process.env.IYZICO_API_KEY || !process.env.IYZICO_SECRET_KEY) {
-                    return res.status(500).json({
-                        success: false,
-                        message: "iyzico yapılandırması eksik. API anahtarlarını .env dosyasına ekleyin."
-                    });
-                }
-
-                let paymentCard = null;
-                if (iyzicoCard) {
-                    if (!iyzicoCard.cardHolderName || !iyzicoCard.cardNumber || !iyzicoCard.expireMonth || !iyzicoCard.expireYear || !iyzicoCard.cvc) {
-                        return res.status(400).json({ success: false, message: "iyzico kart bilgileri eksik." });
-                    }
-                    paymentCard = {
-                        cardHolderName: String(iyzicoCard.cardHolderName),
-                        cardNumber: String(iyzicoCard.cardNumber).replace(/\s/g, ""),
-                        expireMonth: String(iyzicoCard.expireMonth).padStart(2, '0'),
-                        expireYear: String(iyzicoCard.expireYear).slice(-2),
-                        cvc: String(iyzicoCard.cvc),
-                        registerCard: '0'
-                    };
-                } else if (iyzicoSavedCardId) {
-                    const built = await iyzicoCards.buildPaymentCardFromSaved({
-                        db, savedCardId: iyzicoSavedCardId, userId, cvc: iyzicoSavedCardCvc
-                    });
-                    if (built.error) {
-                        return res.status(400).json({ success: false, message: built.error });
-                    }
-                    paymentCard = built.paymentCard;
-                }
-                if (!paymentCard) {
-                    return res.status(400).json({ success: false, message: "iyzico kart bilgileri eksik." });
-                }
-
-                const selectedAddress = await Address.findByPk(addressId);
-                const buyerUser = await User.findByPk(userId, {
-                    attributes: ['fullname', 'phone', 'email', 'created_at']
+            let result;
+            try {
+                result = await chargeDirect({
+                    conversationId: newConversationId('ORDER', `U${userId}`), price: quote.total,
+                    basketId: `BASKET-${userId}-${Date.now()}`, basketItems, paymentCard, parties
                 });
-
-                const fullname = (buyerUser?.fullname || "Musteri").trim();
-                const [firstName, ...surnameParts] = fullname.split(" ");
-                const surname = surnameParts.length ? surnameParts.join(" ") : "Musteri";
-                const gsmNumber = (buyerUser?.phone || "+905555555555").startsWith("+")
-                    ? buyerUser.phone
-                    : `+9${(buyerUser?.phone || "05555555555").replace(/\D/g, "")}`;
-
-                const basketItems = buildIyzicoBasketItems({
-                    cart,
-                    mealPriceMap,
-                    mealNameMap,
-                    deliveryFee,
-                    discountAmount,
-                    subtotal
-                });
-
-                const paymentRequest = {
-                    locale: Iyzipay.LOCALE.TR,
-                    conversationId: `ORDER-${userId}-${Date.now()}`,
-                    price: finalTotal.toFixed(2),
-                    paidPrice: finalTotal.toFixed(2),
-                    currency: Iyzipay.CURRENCY.TRY,
-                    installment: "1",
-                    basketId: `BASKET-${userId}-${Date.now()}`,
-                    paymentChannel: Iyzipay.PAYMENT_CHANNEL.WEB,
-                    paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
-                    paymentCard,
-                    buyer: {
-                        id: String(userId),
-                        name: firstName || "Musteri",
-                        surname,
-                        gsmNumber,
-                        email: buyerUser?.email || "test@example.com",
-                        identityNumber: "11111111111",
-                        lastLoginDate: new Date().toISOString().replace("T", " ").slice(0, 19),
-                        registrationDate: new Date(buyerUser?.created_at || Date.now()).toISOString().replace("T", " ").slice(0, 19),
-                        registrationAddress: selectedAddress?.full_address || selectedAddress?.detail || "Adres",
-                        ip: req.ip || "85.34.78.112",
-                        city: selectedAddress?.city || "Istanbul",
-                        country: "Turkey",
-                        zipCode: selectedAddress?.postal_code || "34000"
-                    },
-                    shippingAddress: {
-                        contactName: fullname,
-                        city: selectedAddress?.city || "Istanbul",
-                        country: "Turkey",
-                        address: selectedAddress?.full_address || selectedAddress?.detail || "Adres",
-                        zipCode: selectedAddress?.postal_code || "34000"
-                    },
-                    billingAddress: {
-                        contactName: fullname,
-                        city: selectedAddress?.city || "Istanbul",
-                        country: "Turkey",
-                        address: selectedAddress?.full_address || selectedAddress?.detail || "Adres",
-                        zipCode: selectedAddress?.postal_code || "34000"
-                    },
-                    basketItems
-                };
-
-                const paymentResult = await new Promise((resolve, reject) => {
-                    getIyzipay().payment.create(paymentRequest, (err, result) => {
-                        if (err) return reject(err);
-                        return resolve(result);
-                    });
-                });
-
-                if (!paymentResult || paymentResult.status !== "success") {
-                    return res.status(400).json({
-                        success: false,
-                        message: paymentResult?.errorMessage || "iyzico ödeme başarısız."
-                    });
-                }
-                iyzicoPaymentData = JSON.stringify({
-                    paymentId: paymentResult.paymentId,
-                    conversationId: paymentResult.conversationId,
-                    itemTransactions: (paymentResult.itemTransactions || []).map((t) => ({
-                        paymentTransactionId: t.paymentTransactionId,
-                        paidPrice: t.paidPrice != null ? String(t.paidPrice) : String(t.price)
-                    }))
-                });
+            } catch (payErr) {
+                return res.status(400).json({ success: false, message: payErr.message || "iyzico ödeme başarısız." });
             }
-            const MAX_ORDER_ATTEMPTS = 3;
-            let order = null;
-            let orderNumber = null;
-            let lastDbError = null;
-
-            for (let attempt = 0; attempt < MAX_ORDER_ATTEMPTS; attempt++) {
-                const transaction = await sequelize.transaction();
+            const paymentData = paymentDataFrom(result);
+            try {
+                order = await persistOrder(quote, { paymentMethod: 'iyzico', iyzicoPaymentData: paymentData });
+            } catch (persistErr) {
+                // Ödeme alındı ama sipariş kaydedilemedi → müşterinin parası otomatik iade edilir
                 try {
-                    if (appliedCouponId && discountAmount > 0) {
-                        const couponRow = await Coupon.findByPk(appliedCouponId, { transaction });
-                        if (!couponRow) {
-                            await transaction.rollback();
-                            return res.status(400).json({
-                                success: false,
-                                message: "Kupon bulunamadı."
-                            });
-                        }
-                        if (couponRow.usage_limit === 0) {
-                            await transaction.rollback();
-                            return res.status(400).json({ success: false, message: "Bu kupon artık kullanılamaz." });
-                        }
-                        if (couponRow.usage_limit > 0) {
-                            // Race condition önlemi: transaction içinde FOR UPDATE ile kilitle
-                            const usageNow = await CouponUsage.count({
-                                where: { coupon_id: appliedCouponId },
-                                transaction,
-                                lock: transaction.LOCK.UPDATE
-                            });
-                            if (usageNow >= couponRow.usage_limit) {
-                                await transaction.rollback();
-                                return res.status(400).json({
-                                    success: false,
-                                    message: "Bu kupon kullanım limiti dolmuş."
-                                });
-                            }
-                        }
-                        // Kişi başı — transaction içinde de kontrol et
-                        const couponForLimit = await Coupon.findByPk(appliedCouponId, { attributes: ['per_user_limit'], transaction });
-                        const txPerUserLimit = (couponForLimit && couponForLimit.per_user_limit !== undefined && couponForLimit.per_user_limit !== null) ? couponForLimit.per_user_limit : 1;
-                        if (txPerUserLimit !== -1) {
-                            const userUsageNow = await CouponUsage.count({
-                                where: { coupon_id: appliedCouponId, user_id: userId },
-                                transaction,
-                                lock: transaction.LOCK.UPDATE
-                            });
-                            if (userUsageNow >= txPerUserLimit) {
-                                await transaction.rollback();
-                                return res.status(400).json({
-                                    success: false,
-                                    message: txPerUserLimit === 1
-                                        ? "Bu kuponu daha önce kullandınız."
-                                        : `Bu kuponu en fazla ${txPerUserLimit} kez kullanabilirsiniz.`
-                                });
-                            }
-                        }
-                    }
-
-                    const timestamp = Date.now().toString().slice(-6);
-                    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-                    orderNumber = `ORD-${new Date().getFullYear()}-${timestamp}${random}`;
-                    order = await Order.create({
-                        order_number: orderNumber,
-                        user_id: userId,
-                        seller_id: sellerId,
-                        address_id: addressId,
-                        delivery_type: finalDeliveryType,
-                        payment_method: paymentMethod,
-                        cash_payment_method: finalCashPaymentMethod,
-                        subtotal: subtotal.toFixed(2),
-                        delivery_fee: deliveryFee.toFixed(2),
-                        discount_amount: discountAmount.toFixed(2),
-                        coupon_code: appliedCouponCode,
-                        total_amount: finalTotal.toFixed(2),
-                        status: 'pending',
-                        iyzico_payment_data: iyzicoPaymentData
-                    }, { transaction });
-
-                    const orderId = order.id;
-                    const orderItems = [];
-                    for (const item of cart) {
-                        const mealId = item.urun?.id || item.urun?.meal_id || item.meal_id;
-                        const quantity = item.adet || item.quantity || 1;
-                        const mealPrice = mealPriceMap[mealId];
-                        const mealName = mealNameMap[mealId] || item.urun?.name || item.urun?.ad || "Belirtilmemiş";
-                        if (!mealPrice) {
-                            continue;
-                        }
-
-                        // Stok düşümü atomik: WHERE'de stock_quantity >= quantity koşulu ile
-                        // eşzamanlı siparişlerin stoğu negatife düşürmesi (overselling) önlenir.
-                        // stock_quantity = -1 sınırsız stok anlamına gelir, dokunulmaz.
-                        const stockQtyForItem = mealStockMap[mealId];
-                        if (stockQtyForItem !== -1 && stockQtyForItem != null) {
-                            const [stockUpdated] = await Meal.update(
-                                { stock_quantity: sequelize.literal(`stock_quantity - ${quantity}`) },
-                                { where: { id: mealId, stock_quantity: { [Op.gte]: quantity } }, transaction }
-                            );
-                            if (stockUpdated === 0) {
-                                throw new Error(`STOCK_INSUFFICIENT:${mealName}`);
-                            }
-                        }
-
-                        const itemSubtotal = (mealPrice * quantity).toFixed(2);
-
-                        orderItems.push({
-                            order_id: orderId,
-                            meal_id: mealId,
-                            meal_name: mealName,
-                            meal_price: mealPrice.toFixed(2),
-                            quantity: quantity,
-                            subtotal: itemSubtotal
-                        });
-                    }
-                    if (orderItems.length > 0) {
-                        await OrderItem.bulkCreate(orderItems, { transaction });
-                    }
-
-                    // Cüzdan ödemesi: bakiye aynı transaction içinde atomik olarak düşülür
-                    // (yetersizse tüm sipariş geri alınır; stok/kupon da geri döner).
-                    if (paymentMethod === 'wallet') {
-                        await debitWalletForOrder({
-                            userId,
-                            amount: finalTotal,
-                            orderId,
-                            orderNumber,
-                            transaction
-                        });
-                    }
-
-                    if (appliedCouponId && discountAmount > 0) {
-                        await CouponUsage.create({
-                            coupon_id: appliedCouponId,
-                            order_id: orderId,
-                            user_id: userId,
-                            discount_amount: discountAmount.toFixed(2)
-                        }, { transaction });
-
-                        await Coupon.increment('used_count', {
-                            by: 1,
-                            where: { id: appliedCouponId },
-                            transaction
-                        });
-
-                        debugLog('CouponUsage kaydı', { orderId, discountAmount });
-                    }
-
-                    await transaction.commit();
-                    lastDbError = null;
-                    break;
-                } catch (dbErr) {
-                    await transaction.rollback();
-                    if (isDeadlockError(dbErr) && attempt < MAX_ORDER_ATTEMPTS - 1) {
-                        lastDbError = dbErr;
-                        await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
-                        continue;
-                    }
-                    lastDbError = dbErr;
-                    break;
+                    await refundIyzicoPaymentForOrder({ id: 0, order_number: `FAILED-${userId}-${Date.now()}`, iyzico_payment_data: paymentData }, req.ip || '127.0.0.1');
+                } catch (refundErr) {
+                    writeLog('ERROR', 'KRİTİK: ödeme alındı, sipariş kaydedilemedi, iade de başarısız', { userId, total: quote.total, error: refundErr.message });
+                    return res.status(500).json({ success: false, message: "Ödemeniz alındı ancak siparişiniz kaydedilemedi. İade için lütfen destek ekibimizle iletişime geçin." });
                 }
+                const msg = persistErr instanceof OrderError ? persistErr.message : "Siparişiniz kaydedilemedi.";
+                return res.status(persistErr instanceof OrderError ? persistErr.status : 500).json({ success: false, message: `${msg} Ödemeniz iade edildi.` });
             }
-
-            if (lastDbError || !order) {
-                console.error('Sipariş oluşturma DB hatası:', lastDbError?.message);
-
-                const stockMatch = /^STOCK_INSUFFICIENT:(.*)$/.exec(lastDbError?.message || '');
-                if (lastDbError && lastDbError.code === 'WALLET_INSUFFICIENT') {
-                    return res.status(400).json({ success: false, message: lastDbError.message });
-                }
-
-                if (iyzicoPaymentData) {
-                    // Ödeme zaten alınmış ama sipariş DB'ye yazılamadı — müşterinin parasını
-                    // kaybetmemesi için ödemeyi otomatik iade et.
-                    try {
-                        await refundIyzicoPaymentForOrder(
-                            { id: 0, order_number: `FAILED-${userId}-${Date.now()}`, iyzico_payment_data: iyzicoPaymentData },
-                            req.ip || '127.0.0.1'
-                        );
-                        console.error('⚠️ Sipariş DB hatası sonrası otomatik iade tetiklendi (ödeme alınmıştı). user:', userId);
-                        return res.status(stockMatch ? 400 : 500).json({
-                            success: false,
-                            message: stockMatch
-                                ? `${stockMatch[1]} için stok kalmadı. Ödemeniz iade edildi, lütfen tekrar deneyin.`
-                                : "Ödemeniz alındı ancak siparişiniz kaydedilemedi. Ödemeniz otomatik olarak iade edildi. Lütfen tekrar deneyin."
-                        });
-                    } catch (refundErr) {
-                        console.error('🚨 KRİTİK: Ödeme alındı, sipariş kaydedilemedi VE otomatik iade de başarısız oldu!', {
-                            userId, sellerId, finalTotal, refundError: refundErr.message
-                        });
-                        return res.status(500).json({
-                            success: false,
-                            message: "Ödemeniz alındı ancak siparişiniz kaydedilemedi. İade işleminiz için lütfen destek ekibimizle iletişime geçin."
-                        });
-                    }
-                }
-
-                return res.status(stockMatch ? 400 : 500).json({
-                    success: false,
-                    message: stockMatch
-                        ? `${stockMatch[1]} için stok kalmadı. Lütfen sepetinizi güncelleyin.`
-                        : "Sipariş oluşturulurken bir hata oluştu. Lütfen tekrar deneyin."
-                });
-            }
-
-            createNotification(userId, 'order', 'Siparişiniz alındı', `Sipariş #${orderNumber} oluşturuldu.`, order.id).catch(() => {});
-
-            // Satıcıya Socket.IO ile yeni siparişi bildir
-            if (global.io) {
-                try {
-                    debugLog('Yeni sipariş bildirimi', { sellerId });
-                    
-                    const sellerUser = await Seller.findByPk(sellerId, {
-                        attributes: ['user_id']
-                    });
-                    
-                    
-                    
-                    if (sellerUser) {
-                        const newOrder = await Order.findByPk(order.id, {
-                            include: [
-                                {
-                                    model: User,
-                                    as: 'buyer',
-                                    attributes: ['fullname', 'phone', 'email']
-                                },
-                                {
-                                    model: OrderItem,
-                                    as: 'items',
-                                    attributes: ['meal_name', 'quantity', 'meal_price', 'subtotal']
-                                },
-                                {
-                                    model: Address,
-                                    as: 'address',
-                                    attributes: ['full_address', 'district', 'city'],
-                                    required: false
-                                },
-                                {
-                                    model: Seller,
-                                    as: 'seller',
-                                    attributes: ['shop_name'],
-                                    required: false
-                                }
-                            ]
-                        });
-
-                        if (newOrder) {
-                            const roomName = `seller-${sellerUser.user_id}`;
-                            debugLog('Socket emit', { room: roomName, order: newOrder.order_number });
-                            
-                            global.io.to(roomName).emit('new_order', {
-                                id: newOrder.id,
-                                orderNumber: newOrder.order_number,
-                                status: newOrder.status,
-                                buyerName: newOrder.buyer?.fullname || 'Müşteri',
-                                buyerPhone: newOrder.buyer?.phone || '',
-                                totalAmount: newOrder.total_amount,
-                                subtotal: newOrder.subtotal,
-                                deliveryFee: newOrder.delivery_fee,
-                                discountAmount: newOrder.discount_amount,
-                                couponCode: newOrder.coupon_code,
-                                items: newOrder.items || [],
-                                createdAt: new Date(newOrder.created_at).toLocaleString('tr-TR')
-                            });
-
-                            const buyerRoom = `buyer-${userId}`;
-                            global.io.to(buyerRoom).emit('order_placed', {
-                                id: newOrder.id,
-                                orderNumber: newOrder.order_number,
-                                totalAmount: newOrder.total_amount,
-                                message: 'Siparişiniz alındı.'
-                            });
-
-                            // Alıcıya sipariş onay e-postası gönder
-                            if (newOrder.buyer && newOrder.buyer.email) {
-                                try {
-                                    const orderMailData = {
-                                        orderNumber: newOrder.order_number,
-                                        date: new Date(newOrder.created_at).toLocaleString('tr-TR'),
-                                        sellerName: newOrder.seller?.shop_name || "Ev Lezzetleri",
-                                        buyerName: newOrder.buyer.fullname,
-                                        buyerPhone: newOrder.buyer.phone || "-",
-                                        address: newOrder.address ? newOrder.address.full_address : "Adres bulunamadı",
-                                        paymentMethod: newOrder.payment_method,
-                                        cashPaymentMethod: newOrder.cash_payment_method,
-                                        items: newOrder.items || [],
-                                        deliveryFee: newOrder.delivery_fee,
-                                        discountAmount: newOrder.discount_amount,
-                                        totalAmount: newOrder.total_amount
-                                    };
-                                    await sendOrderReceivedEmail(newOrder.buyer.email, orderMailData);
-                                    
-                                } catch (emailErr) {
-                                    console.error('❌ Sipariş onay e-postası gönderilirken hata:', emailErr.message);
-                                }
-                            }
-
-                            // Admin sipariş sayfası canlı güncellensin
-                            global.io.to('admin').emit('admin_orders_updated', { reason: 'new_order' });
-                        } else {
-                            console.error('   ❌ Sipariş DB\'den yeniden çekilirken hata');
-                        }
-                    } else {
-                        console.error('   ❌ Seller user ID bulunamadı (seller_id:', sellerId, ')');
-                    }
-                } catch (ioError) {
-                    console.error('❌ Socket.IO emit hatası:', ioError.message, ioError.stack);
-                }
-            } else {
-                
-            }
-
-            res.json({ 
-                success: true, 
-                orderId: order.id,
-                orderNumber: orderNumber,
-                sellerId: sellerId,
-                subtotal: subtotal.toFixed(2),
-                deliveryFee: deliveryFee.toFixed(2),
-                discountAmount: discountAmount.toFixed(2),
-                couponCode: appliedCouponCode,
-                total: finalTotal.toFixed(2),
-                message: "Sipariş başarıyla oluşturuldu."
-            });
-
-        } catch (routeError) {
-            console.error('Sipariş route hatası:', routeError?.message);
-            return res.status(500).json({
-                success: false,
-                message: "Sipariş oluşturulurken bir hata oluştu. Lütfen tekrar deneyin."
-            });
+        } else {
+            order = await persistOrder(quote, { paymentMethod, cashPaymentMethod });
         }
 
-    } catch (error) {
-        res.status(500).json({ 
-            success: false, 
-            message: "Sunucu hatası. Sipariş oluşturulamadı." 
-        });
+        notifyOrderPlaced(order.id).catch(() => {});
+        return res.json({ success: true, ...quoteSummary(quote, order), message: "Sipariş başarıyla oluşturuldu." });
+    } catch (err) {
+        if (err instanceof OrderError) {
+            return res.status(err.status).json({ success: false, message: err.message });
+        }
+        writeLog('ERROR', 'Sipariş oluşturma hatası', { userId, error: err.message, stack: err.stack });
+        return res.status(500).json({ success: false, message: "Sipariş oluşturulurken bir hata oluştu. Lütfen tekrar deneyin." });
     }
 });
 
-
+/** iyzico paymentCard: yeni kart (CVC ile) veya kayıtlı kart (token; eski şifreli kartlar CVC ile). */
+async function resolvePaymentCard({ userId, iyzicoCard, iyzicoSavedCardId, iyzicoSavedCardCvc }) {
+    if (iyzicoCard) {
+        const c = iyzicoCard;
+        if (!c.cardHolderName || !c.cardNumber || !c.expireMonth || !c.expireYear || !c.cvc) {
+            throw new OrderError(400, "iyzico kart bilgileri eksik.");
+        }
+        return {
+            cardHolderName: String(c.cardHolderName),
+            cardNumber: String(c.cardNumber).replace(/\s/g, ""),
+            expireMonth: String(c.expireMonth).padStart(2, '0'),
+            expireYear: String(c.expireYear).slice(-2),
+            cvc: String(c.cvc),
+            registerCard: '0'
+        };
+    }
+    if (iyzicoSavedCardId) {
+        const built = await iyzicoCards.buildPaymentCardFromSaved({ db, savedCardId: iyzicoSavedCardId, userId, cvc: iyzicoSavedCardCvc });
+        if (built.error) throw new OrderError(400, built.error);
+        return built.paymentCard;
+    }
+    throw new OrderError(400, "iyzico kart bilgileri eksik.");
+}
 
 router.get("/active/:userId", requireAuth, async (req, res) => {
     try {
@@ -994,7 +219,6 @@ router.get("/active/:userId", requireAuth, async (req, res) => {
     }
 });
 
-
 router.get("/past/:userId", requireAuth, async (req, res) => {
     try {
         const requestedId = parseInt(req.params.userId);
@@ -1059,7 +283,6 @@ router.get("/past/:userId", requireAuth, async (req, res) => {
         });
     }
 });
-
 
 // Geçmiş bir siparişi tekrar sepete eklemek için
 router.post("/:orderId/repeat", requireRole('buyer'), async (req, res) => {
@@ -1126,8 +349,6 @@ router.post("/:orderId/repeat", requireRole('buyer'), async (req, res) => {
     }
 });
 
-
-
 router.get("/reviewable", requireRole('buyer'), async (req, res) => {
     try {
         const userId = req.session.user.id;
@@ -1154,7 +375,6 @@ router.get("/reviewable", requireRole('buyer'), async (req, res) => {
         res.status(500).json({ success: false, orders: [] });
     }
 });
-
 
 // Kargo teklifi — checkout için uygunluk + ücret önizlemesi (alıcı)
 router.get("/cargo-quote", requireRole('buyer'), async (req, res) => {
@@ -1191,7 +411,6 @@ router.get("/cargo-quote", requireRole('buyer'), async (req, res) => {
         res.status(500).json({ success: false, message: "Kargo teklifi hesaplanamadı." });
     }
 });
-
 
 router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
     try {
@@ -1349,7 +568,6 @@ router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
     }
 });
 
-
 router.get("/:id", requireAuth, async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
@@ -1504,7 +722,6 @@ router.get("/:id", requireAuth, async (req, res) => {
                     subtotal: parseFloat(item.subtotal) || 0
                 }))
             };
-
 
             res.json({
                 success: true,

@@ -200,6 +200,37 @@ async function applyOrderTimeout() {
 let _tasksStarted = false;
 let _intervals = [];
 
+/**
+ * Süresi dolan 3D Secure ödemeleri (PAYMENT_TIMEOUT_MINUTES, vars. 20 dk).
+ * Ödeme denenmişse iyzico'ya sorulur: alınmışsa sipariş/bakiye tamamlanır, alınmamışsa iptal edilip stok/kupon iade
+ * edilir, sonuç hâlâ belirsizse bir sonraki tura bırakılır (bkz. lib/paymentFinalizer.js).
+ */
+async function cleanupAbandonedPayments() {
+    const minutes = parseInt(process.env.PAYMENT_TIMEOUT_MINUTES || '20', 10);
+    const summary = { paid: 0, failed: 0, unknown: 0 };
+    if (!(minutes > 0)) return summary;
+    const { Order, sequelize } = require('../models');
+    const { Op } = require('sequelize');
+    const { reconcileOrder, reconcileTopup } = require('./paymentFinalizer');
+    const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+    const run = async (label, id, fn) => {
+        try {
+            const outcome = await fn();
+            if (summary[outcome] !== undefined) summary[outcome]++;
+        } catch (err) {
+            writeLog('ERROR', 'Ödeme mutabakatı hatası', { label, id, error: err.message });
+        }
+    };
+    const orders = await Order.findAll({ where: { status: 'awaiting_payment', created_at: { [Op.lt]: cutoff } }, limit: 200 });
+    for (const o of orders) await run('order', o.id, () => reconcileOrder(o));
+    const [topups] = await sequelize.query(
+        `SELECT * FROM wallet_topups WHERE status = 'pending' AND created_at < ? LIMIT 200`, { replacements: [cutoff] }
+    );
+    for (const t of topups) await run('topup', t.id, () => reconcileTopup(t));
+    if (summary.paid || summary.failed || summary.unknown) writeLog('INFO', 'Ödeme mutabakatı', summary);
+    return summary;
+}
+
 function startScheduledTasks() {
     if (_tasksStarted) return;
     _tasksStarted = true;
@@ -208,6 +239,7 @@ function startScheduledTasks() {
     const tick = async () => {
         try { await applyScheduleAutoToggle(); } catch (_) {}
         try { await applyOrderTimeout(); } catch (_) {}
+        try { await cleanupAbandonedPayments(); } catch (_) {}
     };
 
     // İlk çalıştırma: server start sonrası 10 sn bekle (DB hazır olsun)
@@ -227,5 +259,6 @@ module.exports = {
     startScheduledTasks,
     stopScheduledTasks,
     applyScheduleAutoToggle,
-    applyOrderTimeout
+    applyOrderTimeout,
+    cleanupAbandonedPayments
 };

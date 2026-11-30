@@ -418,7 +418,7 @@ describe('iyzico ödemesi (sahte sunucu)', () => {
         await mock('/__mock/fail-next', { path: '/payment/3dsecure/initialize' });
         const r = await order(c, { cart: F.cartOf([meal]), paymentMethod: 'iyzico', iyzicoCard: card });
         assert.equal(r.status, 400);
-        assert.equal(Number((await F.one('SELECT COUNT(*) n FROM orders WHERE user_id = ? AND status <> ?', [u.id, 'awaiting_payment'])).n), 0);
+        assert.equal(Number((await F.one('SELECT COUNT(*) n FROM orders WHERE user_id = ? AND status NOT IN (?)', [u.id, ['awaiting_payment', 'payment_failed']])).n), 0);
         assert.equal((await F.one('SELECT stock_quantity FROM meals WHERE id = ?', [meal.id])).stock_quantity, 2);
     });
 

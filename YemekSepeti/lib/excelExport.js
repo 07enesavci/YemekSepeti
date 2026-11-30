@@ -39,7 +39,8 @@ const C = {
 
 const STATUS_TR = {
     pending: 'Beklemede', confirmed: 'Onaylandı', preparing: 'Hazırlanıyor',
-    ready: 'Hazır', on_delivery: 'Yolda', delivered: 'Teslim Edildi', cancelled: 'İptal'
+    ready: 'Hazır', on_delivery: 'Yolda', delivered: 'Teslim Edildi', cancelled: 'İptal',
+    awaiting_payment: 'Ödeme Bekleniyor', payment_failed: 'Ödeme Başarısız'
 };
 const STATUS_TONE = {
     delivered: 'success', cancelled: 'danger', on_delivery: 'amber',

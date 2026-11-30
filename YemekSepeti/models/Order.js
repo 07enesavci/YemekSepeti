@@ -50,6 +50,11 @@ module.exports=(sequelize, DataTypes)=>{
             allowNull: true,
             comment: 'Kargo firmasının takip sayfası linki (takip no gömülü)'
         },
+        payment_conversation_id: {
+            type: DataTypes.STRING(64),
+            allowNull: true,
+            comment: 'iyzico 3DS conversationId (geri dönüş eşleştirmesi)'
+        },
         payment_method: {
             type: DataTypes.ENUM('credit_card', 'cash', 'wallet', 'iyzico'),
             allowNull: false
@@ -80,7 +85,8 @@ module.exports=(sequelize, DataTypes)=>{
             allowNull: false
         },
         status: {
-            type: DataTypes.ENUM('pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered', 'cancelled'),
+            // awaiting_payment: 3D Secure bekleniyor · payment_failed: 3DS/ödeme başarısız (listelerde görünmez)
+            type: DataTypes.ENUM('awaiting_payment', 'pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered', 'cancelled', 'payment_failed'),
             defaultValue: 'pending'
         },
         notes: {

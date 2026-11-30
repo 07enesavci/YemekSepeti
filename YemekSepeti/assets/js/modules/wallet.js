@@ -444,6 +444,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     /* ── Para Yükleme Modal Mantığı ──────────────────────── */
     let topupSelectedAmount = 0;
     let topupSelectedCardId = null;
+    let topupSelectedNeedsCvc = false; // yalnızca eski (token'sız) kartlar CVC ister
     let topupPaymentTab = 'saved'; // 'saved' | 'new'
 
     const topupOverlay = document.getElementById('topup-modal-overlay');
@@ -585,9 +586,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 container.querySelectorAll('.topup-saved-card-item').forEach(i => i.classList.remove('selected'));
                 item.classList.add('selected');
                 topupSelectedCardId = c.id;
-                if (topupSavedCvcGroup) topupSavedCvcGroup.style.display = '';
+                topupSelectedNeedsCvc = !c.isTokenized;
+                if (topupSavedCvcGroup) topupSavedCvcGroup.style.display = topupSelectedNeedsCvc ? '' : 'none';
                 const savedCvc = document.getElementById('topup-saved-cvc');
-                if (savedCvc) { savedCvc.value = ''; savedCvc.focus(); }
+                if (savedCvc) { savedCvc.value = ''; if (topupSelectedNeedsCvc) savedCvc.focus(); }
                 validateTopupForm();
             });
             container.appendChild(item);
@@ -619,7 +621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (valid) {
             if (topupPaymentTab === 'saved') {
                 const cvc = (document.getElementById('topup-saved-cvc')?.value || '').replace(/\D/g, '');
-                valid = !!topupSelectedCardId && cvc.length >= 3;
+                valid = !!topupSelectedCardId && (!topupSelectedNeedsCvc || cvc.length >= 3);
             } else {
                 const name = (document.getElementById('topup-card-name')?.value || '').trim();
                 const num = (document.getElementById('topup-card-number')?.value || '').replace(/\D/g, '');
@@ -662,9 +664,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // CSRF token al
                 let csrfToken = '';
                 try {
-                    const csrfRes = await fetch(`${baseUrl}/api/auth/csrf-token`, { credentials: 'include' });
-                    const csrfData = await csrfRes.json();
-                    csrfToken = csrfData.token || '';
+                    csrfToken = window.ensureCsrfToken ? await window.ensureCsrfToken() : '';
                 } catch (_) {}
 
                 const response = await fetch(`${baseUrl}/api/buyer/wallet/topup`, {
@@ -678,10 +678,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 const data = await response.json();
 
+                if (data.success && data.requires3ds) {
+                    window.startThreeDS(data);
+                    return;
+                }
                 if (data.success) {
                     closeTopupModal();
                     if (window.showAlert) {
-                        window.showAlert('Başarılı', data.message || 'Para yüklendi!', 'success');
+                        window.showAlert(data.message || 'Para yüklendi!');
                     } else {
                         alert(data.message || 'Para yüklendi!');
                     }
@@ -689,7 +693,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     await loadWalletData();
                 } else {
                     if (window.showAlert) {
-                        window.showAlert('Hata', data.message || 'Ödeme başarısız.', 'error');
+                        window.showAlert(data.message || 'Ödeme başarısız.');
                     } else {
                         alert(data.message || 'Ödeme başarısız.');
                     }
@@ -697,7 +701,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 console.error('[Topup] Hata:', err);
                 if (window.showAlert) {
-                    window.showAlert('Hata', 'Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
+                    window.showAlert('Bir hata oluştu. Lütfen tekrar deneyin.');
                 } else {
                     alert('Bir hata oluştu. Lütfen tekrar deneyin.');
                 }

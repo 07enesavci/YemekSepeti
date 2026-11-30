@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const http = require('http');
 const { Client } = require('../helpers/client');
 const F = require('../helpers/fixtures');
+const { completeThreeDS } = require('../helpers/threeds');
 
 after(() => F.close());
 
@@ -176,6 +177,8 @@ describe('cüzdan', () => {
         assert.equal((await c.post('/api/buyer/wallet/topup', { amount: 6000, cardData: card })).status, 400);
         const r = await c.post('/api/buyer/wallet/topup', { amount: 150, cardData: card });
         assert.equal(r.status, 200, r.text);
+        assert.equal(await F.walletBalance(u.id), 0, 'doğrulama öncesi bakiye artmamalı');
+        await completeThreeDS(c, r);
         assert.equal(await F.walletBalance(u.id), 150);
     });
     test('ödeme başarısızsa bakiye artmaz', async () => {
@@ -193,6 +196,7 @@ describe('cüzdan', () => {
         const cardId = (await F.one('SELECT id FROM payment_cards WHERE user_id = ?', [u.id])).id;
         const r = await c.post('/api/buyer/wallet/topup', { amount: 50, savedCardId: cardId });
         assert.equal(r.status, 200, r.text);
+        await completeThreeDS(c, r);
         assert.equal(await F.walletBalance(u.id), 50);
     });
 });

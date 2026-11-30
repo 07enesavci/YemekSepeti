@@ -11,7 +11,7 @@ const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
-const ACTIVE_ORDER_STATUSES = ['pending', 'confirmed', 'preparing', 'ready', 'on_delivery'];
+const ACTIVE_ORDER_STATUSES = ['awaiting_payment', 'pending', 'confirmed', 'preparing', 'ready', 'on_delivery'];
 const STAFF_ROLES = ['admin', 'super_admin', 'support'];
 const UPLOADS_DIR = path.resolve(__dirname, '..', 'public', 'uploads');
 

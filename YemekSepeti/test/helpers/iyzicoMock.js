@@ -13,6 +13,8 @@ const crypto = require('crypto');
 function createIyzicoMock() {
     let calls = [];
     let failNext = new Set();
+    let dropNext = new Set();   // işlemi yap ama yanıtı kopar (ağ hatası)
+    let overrideNext = new Map(); // bir sonraki yanıta alan ekle/değiştir
     let seq = 1000;
     const payments = new Map(); // paymentId -> { paidPrice, itemTransactions }
 
@@ -27,12 +29,13 @@ function createIyzicoMock() {
             price: b.price,
             paidPrice: b.price
         }));
-        payments.set(paymentId, { paidPrice: body.paidPrice, itemTransactions, conversationId: body.conversationId });
+        payments.set(paymentId, { paid: true, price: body.price, paidPrice: body.paidPrice, basketId: body.basketId, itemTransactions, conversationId: body.conversationId });
         return ok({
             paymentId,
             price: body.price,
             paidPrice: body.paidPrice,
             conversationId: body.conversationId,
+            basketId: body.basketId,
             itemTransactions,
             fraudStatus: 1
         });
@@ -46,13 +49,20 @@ function createIyzicoMock() {
             try { body = raw ? JSON.parse(raw) : {}; } catch (_) {}
             const path = req.url.split('?')[0];
             const send = (obj, code = 200) => {
+                if (!path.startsWith('/__mock')) {
+                    if (overrideNext.has(path)) { obj = { ...obj, ...overrideNext.get(path) }; overrideNext.delete(path); }
+                    if (dropNext.has(path)) { dropNext.delete(path); return req.socket.destroy(); }
+                }
                 res.writeHead(code, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify(obj));
             };
 
-            if (path === '/__mock/reset') { calls = []; failNext = new Set(); return send({ ok: true }); }
+            if (path === '/__mock/reset') { calls = []; failNext = new Set(); dropNext = new Set(); overrideNext = new Map(); return send({ ok: true }); }
             if (path === '/__mock/calls') return send(calls);
             if (path === '/__mock/fail-next') { failNext.add(body.path); return send({ ok: true }); }
+
+            if (path === '/__mock/drop-next') { dropNext.add(body.path); return send({ ok: true }); }
+            if (path === '/__mock/override-next') { overrideNext.set(body.path, body.fields); return send({ ok: true }); }
 
             calls.push({ method: req.method, path, body });
             if (failNext.has(path)) { failNext.delete(path); return send(fail()); }
@@ -80,6 +90,12 @@ function createIyzicoMock() {
                     // Gerçek iyzico 3DS'de paymentId aynı kalır
                     payments.set(String(body.paymentId), payments.get(done.paymentId));
                     return send({ ...done, paymentId: String(body.paymentId) });
+                }
+                case 'POST /payment/detail': {
+                    const p = payments.get(String(body.paymentId));
+                    if (!p) return send(fail('Ödeme bulunamadı'));
+                    if (!p.paid) return send(ok({ paymentId: String(body.paymentId), paymentStatus: 'INIT_THREEDS' }));
+                    return send(ok({ paymentId: String(body.paymentId), paymentStatus: 'SUCCESS', price: p.price, paidPrice: p.paidPrice, basketId: p.basketId, itemTransactions: p.itemTransactions, fraudStatus: 1 }));
                 }
                 case 'POST /payment/refund':
                     return send(ok({ paymentTransactionId: body.paymentTransactionId, price: body.price }));

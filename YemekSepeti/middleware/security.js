@@ -143,8 +143,13 @@ function csrfProtection(req, res, next) {
         return next();
     }
 
-    // OAuth dış yönlendirmesi — muaf
-    if (req.path && req.path.startsWith('/api/auth/google/')) return next();
+    // Dış servis geri dönüşleri — muaf. (csrfProtection /api altına bağlı olduğu için req.path '/auth/...' olur;
+    // eski kontrol req.path üzerinden '/api/...' arıyordu ve hiç eşleşmiyordu → originalUrl kullanılır.)
+    //  - Google OAuth: state parametresi ile korunur
+    //  - iyzico 3DS geri dönüşü: bankadan çapraz site POST; sonuç sunucudan iyzico'ya sorularak doğrulanır
+    const fullPath = String(req.originalUrl || req.url || '').split('?')[0];
+    if (fullPath.startsWith('/api/auth/google/')) return next();
+    if (req.method === 'POST' && fullPath === '/api/payments/iyzico/3ds/callback') return next();
 
     // ── Katman 1: CSRF Token eşleşmesi (double-submit, birincil koruma) ──
     const sessionToken = req.session && req.session.csrfToken;

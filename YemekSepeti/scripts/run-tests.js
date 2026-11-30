@@ -115,6 +115,10 @@ async function main() {
         stdio: 'inherit',
         env: {
             ...process.env,
+            // Test süreci uygulama modüllerini doğrudan çağırabilsin (ör. mutabakat görevi)
+            IYZICO_API_KEY: serverEnv.IYZICO_API_KEY,
+            IYZICO_SECRET_KEY: serverEnv.IYZICO_SECRET_KEY,
+            IYZICO_BASE_URL: serverEnv.IYZICO_BASE_URL,
             TEST_BASE_URL: baseUrl,
             TEST_IYZICO_MOCK_URL: `http://127.0.0.1:${mockPort}`
         }

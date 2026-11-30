@@ -501,7 +501,7 @@ try {
         "/api/sellers", "/api/seller", "/api/orders",
         "/api/admin", "/api/cart", "/api/courier", "/api/buyer", "/api/upload",
         "/api/notifications", "/api/favorites", "/api/reviews", "/api/push",
-        "/api/feedback"
+        "/api/feedback", "/api/payments"
     ];
 
     routeFiles.forEach(route => {

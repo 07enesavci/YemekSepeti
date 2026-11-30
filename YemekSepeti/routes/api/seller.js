@@ -1201,7 +1201,7 @@ router.get("/reports/summary", async (req, res) => {
         since.setDate(since.getDate() - days);
         since.setHours(0, 0, 0, 0); // Günün başlangıcından itibaren say
         const orders = await Order.findAll({
-            where: { seller_id: seller.id, created_at: { [Op.gte]: since }, status: { [Op.not]: 'cancelled' } },
+            where: { seller_id: seller.id, created_at: { [Op.gte]: since }, status: { [Op.notIn]: ['cancelled', 'awaiting_payment', 'payment_failed'] } },
             attributes: ['id', 'total_amount', 'created_at']
         });
         const totalAmount = orders.reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);

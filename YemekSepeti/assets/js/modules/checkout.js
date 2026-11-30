@@ -1223,6 +1223,11 @@ document.addEventListener('DOMContentLoaded', async function(){
             	 	 	            throw new Error(sonuc?.message || 'Sipariş oluşturulamadı');
             	 	 	        }
             	 	 	        
+                        if (sonuc.requires3ds) {
+                            // Banka doğrulaması: sepet ödeme kesinleşince temizlenir
+                            window.startThreeDS(sonuc);
+                            return;
+                        }
     	 	 	 	 	 	window.sepetiTemizle();
     	 	 	 	 	 	if (window.closeFloatingCart) {
     	 	 	 	 	 	    window.closeFloatingCart();

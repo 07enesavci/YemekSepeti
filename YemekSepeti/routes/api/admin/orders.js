@@ -107,6 +107,10 @@ router.put("/orders/:id/status", requireRole(['admin','super_admin']), async (re
         }
         const order = await Order.findByPk(orderId);
         if (!order) return res.status(404).json({ success: false, message: "Sipariş bulunamadı." });
+        // Ödemesi tamamlanmamış sipariş elle ilerletilemez (ödemesiz sipariş olurdu); sonucu ödeme akışı belirler
+        if (['awaiting_payment', 'payment_failed'].includes(order.status)) {
+            return res.status(400).json({ success: false, message: "Ödemesi tamamlanmamış siparişin durumu değiştirilemez." });
+        }
 
         // Admin iptali: iyzico iade + kupon kurtarma
         if (status === 'cancelled' && order.status !== 'cancelled') {

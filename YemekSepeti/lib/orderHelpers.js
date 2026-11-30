@@ -75,7 +75,8 @@ function buildIyzicoBasketItems({ cart, mealPriceMap, mealNameMap, deliveryFee, 
         last.price = (parseFloat(last.price) + drift).toFixed(2);
     }
 
-    return basketItems;
+    // iyzico 0 TL'lik sepet kalemini reddeder (kuponla tamamen sıfırlanan ürünler)
+    return basketItems.filter((x) => parseFloat(x.price) > 0);
 }
 
 function isDeadlockError(err) {
@@ -93,7 +94,9 @@ function getStatusText(status) {
         'ready': 'Hazır',
         'on_delivery': 'Yolda',
         'delivered': 'Teslim Edildi',
-        'cancelled': 'İptal Edildi'
+        'cancelled': 'İptal Edildi',
+        'awaiting_payment': 'Ödeme Bekleniyor',
+        'payment_failed': 'Ödeme Başarısız'
     };
     return statusMap[status] || status;
 }

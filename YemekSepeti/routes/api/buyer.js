@@ -4,7 +4,9 @@ const db=require("../../config/database");
 const { requireRole }=require("../../middleware/auth");
 const bcrypt=require("bcryptjs");
 const { User, Address, Order, Review, Seller, WalletTransaction } = require("../../models");
-const { Iyzipay, getIyzipay } = require("../../lib/iyzicoClient");
+const { Iyzipay, isIyzicoConfigured } = require("../../lib/iyzicoClient");
+const { isThreeDSEnabled, newConversationId, buildParties, initThreeDS, chargeDirect } = require("../../lib/iyzicoPayments");
+const { topupBasketId } = require("../../lib/paymentFinalizer");
 const { strictLimiter } = require("../../middleware/security");
 
 const { Op } = require('sequelize');
@@ -392,37 +394,26 @@ router.get("/wallet", requireRole('buyer'), async (req, res) => {
     }
 });
 
-// --- CÜZDAN PARA YÜKLEME (iyzico ile) ---
+// --- CÜZDAN PARA YÜKLEME (iyzico; varsayılan 3D Secure) ---
 router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, res) => {
     try {
         const userId = req.session.user.id;
-        const { amount, cardData, savedCardId, savedCardCvc } = req.body;
+        const { amount, cardData, savedCardId, savedCardCvc } = req.body || {};
 
-        // Tutar validasyonu
         const topupAmount = parseFloat(amount);
-        if (!topupAmount || topupAmount < 10 || topupAmount > 5000) {
-            return res.status(400).json({
-                success: false,
-                message: "Yükleme tutarı 10₺ ile 5.000₺ arasında olmalıdır."
-            });
+        if (!Number.isFinite(topupAmount) || topupAmount < 10 || topupAmount > 5000) {
+            return res.status(400).json({ success: false, message: "Yükleme tutarı 10₺ ile 5.000₺ arasında olmalıdır." });
         }
         const roundedAmount = Math.round(topupAmount * 100) / 100;
 
-        // iyzico API anahtarları kontrolü
-        if (!process.env.IYZICO_API_KEY || !process.env.IYZICO_SECRET_KEY) {
-            return res.status(500).json({
-                success: false,
-                message: "Ödeme sistemi yapılandırması eksik."
-            });
+        if (!isIyzicoConfigured()) {
+            return res.status(503).json({ success: false, message: "Online ödeme şu an kullanılamıyor." });
         }
 
-        // Kart bilgilerini hazırla (yeni kart veya kayıtlı kart)
         let paymentCard = null;
         if (savedCardId) {
             const built = await iyzicoCards.buildPaymentCardFromSaved({ db, savedCardId, userId, cvc: savedCardCvc });
-            if (built.error) {
-                return res.status(400).json({ success: false, message: built.error });
-            }
+            if (built.error) return res.status(400).json({ success: false, message: built.error });
             paymentCard = built.paymentCard;
         } else if (cardData) {
             if (!cardData.cardHolderName || !cardData.cardNumber || !cardData.expireMonth || !cardData.expireYear || !cardData.cvc) {
@@ -440,106 +431,47 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
             return res.status(400).json({ success: false, message: "Ödeme için kart bilgisi gerekli." });
         }
 
-        // Kullanıcı bilgilerini al
-        const buyerUser = await User.findByPk(userId, {
-            attributes: ['fullname', 'phone', 'email', 'created_at', 'wallet_balance']
-        });
-        if (!buyerUser) {
-            return res.status(404).json({ success: false, message: "Kullanıcı bulunamadı." });
-        }
-
-        const fullname = (buyerUser.fullname || "Musteri").trim();
-        const [firstName, ...surnameParts] = fullname.split(" ");
-        const surname = surnameParts.length ? surnameParts.join(" ") : "Musteri";
-        const gsmNumber = (buyerUser.phone || "+905555555555").startsWith("+")
-            ? buyerUser.phone
-            : `+9${(buyerUser.phone || "05555555555").replace(/\D/g, "")}`;
-
-        // iyzico ödeme isteği
-        const conversationId = `TOPUP-${userId}-${Date.now()}`;
-        const paymentRequest = {
-            locale: Iyzipay.LOCALE.TR,
-            conversationId,
-            price: roundedAmount.toFixed(2),
-            paidPrice: roundedAmount.toFixed(2),
-            currency: Iyzipay.CURRENCY.TRY,
-            installment: "1",
-            basketId: `WALLET-${userId}-${Date.now()}`,
-            paymentChannel: Iyzipay.PAYMENT_CHANNEL.WEB,
-            paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
-            paymentCard,
-            buyer: {
-                id: String(userId),
-                name: firstName || "Musteri",
-                surname,
-                gsmNumber,
-                email: buyerUser.email || "test@example.com",
-                identityNumber: "11111111111",
-                lastLoginDate: new Date().toISOString().replace("T", " ").slice(0, 19),
-                registrationDate: new Date(buyerUser.created_at || Date.now()).toISOString().replace("T", " ").slice(0, 19),
-                registrationAddress: "Turkiye",
-                ip: req.ip || "85.34.78.112",
-                city: "Istanbul",
-                country: "Turkey",
-                zipCode: "34000"
-            },
-            shippingAddress: {
-                contactName: fullname,
-                city: "Istanbul",
-                country: "Turkey",
-                address: "Turkiye",
-                zipCode: "34000"
-            },
-            billingAddress: {
-                contactName: fullname,
-                city: "Istanbul",
-                country: "Turkey",
-                address: "Turkiye",
-                zipCode: "34000"
-            },
-            basketItems: [
-                {
-                    id: `TOPUP-${Date.now()}`,
-                    name: "Cüzdan Para Yükleme",
-                    category1: "Cüzdan",
-                    itemType: Iyzipay.BASKET_ITEM_TYPE.VIRTUAL,
-                    price: roundedAmount.toFixed(2)
-                }
-            ]
-        };
-
-        const paymentResult = await new Promise((resolve, reject) => {
-            getIyzipay().payment.create(paymentRequest, (err, result) => {
-                if (err) return reject(err);
-                return resolve(result);
-            });
-        });
-
-        if (!paymentResult || paymentResult.status !== "success") {
-            return res.status(400).json({
-                success: false,
-                message: paymentResult?.errorMessage || "Ödeme başarısız oldu. Lütfen kart bilgilerinizi kontrol edin."
-            });
-        }
-
-        // Ödeme başarılı — bakiyeyi atomik olarak güncelle
+        const parties = await buildParties(userId, null, req.ip);
+        const basketItems = [{ id: 'WALLET-TOPUP', name: 'Cüzdan Para Yükleme', category1: 'Cüzdan', itemType: Iyzipay.BASKET_ITEM_TYPE.VIRTUAL, price: roundedAmount.toFixed(2) }];
         const { sequelize } = require("../../models");
+
+        if (isThreeDSEnabled()) {
+            const conversationId = newConversationId('TOPUP', userId);
+            const [ins] = await sequelize.query(
+                `INSERT INTO wallet_topups (user_id, amount, conversation_id, status) VALUES (?, ?, ?, 'pending')`,
+                { replacements: [userId, roundedAmount, conversationId] }
+            );
+            const topupId = ins && (ins.insertId || ins);
+            try {
+                const init = await initThreeDS({ conversationId, price: roundedAmount, basketId: topupBasketId(topupId), basketItems, paymentCard, parties });
+                req.session.threeDS = { ...(req.session.threeDS || {}), [`topup:${topupId}`]: init.html };
+                return req.session.save(() => res.json({
+                    success: true,
+                    requires3ds: true,
+                    redirectUrl: `/api/payments/iyzico/3ds/start/topup/${topupId}`
+                }));
+            } catch (initErr) {
+                await sequelize.query(`UPDATE wallet_topups SET status = 'failed', failure_reason = '3ds_init', completed_at = NOW() WHERE id = ?`, { replacements: [topupId] });
+                return res.status(400).json({ success: false, message: initErr.message || "3D Secure başlatılamadı." });
+            }
+        }
+
+        // 3DS kapalı (IYZICO_3DS=false): doğrudan ödeme
+        let result;
+        try {
+            result = await chargeDirect({
+                conversationId: newConversationId('TOPUP', userId), price: roundedAmount,
+                basketId: `WALLET-${userId}-${Date.now()}`, basketItems, paymentCard, parties
+            });
+        } catch (payErr) {
+            return res.status(400).json({ success: false, message: payErr.message || "Ödeme başarısız oldu. Lütfen kart bilgilerinizi kontrol edin." });
+        }
+
         const t = await sequelize.transaction();
         try {
-            // Bakiyeyi güncelle
-            await sequelize.query(
-                `UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?`,
-                { replacements: [roundedAmount, userId], transaction: t }
-            );
-
-            // Güncel bakiyeyi oku
-            const [[updatedUser]] = await sequelize.query(
-                `SELECT wallet_balance FROM users WHERE id = ?`,
-                { replacements: [userId], transaction: t }
-            );
+            await sequelize.query(`UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?`, { replacements: [roundedAmount, userId], transaction: t });
+            const [[updatedUser]] = await sequelize.query(`SELECT wallet_balance FROM users WHERE id = ?`, { replacements: [userId], transaction: t });
             const newBalance = parseFloat(updatedUser.wallet_balance);
-
-            // İşlem kaydı oluştur
             await WalletTransaction.create({
                 user_id: userId,
                 transaction_type: 'deposit',
@@ -547,31 +479,14 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
                 balance_after: newBalance,
                 description: `Cüzdana ${roundedAmount.toFixed(2)} TL yüklendi (iyzico)`
             }, { transaction: t });
-
             await t.commit();
-
-            res.json({
-                success: true,
-                message: `${roundedAmount.toFixed(2)} TL başarıyla cüzdanınıza yüklendi.`,
-                data: {
-                    newBalance,
-                    amount: roundedAmount
-                }
-            });
+            return res.json({ success: true, message: `${roundedAmount.toFixed(2)} TL başarıyla cüzdanınıza yüklendi.`, data: { newBalance, amount: roundedAmount, paymentId: result.paymentId } });
         } catch (dbErr) {
             await t.rollback();
-            console.error('[Wallet Topup] DB transaction hatası:', dbErr);
-            res.status(500).json({
-                success: false,
-                message: "Ödeme alındı ancak bakiye güncellenirken hata oluştu. Lütfen destek ile iletişime geçin."
-            });
+            return res.status(500).json({ success: false, message: "Ödeme alındı ancak bakiye güncellenirken hata oluştu. Lütfen destek ile iletişime geçin." });
         }
     } catch (error) {
-        console.error('[Wallet Topup] Hata:', error);
-        res.status(500).json({
-            success: false,
-            message: "Sunucu hatası. Lütfen daha sonra tekrar deneyin."
-        });
+        return res.status(500).json({ success: false, message: "Sunucu hatası. Lütfen daha sonra tekrar deneyin." });
     }
 });
 
