@@ -33,3 +33,7 @@ build/
 # Canlı paket çıktısı (npm run deploy:bundle)
 canli-dagitim/YemekSepeti/PAKET-TAM-UYGULAMA/
 
+
+# Kullanıcı yüklemeleri (kimlik/belge/logo) — ASLA commit'lenmez (KVKK)
+public/uploads/
+iisnode/

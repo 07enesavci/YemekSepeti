@@ -163,6 +163,38 @@ async function loadPaymentCards() {
     }
 }
 
+async function loadWalletBalance() {
+    try {
+        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+        const response = await fetch(`${baseUrl}/api/buyer/wallet`, { credentials: 'include' });
+        if (!response.ok) return null;
+        const data = await response.json();
+        return data && data.success && data.data ? Number(data.data.balance) || 0 : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function renderWalletOption(balance) {
+    window.__checkoutWalletBalance = balance;
+    const paymentContainer = document.querySelector('#payment-method-card .role-selector');
+    if (!paymentContainer || balance === null || document.getElementById('payment-wallet')) return;
+    const row = document.createElement('div');
+    row.className = 'checkout-payment-row';
+    row.innerHTML = `
+        <div class="form-check form-check-radio">
+            <input type="radio" id="payment-wallet" name="payment-card" value="wallet" ${balance <= 0 ? 'disabled' : ''}>
+            <label for="payment-wallet">
+                <strong>💰 Cüzdan ile Öde</strong>
+                <span>Bakiye: ${escapeHtmlCheckout(balance.toFixed(2))} ₺${balance <= 0 ? ' — önce cüzdanınıza para yükleyin' : ''}</span>
+            </label>
+        </div>
+    `;
+    const newCardRow = document.getElementById('card-new')?.closest('.form-check-radio');
+    if (newCardRow) paymentContainer.insertBefore(row, newCardRow);
+    else paymentContainer.appendChild(row);
+}
+
 function checkoutGetBaseUrl() {
     return window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
 }
@@ -233,9 +265,10 @@ function buildIyzicoPayloadFromParsed(p) {
 }
 
 function buildIyzicoSavedCardPayload(savedCardId) {
+    // Kayıtlı kartlar iyzico'da token olarak saklanır; CVC gerekmez. (Eski kartlar için sunucu CVC isterse
+    // kullanıcıya mesaj döner.)
     const cvcInput = document.getElementById('card-cvc');
     const cvc = cvcInput ? String(cvcInput.value || '').replace(/\D/g, '').slice(0, 4) : '';
-    if (!cvc) return null;
     return {
         iyzicoSavedCardId: parseInt(savedCardId, 10),
         iyzicoSavedCardCvc: cvc
@@ -640,6 +673,11 @@ function renderPaymentCards(cards) {
         `;
         paymentContainer.appendChild(newCardDiv);
     }
+
+    // Kart listesi yeniden çizildiğinde cüzdan seçeneğini koru
+    if (window.__checkoutWalletBalance != null) {
+        renderWalletOption(window.__checkoutWalletBalance);
+    }
 }
 
 const NEW_ADDRESS_FORM_CHECKOUT = `
@@ -893,6 +931,7 @@ document.addEventListener('DOMContentLoaded', async function(){
         
         const cards = await loadPaymentCards();
         renderPaymentCards(cards);
+        renderWalletOption(await loadWalletBalance());
 
         const syncPaymentMethodVisibility = () => {
             const selectedPayment = document.querySelector('input[name="payment-card"]:checked');
@@ -1107,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', async function(){
                         var adresSecili = adresRadio ? adresRadio.value : null;
                         var kartSecili = kartRadio.value;
                         var cashPaymentMethod = kartSecili === 'cash' ? getSelectedCheckoutCashMethod() : null;
-                        var paymentMethod = kartSecili === 'cash' ? 'cash' : 'iyzico';
+                        var paymentMethod = kartSecili === 'cash' ? 'cash' : (kartSecili === 'wallet' ? 'wallet' : 'iyzico');
                         
     	 	 	        var addressId = null;
 
@@ -1150,15 +1189,10 @@ document.addEventListener('DOMContentLoaded', async function(){
 
     	 	 	 	        // Kart otomatik kaydedilmez — sadece iyzico payload ile ödeme yapılır
                         } else {
-                            if (paymentMethod === 'cash') {
+                            if (paymentMethod === 'cash' || paymentMethod === 'wallet') {
                                 iyzicoCardPayload = null;
                             } else {
-                            const savedPayload = buildIyzicoSavedCardPayload(kartSecili);
-                            if (!savedPayload) {
-                                alert('Kayıtlı kart ile ödeme için güvenlik kodu (CVC) girin.');
-                                return;
-                            }
-                            iyzicoCardPayload = savedPayload;
+                            iyzicoCardPayload = buildIyzicoSavedCardPayload(kartSecili);
 					    }
     	 	 	        }
 

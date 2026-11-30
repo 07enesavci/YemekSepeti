@@ -73,9 +73,9 @@
                         </div>
                     </li>
                 <% } else if (user && user.role === 'courier') { %>
-                    <% const courierId = user.courierId || user.id; %>
+                    <% const courierBase = user.courierId ? '/courier/' + user.courierId : '/courier'; %>
                     <% if (user.courierApproved) { %>
-                    <li><a href="/courier/<%= courierId %>/dashboard" class="btn btn-primary">Kurye Paneli</a></li>
+                    <li><a href="<%= courierBase %>/dashboard" class="btn btn-primary">Kurye Paneli</a></li>
                     <% } else { %>
                     <li><a href="/courier/pending-approval" class="btn btn-primary">Başvuru Durumu</a></li>
                     <% } %>
@@ -99,12 +99,12 @@
                             <span class="header-user-caret">▾</span>
                         </button>
                         <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" style="display:none;">
-                            <a href="/courier/<%= courierId %>/dashboard" class="header-user-menu-item">📊 Dashboard</a>
-                            <a href="/courier/<%= courierId %>/available" class="header-user-menu-item">🛵 Uygun Siparişler</a>
-                            <a href="/courier/<%= courierId %>/history" class="header-user-menu-item">🕒 Geçmiş Siparişler</a>
-                            <a href="/courier/<%= courierId %>/profile" class="header-user-menu-item">👤 Profilim</a>
-                            <a href="/courier/<%= courierId %>/reports" class="header-user-menu-item">📈 Raporlar</a>
-                            <a href="/courier/<%= courierId %>/feedback" class="header-user-menu-item">✉️ Öneri & Şikayet</a>
+                            <a href="<%= courierBase %>/dashboard" class="header-user-menu-item">📊 Dashboard</a>
+                            <a href="<%= courierBase %>/available" class="header-user-menu-item">🛵 Uygun Siparişler</a>
+                            <a href="<%= courierBase %>/history" class="header-user-menu-item">🕒 Geçmiş Siparişler</a>
+                            <a href="<%= courierBase %>/profile" class="header-user-menu-item">👤 Profilim</a>
+                            <a href="<%= courierBase %>/reports" class="header-user-menu-item">📈 Raporlar</a>
+                            <a href="<%= courierBase %>/feedback" class="header-user-menu-item">✉️ Öneri & Şikayet</a>
                             <button type="button" class="header-user-menu-item danger" id="header-logout-btn">🚪 Çıkış Yap</button>
                         </div>
                     </li>

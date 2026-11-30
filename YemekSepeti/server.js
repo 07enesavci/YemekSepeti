@@ -12,7 +12,9 @@ try {
     const { isGoogleOAuthConfigured } = require("./config/google-oauth");
 
     // IIS / Cloudflare proxy arkasında req.ip ve X-Forwarded-For doğru çalışsın (rate-limit 520 hatasını önler)
-    app.set("trust proxy", 1);
+    // TRUST_PROXY: uygulama ile istemci arasındaki proxy sayısı (IIS=1, Cloudflare+IIS=2). Varsayılan 1.
+    const _trustProxy = parseInt(process.env.TRUST_PROXY || '1', 10);
+    app.set("trust proxy", Number.isFinite(_trustProxy) && _trustProxy >= 0 ? _trustProxy : 1);
     // X-Powered-By başlığı tüm yanıtlardan kaldır (helmet sadece normal yanıtları kapatır; hata handler'ı atlar)
     app.disable('x-powered-by');
 
@@ -344,7 +346,7 @@ try {
         if (mysqlSessionModule) {
             try {
                 const MySQLStore = require(mysqlSessionModule)(session);
-                const isCloudDB = process.env.DB_HOST && (process.env.DB_HOST.includes('aivencloud.com') || process.env.DB_SSL === 'true');
+                const sessionDbSsl = require('./config/dbSsl').getDbSslConfig();
                 const storeConfig = {
                     host: process.env.DB_HOST || 'localhost',
                     port: parseInt(process.env.DB_PORT, 10) || 3306,
@@ -352,9 +354,7 @@ try {
                     password: process.env.DB_PASSWORD || '',
                     database: process.env.DB_NAME || 'yemek_sepeti',
                     createTableIfNotExists: true,
-                    ...(isCloudDB ? {
-                        ssl: { rejectUnauthorized: false, minVersion: 'TLSv1.2' }
-                    } : {}),
+                    ...(sessionDbSsl ? { ssl: sessionDbSsl } : {}),
                     connectionLimit: 10,
                     charset: 'utf8mb4'
                 };
@@ -451,6 +451,24 @@ try {
                 p === '/robots.txt' ||
                 p === '/favicon.ico';
             if (isStaticOrSocketRequest) return next();
+
+            // Askıya alınmış / silinmiş kullanıcıların açık oturumlarını düşür.
+            // Her istekte DB'ye gitmemek için kontrol oturum başına en fazla 60 sn'de bir yapılır.
+            if (req.session && req.session.isAuthenticated && req.session.user && req.session.user.id) {
+                const ACTIVE_CHECK_INTERVAL_MS = 60 * 1000;
+                const lastCheck = req.session.activeCheckedAt || 0;
+                if (Date.now() - lastCheck > ACTIVE_CHECK_INTERVAL_MS) {
+                    const { User } = require('./models');
+                    const dbUser = await User.findByPk(req.session.user.id, { attributes: ['id', 'is_active'] });
+                    if (!dbUser || dbUser.is_active === false || dbUser.is_active === 0) {
+                        req.session.user = null;
+                        req.session.isAuthenticated = false;
+                        res.locals.user = null;
+                        return next();
+                    }
+                    req.session.activeCheckedAt = Date.now();
+                }
+            }
 
             const user = res.locals.user;
             if (user && user.role === 'seller') {
@@ -609,27 +627,56 @@ try {
     const assetsPath = path.resolve(__dirname, 'assets');
     if (fs.existsSync(assetsPath)) app.use('/assets', express.static(assetsPath));
 
-    const publicPath = path.resolve(__dirname, 'public');
-    if (fs.existsSync(publicPath)) {
-        // /public/* erişimi korunurken robots.txt, manifest.json, favicon gibi root dosyalar doğrudan erişilebilir
-        app.use('/public', express.static(publicPath));
-        app.use(express.static(publicPath, { index: false }));
-    }
-
     const uploadsPath = path.resolve(__dirname, 'public', 'uploads');
     if (!fs.existsSync(uploadsPath)) {
         try { fs.mkdirSync(uploadsPath, { recursive: true }); } catch (err) {}
     }
-    // /uploads/merchants/ — satıcı/kurye kimlik belgelerini korur; yalnızca admin/super_admin/support erişebilir
-    app.use('/uploads/merchants', (req, res, next) => {
+
+    // GÜVENLİK: Satıcı/kurye kimlik belgeleri (public/uploads/merchants) yalnızca admin/super_admin/support'a açıktır.
+    // Bu kontrol TÜM static middleware'lerden ÖNCE çalışmalıdır; aksi halde express.static(publicPath)
+    // dosyayı /uploads/merchants/... veya /public/uploads/merchants/... yolundan yetkisiz sunar.
+    // Yol; URL-decode (%6D → m), ters bölü, '..' ve büyük/küçük harf (Windows dosya sistemi) varyasyonlarına
+    // karşı normalize edilerek kontrol edilir.
+    const MERCHANT_DOC_PATH_RE = /^\/(public\/)?uploads\/merchants(\/|$)/i;
+    const MERCHANT_DOC_ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png']);
+    app.use((req, res, next) => {
+        let decoded;
+        try {
+            decoded = decodeURIComponent(req.path || '');
+        } catch (_) {
+            return res.status(400).send('Geçersiz istek.');
+        }
+        const normalized = path.posix.normalize(decoded.replace(/\\/g, '/'));
+        if (!MERCHANT_DOC_PATH_RE.test(normalized)) return next();
+
         const isAuthed = !!(req.session && req.session.isAuthenticated && req.session.user);
         if (!isAuthed) return res.status(401).json({ success: false, message: 'Bu belgeye erişim için giriş yapmanız gerekiyor.' });
         const role = req.session.user.role;
         if (!['admin', 'super_admin', 'support'].includes(role)) {
             return res.status(403).json({ success: false, message: 'Bu belgelere erişim izniniz yok.' });
         }
-        next();
+        // Yalnızca belge türleri sunulur — .html/.svg gibi tarayıcıda script çalıştırabilecek
+        // dosyalar (ör. eski yüklemelerden kalan polyglot dosyalar) hiçbir koşulda servis edilmez.
+        const ext = path.extname(normalized).toLowerCase();
+        if (!MERCHANT_DOC_ALLOWED_EXT.has(ext)) {
+            return res.status(404).json({ success: false, message: 'Belge bulunamadı.' });
+        }
+        const fileName = path.basename(normalized);
+        const filePath = path.join(uploadsPath, 'merchants', fileName);
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({ success: false, message: 'Belge bulunamadı.' });
+        }
+        res.set('Cache-Control', 'private, no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+        return res.sendFile(filePath);
     });
+
+    const publicPath = path.resolve(__dirname, 'public');
+    if (fs.existsSync(publicPath)) {
+        // /public/* erişimi korunurken robots.txt, manifest.json, favicon gibi root dosyalar doğrudan erişilebilir
+        app.use('/public', express.static(publicPath));
+        app.use(express.static(publicPath, { index: false }));
+    }
     app.use('/uploads', express.static(uploadsPath));
 
     // Socket.IO client library manual serve (npm paketinden)
@@ -827,10 +874,11 @@ try {
     // URL :id parametresi session'daki kullanıcıyla eşleşmeli (IDOR önlemi)
     function requireSelfCourier(req, res, next) {
         const urlId = parseInt(req.params.id, 10);
-        const sessionId = req.session && req.session.user && (req.session.user.courierId || req.session.user.id);
-        if (!sessionId || urlId !== parseInt(sessionId, 10)) {
-            const correctId = sessionId || '';
-            return res.redirect('/courier/' + correctId + '/dashboard');
+        // URL'deki :id couriers.id'dir (users.id'ye geri düşülmez — iki farklı ID alanı karıştırılmaz)
+        const sessionId = req.session && req.session.user && req.session.user.courierId;
+        if (!sessionId) return res.redirect('/courier/pending-approval');
+        if (urlId !== parseInt(sessionId, 10)) {
+            return res.redirect('/courier/' + sessionId + '/dashboard');
         }
         next();
     }
@@ -844,28 +892,33 @@ try {
 
     // ID'siz kurye URL'leri için otomatik yönlendirme (F5 / manuel URL ihtiyacını azaltır)
     app.get("/courier/dashboard", requireRole('courier'), requireCourierApproved, (req, res) => {
-        const courierId = req.session?.user?.courierId || req.session?.user?.id;
-        if (!courierId) return res.redirect("/");
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
         return res.redirect(`/courier/${courierId}/dashboard`);
     });
     app.get("/courier/available", requireRole('courier'), requireCourierApproved, (req, res) => {
-        const courierId = req.session?.user?.courierId || req.session?.user?.id;
-        if (!courierId) return res.redirect("/");
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
         return res.redirect(`/courier/${courierId}/available`);
     });
     app.get("/courier/history", requireRole('courier'), requireCourierApproved, (req, res) => {
-        const courierId = req.session?.user?.courierId || req.session?.user?.id;
-        if (!courierId) return res.redirect("/");
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
         return res.redirect(`/courier/${courierId}/history`);
     });
     app.get("/courier/profile", requireRole('courier'), requireCourierApproved, (req, res) => {
-        const courierId = req.session?.user?.courierId || req.session?.user?.id;
-        if (!courierId) return res.redirect("/");
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
         return res.redirect(`/courier/${courierId}/profile`);
     });
+    app.get("/courier/feedback", requireRole('courier'), requireCourierApproved, (req, res) => {
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
+        return res.redirect(`/courier/${courierId}/feedback`);
+    });
     app.get("/courier/reports", requireRole('courier'), requireCourierApproved, (req, res) => {
-        const courierId = req.session?.user?.courierId || req.session?.user?.id;
-        if (!courierId) return res.redirect("/");
+        const courierId = req.session?.user?.courierId;
+        if (!courierId) return res.redirect("/courier/pending-approval");
         return res.redirect(`/courier/${courierId}/reports`);
     });
 
@@ -1096,6 +1149,7 @@ try {
     console.error("Kritik başlatma hatası:", startupError);
     const express = require("express");
     const errorApp = express();
-    errorApp.get("*", (req, res) => res.status(500).send(`<h1>Kritik Başlatma Hatası</h1><pre>${startupError.stack}</pre>`));
+    // Stack trace kullanıcıya gösterilmez (dosya yolları / kod yapısı sızmasın); ayrıntı yalnızca sunucu logunda.
+    errorApp.use((req, res) => res.status(500).send('<h1>Sunucu geçici olarak kullanılamıyor</h1><p>Lütfen daha sonra tekrar deneyin.</p>'));
     module.exports = errorApp;
 }

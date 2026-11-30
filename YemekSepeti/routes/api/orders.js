@@ -8,7 +8,13 @@ const { Meal, Seller, Address, Order, OrderItem, User, Coupon, CouponUsage, Cour
 const { Op, QueryTypes } = require("sequelize");
 const { createNotification } = require("../../lib/notificationHelper");
 const { refundIyzicoPaymentForOrder, refundIyzicoPaymentPartial } = require("../../lib/iyzicoRefund");
-const { decryptText } = require("../../lib/cardCrypto");
+const iyzicoCards = require("../../lib/iyzicoCards");
+const { debitWalletForOrder, refundWalletForOrder } = require("../../lib/walletHelper");
+const { evaluateOpeningHours } = require("../../lib/openingHours");
+
+// Kabul edilen ödeme yöntemleri. GÜVENLİK: Eskiden paymentMethod gönderilmezse veya "credit_card"
+// gönderilirse sipariş HİÇ ÖDEME ALINMADAN oluşturuluyor ve satıcıya "Kredi Kartı" olarak görünüyordu.
+const ALLOWED_PAYMENT_METHODS = ['iyzico', 'cash', 'wallet'];
 const { sendPickupReadyEmail, sendOrderReceivedEmail, sendInvoiceEmail } = require("../../config/email");
 const { computeCargoFee } = require("../../lib/cargoPricing");
 const { buildCargoTracking, isKnownCarrier } = require("../../lib/cargoCarriers");
@@ -127,11 +133,10 @@ router.post("/", requireRole('buyer'), async (req, res) => {
             }
         }
 
-        // Wallet ödeme yöntemi henüz desteklenmiyor
-        if ((paymentMethod || '') === 'wallet') {
+        if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
             return res.status(400).json({
                 success: false,
-                message: "Cüzdan ile ödeme şu an aktif değil. Lütfen başka bir ödeme yöntemi seçin."
+                message: "Geçersiz ödeme yöntemi. Lütfen kart, kapıda ödeme veya cüzdan seçin."
             });
         }
 
@@ -254,6 +259,13 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                 }
             }
             
+            // GÜVENLİK: Satıcı, istemcinin gönderdiği sepet verisinden (urun.sellerId) DEĞİL, ürünlerin
+            // veritabanındaki gerçek sahibinden alınır. Eskiden sahte sellerId ile kapalı dükkân, satıcıya özel
+            // kupon ve gel-al kuralları atlatılabiliyor; sipariş yanlış satıcının paneline düşüyordu.
+            if (meals.length > 0) {
+                sellerId = meals[0].seller_id;
+            }
+
             const isCargoOrder = meals.length > 0 && !!meals[0].is_uzak_mesafe;
             // Uzak mesafe ürünü içeren sipariş her zaman kargo olmalı — kurye akışına düşmesin
             if (isCargoOrder) finalDeliveryType = 'cargo';
@@ -267,7 +279,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
             }
 
             const seller = await Seller.findByPk(sellerId, {
-                attributes: ['delivery_fee', 'is_open', 'pickup_enabled', 'opening_hours', 'location', 'latitude', 'longitude',
+                attributes: ['delivery_fee', 'is_active', 'is_open', 'pickup_enabled', 'opening_hours', 'location', 'latitude', 'longitude',
                     'cargo_pricing_mode', 'cargo_fee', 'cargo_free_threshold', 'cargo_fee_per_100km', 'cargo_regions', 'cargo_max_distance_km', 'cargo_fee_per_desi']
             });
 
@@ -278,6 +290,13 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                 });
             }
 
+            if (seller.is_active === false || seller.is_active === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Bu dükkan şu an sipariş kabul etmiyor."
+                });
+            }
+
             if (seller.is_open === false || seller.is_open === 0) {
                 return res.status(400).json({
                     success: false,
@@ -285,35 +304,20 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                 });
             }
 
-            // Çalışma saatleri kontrolü (opening_hours JSON: { monday: { open: "09:00", close: "22:00" }, ... })
-            if (seller.opening_hours) {
-                try {
-                    const hours = typeof seller.opening_hours === 'string'
-                        ? JSON.parse(seller.opening_hours)
-                        : seller.opening_hours;
-                    const dayNames = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-                    const now = new Date();
-                    const dayKey = dayNames[now.getDay()];
-                    const daySchedule = hours[dayKey];
-                    if (daySchedule && daySchedule.open && daySchedule.close && !daySchedule.closed) {
-                        const [openH, openM] = daySchedule.open.split(':').map(Number);
-                        const [closeH, closeM] = daySchedule.close.split(':').map(Number);
-                        const currentMinutes = now.getHours() * 60 + now.getMinutes();
-                        const openMinutes = openH * 60 + openM;
-                        const closeMinutes = closeH * 60 + closeM;
-                        if (currentMinutes < openMinutes || currentMinutes > closeMinutes) {
-                            return res.status(400).json({
-                                success: false,
-                                message: `Bu dükkan şu an kapalı. Çalışma saatleri: ${daySchedule.open} - ${daySchedule.close}`
-                            });
-                        }
-                    } else if (daySchedule && daySchedule.closed) {
-                        return res.status(400).json({
-                            success: false,
-                            message: "Bu dükkan bugün kapalı."
-                        });
-                    }
-                } catch (e) { /* opening_hours parse hatası — geç */ }
+            // Çalışma saatleri kontrolü — satıcı panelinin kaydettiği format ({ days: { mon: {...} }, autoToggle }),
+            // Europe/Istanbul saat dilimi ve gece yarısını geçen vardiyalar lib/openingHours.js'te ele alınır.
+            // (Eskiden { monday: ... } formatı arandığı için kontrol hiç çalışmıyordu ve sunucu saati kullanılıyordu.)
+            {
+                const hoursEval = evaluateOpeningHours(seller.opening_hours);
+                if (hoursEval && !hoursEval.open) {
+                    const w = hoursEval.window;
+                    return res.status(400).json({
+                        success: false,
+                        message: w && w.enabled && w.openText && w.closeText
+                            ? `Bu dükkan şu an kapalı. Çalışma saatleri: ${w.openText} - ${w.closeText}`
+                            : "Bu dükkan şu an kapalı."
+                    });
+                }
             }
 
             const pickupAllowed = seller.pickup_enabled !== false && seller.pickup_enabled !== 0;
@@ -556,31 +560,29 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                     });
                 }
 
-                let effectiveCard = iyzicoCard || null;
-                if (!effectiveCard && iyzicoSavedCardId) {
-                    const [rows] = await db.pool.query(
-                        `SELECT id, card_name, card_number_encrypted, card_expiry_month, card_expiry_year FROM payment_cards WHERE id = ? AND user_id = ? LIMIT 1`,
-                        [parseInt(iyzicoSavedCardId, 10), userId]
-                    );
-                    const saved = rows && rows[0];
-                    const cardNumber = saved ? decryptText(saved.card_number_encrypted) : null;
-                    if (!saved || !cardNumber) {
-                        return res.status(400).json({ success: false, message: "Kayıtlı kart güvenli olarak çözülemedi." });
+                let paymentCard = null;
+                if (iyzicoCard) {
+                    if (!iyzicoCard.cardHolderName || !iyzicoCard.cardNumber || !iyzicoCard.expireMonth || !iyzicoCard.expireYear || !iyzicoCard.cvc) {
+                        return res.status(400).json({ success: false, message: "iyzico kart bilgileri eksik." });
                     }
-                    if (!iyzicoSavedCardCvc) {
-                        return res.status(400).json({ success: false, message: "Kayıtlı kart için CVC gerekli." });
-                    }
-                    effectiveCard = {
-                        cardHolderName: saved.card_name,
-                        cardNumber,
-                        expireMonth: String(saved.card_expiry_month).padStart(2, '0'),
-                        expireYear: String(saved.card_expiry_year).length === 2
-                            ? String(new Date().getFullYear()).slice(0, 2) + String(saved.card_expiry_year)
-                            : String(saved.card_expiry_year),
-                        cvc: String(iyzicoSavedCardCvc).replace(/\D/g, '').slice(0, 4)
+                    paymentCard = {
+                        cardHolderName: String(iyzicoCard.cardHolderName),
+                        cardNumber: String(iyzicoCard.cardNumber).replace(/\s/g, ""),
+                        expireMonth: String(iyzicoCard.expireMonth).padStart(2, '0'),
+                        expireYear: String(iyzicoCard.expireYear).slice(-2),
+                        cvc: String(iyzicoCard.cvc),
+                        registerCard: '0'
                     };
+                } else if (iyzicoSavedCardId) {
+                    const built = await iyzicoCards.buildPaymentCardFromSaved({
+                        db, savedCardId: iyzicoSavedCardId, userId, cvc: iyzicoSavedCardCvc
+                    });
+                    if (built.error) {
+                        return res.status(400).json({ success: false, message: built.error });
+                    }
+                    paymentCard = built.paymentCard;
                 }
-                if (!effectiveCard || !effectiveCard.cardHolderName || !effectiveCard.cardNumber || !effectiveCard.expireMonth || !effectiveCard.expireYear || !effectiveCard.cvc) {
+                if (!paymentCard) {
                     return res.status(400).json({ success: false, message: "iyzico kart bilgileri eksik." });
                 }
 
@@ -615,14 +617,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                     basketId: `BASKET-${userId}-${Date.now()}`,
                     paymentChannel: Iyzipay.PAYMENT_CHANNEL.WEB,
                     paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
-                    paymentCard: {
-                        cardHolderName: effectiveCard.cardHolderName,
-                        cardNumber: String(effectiveCard.cardNumber).replace(/\s/g, ""),
-                        expireMonth: String(effectiveCard.expireMonth).padStart(2, '0'),
-                        expireYear: String(effectiveCard.expireYear).slice(-2),
-                        cvc: String(effectiveCard.cvc),
-                        registerCard: '0'
-                    },
+                    paymentCard,
                     buyer: {
                         id: String(userId),
                         name: firstName || "Musteri",
@@ -743,7 +738,7 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                         seller_id: sellerId,
                         address_id: addressId,
                         delivery_type: finalDeliveryType,
-                        payment_method: paymentMethod || 'credit_card',
+                        payment_method: paymentMethod,
                         cash_payment_method: finalCashPaymentMethod,
                         subtotal: subtotal.toFixed(2),
                         delivery_fee: deliveryFee.toFixed(2),
@@ -794,6 +789,18 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                         await OrderItem.bulkCreate(orderItems, { transaction });
                     }
 
+                    // Cüzdan ödemesi: bakiye aynı transaction içinde atomik olarak düşülür
+                    // (yetersizse tüm sipariş geri alınır; stok/kupon da geri döner).
+                    if (paymentMethod === 'wallet') {
+                        await debitWalletForOrder({
+                            userId,
+                            amount: finalTotal,
+                            orderId,
+                            orderNumber,
+                            transaction
+                        });
+                    }
+
                     if (appliedCouponId && discountAmount > 0) {
                         await CouponUsage.create({
                             coupon_id: appliedCouponId,
@@ -830,6 +837,9 @@ router.post("/", requireRole('buyer'), async (req, res) => {
                 console.error('Sipariş oluşturma DB hatası:', lastDbError?.message);
 
                 const stockMatch = /^STOCK_INSUFFICIENT:(.*)$/.exec(lastDbError?.message || '');
+                if (lastDbError && lastDbError.code === 'WALLET_INSUFFICIENT') {
+                    return res.status(400).json({ success: false, message: lastDbError.message });
+                }
 
                 if (iyzicoPaymentData) {
                     // Ödeme zaten alınmış ama sipariş DB'ye yazılamadı — müşterinin parasını
@@ -1419,6 +1429,9 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
                     if (fullOrder.courier_id) {
                         await CourierTask.update({ status: 'cancelled' }, { where: { order_id: orderId }, transaction: t });
                     }
+                    if (fullOrder.payment_method === 'wallet') {
+                        await refundWalletForOrder(orderId, { transaction: t, reason: 'Satıcı iptali iadesi' });
+                    }
                     if (fullOrder.payment_method === 'iyzico' && fullOrder.iyzico_payment_data && !fullOrder.iyzico_refunded_at) {
                         try {
                             await refundIyzicoPaymentForOrder(fullOrder, req.ip);
@@ -1953,6 +1966,9 @@ router.put("/:id/cancel", requireRole('buyer'), async (req, res) => {
                 });
             }
 
+            if (order.payment_method === 'wallet') {
+                await refundWalletForOrder(orderId, { transaction: cancelTx, reason: 'Sipariş iptali iadesi' });
+            }
             if (order.payment_method === 'iyzico' && order.iyzico_payment_data && !order.iyzico_refunded_at) {
                 try {
                     await refundIyzicoPaymentForOrder(order, req.ip);
@@ -2104,6 +2120,31 @@ router.post("/:id/partial-refund", requireAuth, async (req, res) => {
                 transaction: refundTx,
                 lock: refundTx.LOCK.UPDATE
             });
+
+            if (order && order.payment_method === 'wallet') {
+                alreadyRefunded = parseFloat(order.partial_refund_amount || 0);
+                totalPaid = parseFloat(order.total_amount || 0);
+                try {
+                    await refundWalletForOrder(orderId, { transaction: refundTx, amount, reason: reason || 'Admin kısmi iade' });
+                } catch (wErr) {
+                    await refundTx.rollback();
+                    if (wErr.code === 'REFUND_EXCEEDS') {
+                        return res.status(400).json({ success: false, message: wErr.message });
+                    }
+                    throw wErr;
+                }
+                newRefundTotal = alreadyRefunded + amount;
+                await Order.update({ partial_refund_amount: newRefundTotal.toFixed(2) }, { where: { id: orderId }, transaction: refundTx });
+                await refundTx.commit();
+                const { writeLog } = require('../../config/logger');
+                writeLog('INFO', 'Cüzdana kısmi iade yapıldı', { orderId, amount, reason, adminId: req.session?.user?.id });
+                return res.json({
+                    success: true,
+                    message: `${amount.toFixed(2)} TL cüzdana iade edildi.`,
+                    refundedAmount: amount,
+                    totalRefunded: newRefundTotal
+                });
+            }
 
             if (!order || order.payment_method !== 'iyzico' || !order.iyzico_payment_data) {
                 await refundTx.rollback();

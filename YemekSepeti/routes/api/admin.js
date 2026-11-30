@@ -182,6 +182,13 @@ router.put("/users/:id/suspend", async (req, res) => {
         });
 
         await user.reload();
+
+        // Askıya alınan kullanıcının açık oturumlarını hemen sonlandır
+        if (!user.is_active) {
+            const { destroyUserSessions } = require('../../lib/sessionHelper');
+            await destroyUserSessions(userId);
+            if (global.io) global.io.in(`user-${userId}`).disconnectSockets(true);
+        }
         
         // Recalculate seller ratings as the user's active status changed
         const userReviews = await Review.findAll({ where: { user_id: userId }, attributes: ['seller_id'] });
@@ -270,6 +277,13 @@ router.delete("/users/:id", requireRole(['admin','super_admin']), async (req, re
         if (userReviews.length > 0) {
             const sellerIds = userReviews.map(r => r.seller_id);
             await recalculateSellerRatings(sellerIds);
+        }
+
+        // Silinen kullanıcının açık oturumlarını sonlandır
+        {
+            const { destroyUserSessions } = require('../../lib/sessionHelper');
+            await destroyUserSessions(userId);
+            if (global.io) global.io.in(`user-${userId}`).disconnectSockets(true);
         }
 
         if (global.io) global.io.to('admin').emit('admin_users_updated', {});
@@ -1169,6 +1183,16 @@ router.put("/orders/:id/status", requireRole(['admin','super_admin']), async (re
                 } catch (refErr) {
                     console.error('Admin iyzico iade hatası:', refErr);
                     return res.status(502).json({ success: false, message: "Ödeme iadesi tamamlanamadı." });
+                }
+            }
+            // Cüzdan iadesi (idempotent — daha önce iade edilen tutar düşülür)
+            if (order.payment_method === 'wallet') {
+                try {
+                    const { refundWalletForOrder } = require('../../lib/walletHelper');
+                    await refundWalletForOrder(order.id, { reason: 'Admin iptali iadesi' });
+                } catch (wErr) {
+                    console.error('Admin cüzdan iade hatası:', wErr);
+                    return res.status(500).json({ success: false, message: "Cüzdan iadesi tamamlanamadı." });
                 }
             }
             // Kupon kurtarma

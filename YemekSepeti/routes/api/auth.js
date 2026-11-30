@@ -13,70 +13,82 @@ const { sendVerificationCode, sendPasswordResetLink } = require("../../config/em
 const { validatePassword } = require('../../lib/passwordPolicy');
 const { writeLog } = require('../../config/logger');
 const { body, validationResult } = require('express-validator');
-const { authLimiter, strictLimiter } = require('../../middleware/security');
+const { authLimiter, strictLimiter, verifyCodeLimiter, uploadLimiter } = require('../../middleware/security');
 const { submitDocumentsJsonValidation, handleValidationErrors: handleValidate } = require('../../middleware/validate');
 const { getDomainType, roleAllowedOnDomain } = require('../../middleware/auth');
 const { isGoogleOAuthConfigured } = require('../../config/google-oauth');
+const { regenerateSession } = require('../../lib/sessionHelper');
 
 // --- MAGIC BYTES KONTROLÜ (Belge yüklemeleri için) ---
 // İzin verilen belge türlerinin magic bytes imzaları (PDF, JPG, PNG)
 const DOCUMENT_SIGNATURES = [
-    { label: 'pdf',  magic: [0x25, 0x50, 0x44, 0x46] },          // %PDF
-    { label: 'jpg',  magic: [0xFF, 0xD8, 0xFF] },                  // JPEG
-    { label: 'png',  magic: [0x89, 0x50, 0x4E, 0x47] }            // PNG
+    { ext: '.pdf', magic: [0x25, 0x50, 0x44, 0x46] },          // %PDF
+    { ext: '.jpg', magic: [0xFF, 0xD8, 0xFF] },                  // JPEG
+    { ext: '.png', magic: [0x89, 0x50, 0x4E, 0x47] }            // PNG
 ];
 
-function checkDocumentMagicBytes(filePath) {
+/** Buffer'ın ilk byte'larına bakarak belge türünü tespit eder; uzantıyı döndürür (bilinmiyorsa null). */
+function detectDocumentExt(buf) {
+    if (!buf || buf.length < 4) return null;
+    for (const sig of DOCUMENT_SIGNATURES) {
+        let match = true;
+        for (let i = 0; i < sig.magic.length; i++) {
+            if (buf[i] !== sig.magic[i]) { match = false; break; }
+        }
+        if (match) return sig.ext;
+    }
+    return null;
+}
+
+function detectDocumentExtFromFile(filePath) {
     try {
         const fd = fs.openSync(filePath, 'r');
         const buf = Buffer.alloc(8);
         fs.readSync(fd, buf, 0, 8, 0);
         fs.closeSync(fd);
-        for (const sig of DOCUMENT_SIGNATURES) {
-            let match = true;
-            for (let i = 0; i < sig.magic.length; i++) {
-                if (buf[i] !== sig.magic[i]) { match = false; break; }
-            }
-            if (match) return true;
-        }
-        return false;
+        return detectDocumentExt(buf);
     } catch (_) {
-        return false;
+        return null;
     }
 }
 
-// Yüklenen belge dosyalarını magic bytes ile doğrula; geçersizleri diske almadan reddet
+function removeUploadedFiles(files) {
+    if (!files) return;
+    for (const fieldFiles of Object.values(files)) {
+        for (const f of fieldFiles || []) {
+            try { fs.unlinkSync(f.path); } catch (_) {}
+        }
+    }
+}
+
+/**
+ * Yüklenen belgeleri magic bytes ile doğrular ve dosya uzantısını İÇERİKTEN üretir.
+ * GÜVENLİK: Uzantı kullanıcının verdiği dosya adından ALINMAZ. Eskiden "%PDF<script>..." içerikli
+ * "kimlik.html" dosyası magic kontrolünü geçip .html olarak kaydediliyor, admin "Tam Boyut Aç"
+ * dediğinde admin domaininde script çalışıyordu (stored XSS).
+ * Hata varsa tüm dosyaları siler ve hata mesajı döndürür.
+ */
 function verifyDocumentFiles(files) {
     if (!files) return null;
     for (const fieldFiles of Object.values(files)) {
         for (const f of fieldFiles) {
-            if (!checkDocumentMagicBytes(f.path)) {
-                // Geçersiz dosyayı diskten sil
-                try { fs.unlinkSync(f.path); } catch (_) {}
+            const ext = detectDocumentExtFromFile(f.path);
+            if (!ext) {
+                removeUploadedFiles(files);
                 return `Yüklenen dosya geçerli bir belge değil (${f.fieldname}). Yalnızca PDF, JPG ve PNG kabul edilir.`;
             }
+            const finalPath = f.path + ext;
+            fs.renameSync(f.path, finalPath);
+            f.path = finalPath;
+            f.filename = path.basename(finalPath);
         }
     }
     return null;
 }
 
-// --- MULTER YAPILANDIRMASI (DOSYA YÜKLEME) ---
-const uploadDir = path.resolve(__dirname, '..', '..', 'public', 'uploads', 'merchants');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+function newDocumentBaseName(fieldName) {
+    return `${fieldName}-${Date.now()}-${crypto.randomBytes(12).toString('hex')}`;
 }
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, uploadDir);
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
-
-const upload = multer({ storage: storage });
 
 // --- YARDIMCI FONKSİYONLAR ---
 let _devTempSecret = null;
@@ -184,8 +196,7 @@ function getPostLoginRedirect(userData) {
     if (userData.role === 'courier') {
         if (!userData.courierId) return '/register/documents';
         if (!userData.courierApproved) return '/courier/pending-approval';
-        const courierId = userData.courierId || userData.id;
-        return `/courier/${courierId}/dashboard`;
+        return `/courier/${userData.courierId}/dashboard`;
     }
     return '/';
 }
@@ -504,10 +515,12 @@ router.get('/google/callback', async (req, res) => {
         }
 
         const userData = await buildSessionUserData(user);
+        // Session fixation önlemi (googleOAuth state'i de bununla temizlenir)
+        await regenerateSession(req);
         req.session.user = userData;
         req.session.isAuthenticated = true;
-
-        clearGoogleOAuthSession(req);
+        req.session.loginAt = Date.now();
+        req.session.csrfToken = crypto.randomBytes(32).toString('hex');
 
         // Partner portal (satıcı/kurye) → partner subdomain'ine yönlendir
         const redirectPath = getPostLoginRedirect(userData);
@@ -526,7 +539,9 @@ router.get('/google/callback', async (req, res) => {
 // REGISTER (Önce kod gönderir)
 // Rate limit: dakikada 5 deneme (strictLimiter)
 router.post("/register", strictLimiter, [
-    body('email').isEmail().normalizeEmail().withMessage('Geçerli bir e-posta girin.')
+    // normalizeEmail() KULLANILMAZ: gmail adreslerindeki noktaları silip /verify-email ile uyumsuz
+    // hale getiriyordu (ali.veli@gmail.com kayıt olamıyordu). Her yerde aynı: trim + küçük harf.
+    body('email').isString().bail().trim().toLowerCase().isEmail().withMessage('Geçerli bir e-posta girin.')
 ], handleValidationErrors, async (req, res) => {
     const { email } = req.body;
     const GENERIC_MSG = "Eğer bu e-posta geçerliyse, doğrulama kodu gönderildi.";
@@ -553,7 +568,12 @@ router.post("/register", strictLimiter, [
 });
 
 // VERIFY EMAIL & HESAP OLUŞTUR (3. adım: belgeler ayrı sayfada)
-router.post("/verify-email", async (req, res) => {
+router.post("/verify-email", verifyCodeLimiter, [
+    body('email').isString().bail().trim().toLowerCase().isEmail().withMessage('Geçerli bir e-posta girin.'),
+    body('code').isString().bail().trim().matches(/^\d{6}$/).withMessage('Geçersiz veya süresi dolmuş kod.'),
+    body('fullname').isString().bail().trim().isLength({ min: 2, max: 100 }).withMessage('Ad soyad 2-100 karakter olmalıdır.'),
+    body('password').isString().withMessage('Şifre gerekli.')
+], handleValidationErrors, async (req, res) => {
     const { email, code, fullname, password, role = "buyer" } = req.body;
 
     try {
@@ -571,6 +591,10 @@ router.post("/verify-email", async (req, res) => {
         if (!pwCheck.ok) {
             return res.status(400).json({ success: false, message: pwCheck.message });
         }
+        const alreadyExists = await User.findOne({ where: { email }, attributes: ['id'] });
+        if (alreadyExists) {
+            return res.status(400).json({ success: false, message: "Kayıt tamamlanamadı. Bu e-posta ile giriş yapmayı deneyin." });
+        }
         const hashedPassword = await hashPassword(password);
         const user = await User.create({
             email,
@@ -582,8 +606,12 @@ router.post("/verify-email", async (req, res) => {
 
         const userData = { id: user.id, email, fullname, role };
         const token = generateToken(user);
+        // Session fixation önlemi: oturum açılırken session ID yenilenir
+        await regenerateSession(req);
         req.session.user = userData;
         req.session.isAuthenticated = true;
+        req.session.loginAt = Date.now();
+        req.session.csrfToken = crypto.randomBytes(32).toString('hex');
 
         if (role === 'seller' || role === 'courier') {
             return res.status(201).json({
@@ -591,11 +619,12 @@ router.post("/verify-email", async (req, res) => {
                 user: userData,
                 token,
                 needsDocuments: true,
-                redirectUrl: '/register/documents'
+                redirectUrl: '/register/documents',
+                csrfToken: req.session.csrfToken
             });
         }
 
-        res.status(201).json({ success: true, user: userData, token });
+        res.status(201).json({ success: true, user: userData, token, csrfToken: req.session.csrfToken });
     } catch (error) {
         console.error("Kayıt Hatası:", error);
         res.status(500).json({ success: false, message: "Kayıt tamamlanamadı." });
@@ -608,8 +637,9 @@ const docsUploadDir = path.resolve(__dirname, '..', '..', 'public', 'uploads', '
 if (!fs.existsSync(docsUploadDir)) fs.mkdirSync(docsUploadDir, { recursive: true });
 const documentStorage = multer.diskStorage({
     destination: function (req, file, cb) { cb(null, docsUploadDir); },
+    // Uzantısız geçici ad; gerçek uzantı içerik doğrulandıktan sonra verifyDocumentFiles'ta eklenir.
     filename: function (req, file, cb) {
-        cb(null, file.fieldname + '-' + Date.now() + '-' + Math.round(Math.random() * 1E9) + path.extname(file.originalname || ''));
+        cb(null, newDocumentBaseName(file.fieldname));
     }
 });
 
@@ -617,7 +647,14 @@ const documentsUpload = multer({
     storage: documentStorage,
     limits: {
         // 5MB/dosya: IIS/Cloudflare timeout ve 520 riskini azaltır
-        fileSize: 5 * 1024 * 1024
+        fileSize: 5 * 1024 * 1024,
+        files: 5,
+        fields: 20
+    },
+    fileFilter: function (req, file, cb) {
+        const okMime = /^(application\/pdf|image\/(jpeg|jpg|png))$/i.test(file.mimetype || '');
+        if (!okMime) return cb(new Error('Yalnızca PDF, JPG ve PNG belgeleri yüklenebilir.'));
+        cb(null, true);
     }
 }).fields([
     { name: 'taxPlate', maxCount: 1 },
@@ -627,14 +664,34 @@ const documentsUpload = multer({
     { name: 'driverLicense', maxCount: 1 }
 ]);
 
-router.post("/submit-documents", (req, res, next) => {
-    console.log("[submit-documents] İstek alındı, body yükleniyor (multer)...");
+// Belge yüklemeden ÖNCE oturum/rol/tekrar kontrolü: giriş yapmamış biri diske dosya yazamaz
+// (eskiden multer auth'tan önce çalıştığı için anonim istekler diski doldurabiliyordu).
+async function requireDocumentUploader(req, res, next) {
+    try {
+        if (!req.session || !req.session.user || !req.session.isAuthenticated) {
+            return res.status(401).json({ success: false, message: "Oturum bulunamadı. Lütfen giriş yapın." });
+        }
+        const { role, id: userId } = req.session.user;
+        if (role !== 'seller' && role !== 'courier') {
+            return res.status(403).json({ success: false, message: "Bu işlem sadece satıcı veya kurye için geçerlidir." });
+        }
+        const existing = role === 'seller'
+            ? await Seller.findOne({ where: { user_id: userId }, attributes: ['id'] })
+            : await Courier.findOne({ where: { user_id: userId }, attributes: ['id'] });
+        if (existing) return res.status(400).json({ success: false, message: "Belgeler zaten gönderildi." });
+        next();
+    } catch (err) {
+        return res.status(500).json({ success: false, message: "Belgeler yüklenemedi." });
+    }
+}
+
+router.post("/submit-documents", uploadLimiter, requireDocumentUploader, (req, res, next) => {
     documentsUpload(req, res, (err) => {
         if (!err) {
-            console.log("[submit-documents] Dosyalar alındı, işleniyor.");
             return next();
         }
-        console.error("[submit-documents] Multer hatası:", err.code || err.message, err);
+        removeUploadedFiles(req.files);
+        console.error("[submit-documents] Multer hatası:", err.code || err.message);
         const msg =
             err.code === 'LIMIT_FILE_SIZE'
                 ? 'Dosya boyutu çok büyük. Lütfen daha küçük dosya yükleyin.'
@@ -642,11 +699,13 @@ router.post("/submit-documents", (req, res, next) => {
         return res.status(400).json({ success: false, message: msg });
     });
 }, async (req, res) => {
+    // Başarısız her yanıtta yüklenen dosyaları diskte bırakma
+    const origStatus = res.status.bind(res);
+    res.status = (code) => {
+        if (code >= 400) removeUploadedFiles(req.files);
+        return origStatus(code);
+    };
     try {
-        if (!req.session || !req.session.user || !req.session.isAuthenticated) {
-            console.warn("[submit-documents] 401: Oturum yok.");
-            return res.status(401).json({ success: false, message: "Oturum bulunamadı. Lütfen giriş yapın." });
-        }
         const { role } = req.session.user;
         const userId = req.session.user.id;
         const files = req.files || {};
@@ -740,34 +799,22 @@ router.post("/submit-documents", (req, res, next) => {
 });
 
 // Yöntem 2: JSON ile base64 belge yükleme (multipart 520 alıyorsa kullanılır)
-function base64ToExt(dataUrlOrBase64) {
-    if (typeof dataUrlOrBase64 !== 'string') return '.png';
-    const m = dataUrlOrBase64.match(/^data:([^;]+);base64,/);
-    if (m) {
-        const mime = (m[1] || '').toLowerCase();
-        if (mime.includes('pdf')) return '.pdf';
-        if (mime.includes('jpeg') || mime.includes('jpg')) return '.jpg';
-        if (mime.includes('png')) return '.png';
-    }
-    return '.png';
-}
 function saveBase64ToFile(fieldName, dataUrlOrBase64, destDir) {
     if (!dataUrlOrBase64 || typeof dataUrlOrBase64 !== 'string') return null;
     const base64 = dataUrlOrBase64.replace(/^data:[^;]+;base64,/, '');
     const buf = Buffer.from(base64, 'base64');
     if (buf.length > 5 * 1024 * 1024) return null;
-    const ext = base64ToExt(dataUrlOrBase64);
-    const filename = fieldName + '-' + Date.now() + '-' + Math.round(Math.random() * 1E9) + ext;
+    // Uzantı istemcinin beyan ettiği MIME'dan değil, içeriğin kendisinden belirlenir
+    const ext = detectDocumentExt(buf);
+    if (!ext) return null;
+    const filename = newDocumentBaseName(fieldName) + ext;
     const fullPath = path.join(destDir, filename);
     fs.writeFileSync(fullPath, buf);
     return '/uploads/merchants/' + filename;
 }
 
-router.post("/submit-documents-json", submitDocumentsJsonValidation, handleValidate, async (req, res) => {
+router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, submitDocumentsJsonValidation, handleValidate, async (req, res) => {
     try {
-        if (!req.session || !req.session.user || !req.session.isAuthenticated) {
-            return res.status(401).json({ success: false, message: "Oturum bulunamadı. Lütfen giriş yapın." });
-        }
         const role = req.session.user.role;
         const userId = req.session.user.id;
         const docs = (req.body && req.body.documents) || {};
@@ -781,7 +828,10 @@ router.post("/submit-documents-json", submitDocumentsJsonValidation, handleValid
         }
         const missing = fieldNames.filter(function(n) { return !saved[n]; });
         if (missing.length > 0) {
-            return res.status(400).json({ success: false, message: "Eksik belge: " + missing.join(', ') });
+            for (const webPath of Object.values(saved)) {
+                try { fs.unlinkSync(path.join(docsUploadDir, path.basename(webPath))); } catch (_) {}
+            }
+            return res.status(400).json({ success: false, message: "Eksik veya geçersiz belge (yalnızca PDF/JPG/PNG): " + missing.join(', ') });
         }
         if (role === 'seller') {
             const existing = await Seller.findOne({ where: { user_id: userId } });
@@ -1079,7 +1129,7 @@ router.get("/me", async (req, res) => {
                     fullname: user.fullname,
                     role: user.role,
                     sellerId: user.sellerId || null,
-                    courierId: user.courierId || (user.role === 'courier' ? user.id : null),
+                    courierId: user.courierId || null,
                     sellerApproved,
                     courierApproved
                 }

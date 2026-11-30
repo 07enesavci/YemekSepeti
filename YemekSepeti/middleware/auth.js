@@ -290,11 +290,7 @@ function requireRole(allowedRoles)
 			else if (userRole==='courier') 
 			{
 				var courierId=req.session.user.courierId;
-				if (!courierId) 
-				{
-					courierId=req.session.user.id;
-				}
-				redirectPath='/courier/' + courierId + '/dashboard';
+				redirectPath=courierId ? '/courier/' + courierId + '/dashboard' : '/courier/pending-approval';
 			}
 			
 			if (req.path) 
@@ -351,6 +347,16 @@ function roleAllowedOnDomain(role, domainType) {
     return false;
 }
 
+// İsteğin protokolü (trust proxy sayesinde X-Forwarded-Proto dikkate alınır). Üretimde HTTPS'ten
+// HTTP'ye düşürme (downgrade) yönlendirmesi yapılmaz.
+function requestProto(req, domain) {
+    if (req.secure) return 'https';
+    const d = String(domain || '');
+    if (d.includes('localhost') || d.includes('127.0.0.1')) return 'http';
+    if (process.env.NODE_ENV === 'production') return 'https';
+    return 'http';
+}
+
 function enforceRoleDomain(req, res, next) {
     const user = req.session && req.session.user;
     if (!user || !user.role) return next();
@@ -371,17 +377,17 @@ function enforceRoleDomain(req, res, next) {
     if (user.role === 'admin' || user.role === 'super_admin' || user.role === 'support') {
         if (dt !== 'admin') {
             const adminDomain = (process.env.ADMIN_DOMAIN || 'admin.localhost:3000').replace(/\/$/, '');
-            return res.redirect(`http://${adminDomain}/admin/users`);
+            return res.redirect(`${requestProto(req, adminDomain)}://${adminDomain}/admin/users`);
         }
     } else if (user.role === 'seller' || user.role === 'courier') {
         if (dt !== 'partner') {
             const partnerDomain = (process.env.PARTNER_DOMAIN || 'partner.localhost:3000').replace(/\/$/, '');
-            return res.redirect(`http://${partnerDomain}/login`);
+            return res.redirect(`${requestProto(req, partnerDomain)}://${partnerDomain}/login`);
         }
     } else if (user.role === 'buyer') {
         if (dt !== 'buyer') {
             const buyerDomain = (process.env.BUYER_DOMAIN || 'localhost:3000').replace(/\/$/, '');
-            return res.redirect(`http://${buyerDomain}/`);
+            return res.redirect(`${requestProto(req, buyerDomain)}://${buyerDomain}/`);
         }
     }
 
@@ -437,8 +443,7 @@ function restrictPanelNavigation(req, res, next) {
                 ? `/seller/${u.sellerId}/dashboard`
                 : '/seller/dashboard';
         } else if (u && u.role === 'courier') {
-            const cid = u.courierId || u.id;
-            res.locals.logoHomeHref = `/courier/${cid}/dashboard`;
+            res.locals.logoHomeHref = u.courierId ? `/courier/${u.courierId}/dashboard` : '/courier/pending-approval';
         } else {
             res.locals.logoHomeHref = '/';
         }
@@ -450,8 +455,7 @@ function restrictPanelNavigation(req, res, next) {
                 return res.redirect(302, '/seller/dashboard');
             }
             if (u.role === 'courier') {
-                const cid = u.courierId || u.id;
-                return res.redirect(302, `/courier/${cid}/dashboard`);
+                return res.redirect(302, u.courierId ? `/courier/${u.courierId}/dashboard` : '/courier/pending-approval');
             }
             return res.redirect(302, '/login');
         }
@@ -538,8 +542,8 @@ function requireSellerApproved(req, res, next)
 function requireCourierApproved(req, res, next) 
 {
 	var isApi = req.originalUrl && req.originalUrl.indexOf('/api/') === 0;
-	var courierId = req.session && req.session.user && (req.session.user.courierId || req.session.user.id);
-	if (!courierId) 
+	var courierUserId = req.session && req.session.user && req.session.user.id;
+	if (!courierUserId) 
 	{
 		if (!isApi) return res.redirect('/courier/pending-approval');
 		return res.status(403).json({

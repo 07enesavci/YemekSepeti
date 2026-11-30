@@ -7,8 +7,6 @@
  * setInterval ile çalışır (node-cron bağımlılığı eklenmedi).
  */
 
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
 async function applyScheduleAutoToggle() {
     let Seller, Op;
     try {
@@ -20,9 +18,7 @@ async function applyScheduleAutoToggle() {
         return;
     }
 
-    const now = new Date();
-    const currentDayKey = DAY_KEYS[now.getDay()];
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const { evaluateOpeningHours } = require('./openingHours');
 
     let sellers = [];
     try {
@@ -36,29 +32,10 @@ async function applyScheduleAutoToggle() {
 
     for (const seller of sellers) {
         try {
-            let schedule = seller.opening_hours;
-            if (typeof schedule === 'string') {
-                try { schedule = JSON.parse(schedule); } catch (e) { continue; }
-            }
-            if (!schedule || !schedule.days || schedule.autoToggle === false) continue;
-
-            const dayConfig = schedule.days[currentDayKey];
-            if (!dayConfig) continue;
-
-            let shouldBeOpen = false;
-            if (dayConfig.enabled) {
-                const openParts = (dayConfig.open || '09:00').split(':').map(Number);
-                const closeParts = (dayConfig.close || '21:00').split(':').map(Number);
-                const openMin = (openParts[0] || 0) * 60 + (openParts[1] || 0);
-                const closeMin = (closeParts[0] || 0) * 60 + (closeParts[1] || 0);
-
-                if (closeMin > openMin) {
-                    shouldBeOpen = currentMinutes >= openMin && currentMinutes < closeMin;
-                } else {
-                    // Gece yarısını geçen vardiya (örn. 18:00 - 02:00)
-                    shouldBeOpen = currentMinutes >= openMin || currentMinutes < closeMin;
-                }
-            }
+            // Saat dilimi (Europe/Istanbul) ve gece yarısını geçen vardiyalar openingHours.js'te ele alınır
+            const evaluation = evaluateOpeningHours(seller.opening_hours);
+            if (!evaluation) continue; // otomatik aç/kapa kapalı veya yapılandırma yok
+            const shouldBeOpen = evaluation.open;
 
             if (!!seller.is_open !== shouldBeOpen) {
                 await Seller.update({ is_open: shouldBeOpen }, { where: { id: seller.id } });
@@ -151,6 +128,16 @@ async function applyOrderTimeout() {
                 try {
                     await CourierTask.update({ status: 'cancelled' }, { where: { order_id: order.id } });
                 } catch (_) {}
+            }
+
+            // Cüzdanla ödenmiş siparişte bakiyeyi iade et (iptal kesinleştikten sonra; idempotent)
+            if (order.payment_method === 'wallet') {
+                try {
+                    const { refundWalletForOrder } = require('./walletHelper');
+                    await refundWalletForOrder(order.id, { reason: 'Otomatik iptal iadesi' });
+                } catch (wErr) {
+                    console.error('Otomatik iptal cüzdan iadesi başarısız:', order.id, wErr.message);
+                }
             }
 
             // Socket bildirimleri

@@ -5,6 +5,10 @@ const { requireRole, requireCourierApproved } = require("../../middleware/auth")
 const { User, Order, Seller, Address, CourierTask, OrderItem, Courier } = require("../../models");
 
 router.use(requireRole('courier'), requireCourierApproved);
+
+// NOT: orders.courier_id ve courier_tasks.courier_id sütunları users.id'yi referans alır (couriers.id DEĞİL).
+// Bu dosyadaki "courierId" değişkenleri her zaman kurye kullanıcısının users.id değeridir.
+// couriers.id yalnızca panel URL'lerinde (/courier/:id/...) kullanılır.
 const { Op, Sequelize, QueryTypes } = require("sequelize");
 const { sequelize } = require("../../config/database");
 const { createNotification } = require("../../lib/notificationHelper");
@@ -24,7 +28,7 @@ function getDistance(lat1, lon1, lat2, lon2) {
 
 router.get("/available", async (req, res) => {
     try {
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
 
         let courierStatus = 'online';
         let courierLat = null;
@@ -155,7 +159,7 @@ router.get("/available", async (req, res) => {
 router.post("/tasks/:id/accept", async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
             const orderRecord = await Order.findByPk(orderId, {
                 attributes: ['id', 'user_id', 'courier_id', 'status', 'delivery_fee', 'estimated_delivery_time', 'delivery_type'],
             include: [
@@ -250,7 +254,7 @@ router.post("/tasks/:id/accept", async (req, res) => {
 
 router.get("/tasks/active", async (req, res) => {
     try {
-        const courierId = req.session.user?.id || req.session.user?.courierId;
+        const courierId = req.session.user.id;
         if (!courierId) return res.status(401).json({ success: false, message: "Oturum bulunamadı." });
 
         const tasksRaw = await Order.findAll({
@@ -306,7 +310,7 @@ router.get("/tasks/active", async (req, res) => {
 router.patch("/tasks/:id/location", async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         const { latitude, longitude } = req.body || {};
         if (!courierId || isNaN(orderId)) return res.status(400).json({ success: false, message: "Geçersiz istek." });
         const lat = parseFloat(latitude);
@@ -598,7 +602,7 @@ router.put("/tasks/:id/reject-assigned", async (req, res) => {
 
 router.get("/tasks/history", async (req, res) => {
     try {
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         const { page = 1, limit = 20 } = req.query;
         const offset = (parseInt(page) - 1) * parseInt(limit);
 
@@ -667,7 +671,7 @@ router.get("/tasks/history", async (req, res) => {
 router.get("/tasks/:id", async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         if (!courierId || isNaN(orderId)) return res.status(400).json({ success: false, message: "Geçersiz istek." });
 
         const order = await Order.findOne({
@@ -727,7 +731,7 @@ router.get("/tasks/:id", async (req, res) => {
 
 router.get("/earnings", async (req, res) => {
     try {
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         if (!courierId) return res.status(400).json({ success: false, message: "Kurye oturumu bulunamadı." });
         const { period = 'month' } = req.query;
 
@@ -797,7 +801,7 @@ router.get("/earnings", async (req, res) => {
 
 router.put("/profile", async (req, res) => {
     try {
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         const { fullname, phone, status, vehicleType } = req.body;
 
         const validStatuses = ['online', 'offline'];
@@ -870,7 +874,7 @@ router.put("/profile", async (req, res) => {
 
 router.get("/profile", async (req, res) => {
     try {
-        const courierId = req.session.user.id || req.session.user.courierId;
+        const courierId = req.session.user.id;
         if (!courierId) return res.status(400).json({ success: false, message: "Kurye ID bulunamadı." });
 
         const user = await User.findByPk(courierId, { attributes: ['id', 'email', 'fullname', 'phone', 'role'] });
@@ -934,7 +938,7 @@ router.options("/profile", (req, res) => {
 
 router.put("/location", async (req, res) => {
     try {
-        const courierId = req.session.user?.id || req.session.user?.courierId;
+        const courierId = req.session.user.id;
         if (!courierId) return res.status(401).json({ success: false, message: "Oturum bulunamadı." });
         
         const { latitude, longitude } = req.body;

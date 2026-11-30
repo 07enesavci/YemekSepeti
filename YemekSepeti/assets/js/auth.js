@@ -94,8 +94,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (role === "admin") window.location.href = `${baseUrl}/admin/users`;
                     else if (role === "seller") window.location.href = `${baseUrl}/seller/dashboard`;
                     else if (role === "courier") {
-                        const courierId = result.user.courierId || result.user.id;
-                        window.location.href = `${baseUrl}/courier/${courierId}/dashboard`;
+                        const courierId = result.user.courierId;
+                        window.location.href = courierId ? `${baseUrl}/courier/${courierId}/dashboard` : `${baseUrl}/courier/dashboard`;
                     }
                     else window.location.href = `${baseUrl}/`;
                 } else {

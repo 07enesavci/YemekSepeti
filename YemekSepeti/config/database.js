@@ -1,13 +1,9 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
-const isCloudDB = process.env.DB_HOST && (process.env.DB_HOST.includes('aivencloud.com') || process.env.DB_SSL === 'true');
+const { getDbSslConfig } = require('./dbSsl');
 
-const sslConfig = isCloudDB ? {
-    rejectUnauthorized: false,
-    minVersion: 'TLSv1.2',
-    ...(process.env.DB_CA_PATH ? { ca: require('fs').readFileSync(process.env.DB_CA_PATH) } : {})
-} : false;
+const sslConfig = getDbSslConfig();
 
 const dbConfig = {
     host: process.env.DB_HOST || 'localhost',

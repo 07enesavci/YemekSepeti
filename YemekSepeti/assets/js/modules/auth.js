@@ -157,7 +157,7 @@ document.addEventListener("DOMContentLoaded", function ()
                     } 
                     else if (role === "courier") 
                     {
-                        var courierId=result.user.courierId || result.user.id;
+                        var courierId=result.user.courierId;
                         if (!result.user.courierId)
                         {
                             window.location.href=`${baseUrl}/register/documents`;
@@ -575,8 +575,8 @@ document.addEventListener("DOMContentLoaded", function ()
                     } 
                     else if (role === "courier") 
                     {
-                        var courierId=result.user.courierId || result.user.id;
-                        window.location.href=`${baseUrl}/courier/${courierId}/dashboard`;
+                        var courierId=result.user.courierId;
+                        window.location.href=courierId ? `${baseUrl}/courier/${courierId}/dashboard` : `${baseUrl}/courier/dashboard`;
                     } 
                     else if (role === "buyer") 
                     {

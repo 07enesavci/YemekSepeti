@@ -1,7 +1,8 @@
 function getStoredCourierId() {
     try {
         const user = JSON.parse(localStorage.getItem('user'));
-        return user ? (user.courierId || user.id || '') : '';
+        // Panel URL'leri couriers.id kullanır; users.id'ye geri düşülmez
+        return user ? (user.courierId || '') : '';
     } catch (e) {
         return '';
     }

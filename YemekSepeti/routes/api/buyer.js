@@ -13,7 +13,7 @@ const iyzipay = new Iyzipay({
     uri: process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com"
 });
 const { Op } = require('sequelize');
-const { encryptText, decryptText } = require("../../lib/cardCrypto");
+const iyzicoCards = require("../../lib/iyzicoCards");
 const { recalculateSellerRatings } = require("../../lib/sellerRatingHelper");
 const { validatePassword } = require("../../lib/passwordPolicy");
 
@@ -422,34 +422,25 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
         }
 
         // Kart bilgilerini hazırla (yeni kart veya kayıtlı kart)
-        let effectiveCard = null;
+        let paymentCard = null;
         if (savedCardId) {
-            const [rows] = await db.pool.query(
-                `SELECT id, card_name, card_number_encrypted, card_expiry_month, card_expiry_year FROM payment_cards WHERE id = ? AND user_id = ? LIMIT 1`,
-                [parseInt(savedCardId, 10), userId]
-            );
-            const saved = rows && rows[0];
-            const cardNumber = saved ? decryptText(saved.card_number_encrypted) : null;
-            if (!saved || !cardNumber) {
-                return res.status(400).json({ success: false, message: "Kayıtlı kart bulunamadı veya çözülemedi." });
+            const built = await iyzicoCards.buildPaymentCardFromSaved({ db, savedCardId, userId, cvc: savedCardCvc });
+            if (built.error) {
+                return res.status(400).json({ success: false, message: built.error });
             }
-            if (!savedCardCvc) {
-                return res.status(400).json({ success: false, message: "Kayıtlı kart için CVC gerekli." });
-            }
-            effectiveCard = {
-                cardHolderName: saved.card_name,
-                cardNumber,
-                expireMonth: String(saved.card_expiry_month).padStart(2, '0'),
-                expireYear: String(saved.card_expiry_year).length === 2
-                    ? String(new Date().getFullYear()).slice(0, 2) + String(saved.card_expiry_year)
-                    : String(saved.card_expiry_year),
-                cvc: String(savedCardCvc).replace(/\D/g, '').slice(0, 4)
-            };
+            paymentCard = built.paymentCard;
         } else if (cardData) {
             if (!cardData.cardHolderName || !cardData.cardNumber || !cardData.expireMonth || !cardData.expireYear || !cardData.cvc) {
                 return res.status(400).json({ success: false, message: "Kart bilgileri eksik." });
             }
-            effectiveCard = cardData;
+            paymentCard = {
+                cardHolderName: String(cardData.cardHolderName),
+                cardNumber: String(cardData.cardNumber).replace(/\s/g, ""),
+                expireMonth: String(cardData.expireMonth).padStart(2, '0'),
+                expireYear: String(cardData.expireYear).slice(-2),
+                cvc: String(cardData.cvc),
+                registerCard: '0'
+            };
         } else {
             return res.status(400).json({ success: false, message: "Ödeme için kart bilgisi gerekli." });
         }
@@ -481,14 +472,7 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
             basketId: `WALLET-${userId}-${Date.now()}`,
             paymentChannel: Iyzipay.PAYMENT_CHANNEL.WEB,
             paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
-            paymentCard: {
-                cardHolderName: effectiveCard.cardHolderName,
-                cardNumber: String(effectiveCard.cardNumber).replace(/\s/g, ""),
-                expireMonth: String(effectiveCard.expireMonth).padStart(2, '0'),
-                expireYear: String(effectiveCard.expireYear).slice(-2),
-                cvc: String(effectiveCard.cvc),
-                registerCard: '0'
-            },
+            paymentCard,
             buyer: {
                 id: String(userId),
                 name: firstName || "Musteri",
@@ -664,7 +648,6 @@ router.get("/payment-cards", requireRole('buyer'), async (req, res) => {
                     id,
                     card_name,
                     card_number,
-                    card_number_encrypted,
                     card_expiry_month,
                     card_expiry_year,
                     is_default,
@@ -677,10 +660,9 @@ router.get("/payment-cards", requireRole('buyer'), async (req, res) => {
             const cards = await db.query(query, [userId]);
             
             const formattedCards = cards.map(card => {
-                const decrypted = decryptText(card.card_number_encrypted);
-                const effectiveCard = decrypted || card.card_number;
-                let maskedNumber = effectiveCard ? "**** **** **** " + String(effectiveCard).slice(-4) : "**** **** **** ****";
-                let lastFour = effectiveCard ? String(effectiveCard).slice(-4) : "****";
+                // Tam kart numarası okunmaz/çözülmez — yalnızca son 4 hane (card_number kolonu) kullanılır
+                const lastFour = card.card_number ? String(card.card_number).slice(-4) : "****";
+                const maskedNumber = "**** **** **** " + lastFour;
                 return {
                     id: card.id,
                     cardName: card.card_name || "Kart",
@@ -723,77 +705,60 @@ router.post("/payment-cards", requireRole('buyer'), async (req, res) => {
                 message: "Tüm kart bilgileri gereklidir."
             });
         }
-        const cleanCardNumber = cardNumber.replace(/\s/g, '');
-        if (cleanCardNumber.length < 13 || cleanCardNumber.length > 19) {
+        const cleanCardNumber = String(cardNumber).replace(/\s/g, '');
+        if (!/^\d{13,19}$/.test(cleanCardNumber)) {
             return res.status(400).json({
                 success: false,
                 message: "Geçersiz kart numarası."
             });
         }
-        const cardLastFour = cleanCardNumber.slice(-4);
-        const encryptedCardNumber = encryptText(cleanCardNumber);
-        // GÜVENLİK (PCI-DSS): CVC, şifreli de olsa hiçbir şekilde kalıcı olarak saklanmaz.
-        // Sadece o anki ödeme isteğinde (iyzico'ya) kullanılır, kayıtlı karta yazılmaz.
-        if (isDefault) {
-            try {
-                await db.execute(
-                    "UPDATE payment_cards SET is_default = 0 WHERE user_id = ?",
-                    [userId]
-                );
-            } catch (updateError) {
-                if (!updateError.message.includes("doesn't exist") && !updateError.message.includes("Unknown column")) {
-                    throw updateError;
-                }
-            }
+        const em = parseInt(expiryMonth, 10);
+        const ey = parseInt(expiryYear, 10);
+        if (!(em >= 1 && em <= 12) || !(ey >= 0 && ey <= 2100)) {
+            return res.status(400).json({ success: false, message: "Geçersiz son kullanma tarihi." });
         }
+        if (!iyzicoCards.isConfigured()) {
+            return res.status(503).json({ success: false, message: "Kart kaydetme şu an kullanılamıyor (ödeme sistemi yapılandırması eksik)." });
+        }
+
+        // GÜVENLİK (PCI-DSS): Kart numarası bizim DB'mizde saklanmaz (şifreli de olsa).
+        // Kart iyzico kasasına kaydedilir; biz yalnızca token + son 4 hane tutarız. CVC hiçbir zaman saklanmaz.
+        const buyerUser = await User.findByPk(userId, { attributes: ['email'] });
+        const [keyRows] = await db.pool.query(
+            "SELECT iyzico_card_user_key FROM payment_cards WHERE user_id = ? AND iyzico_card_user_key IS NOT NULL LIMIT 1",
+            [userId]
+        );
+        let stored;
         try {
-            let defaultFlag = isDefault ? 1 : 0;
-            const result = await db.execute(
-                `INSERT INTO payment_cards (user_id, card_name, card_number, card_number_encrypted, card_expiry_month, card_expiry_year, is_default)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                [userId, cardName.trim(), cardLastFour, encryptedCardNumber, expiryMonth, expiryYear, defaultFlag]
-            );
-            res.json({
-                success: true,
-                message: "Ödeme kartı başarıyla kaydedildi.",
-                cardId: result.insertId
+            stored = await iyzicoCards.storeCard({
+                userId,
+                email: buyerUser ? buyerUser.email : null,
+                cardUserKey: keyRows && keyRows[0] ? keyRows[0].iyzico_card_user_key : null,
+                card: {
+                    cardAlias: String(cardName).trim(),
+                    cardHolderName: String(cardName).trim(),
+                    cardNumber: cleanCardNumber,
+                    expireMonth: em,
+                    expireYear: ey
+                }
             });
-        } catch (insertError) {
-            if (insertError.message.includes("doesn't exist") || insertError.message.includes("Unknown column")) {
-                await db.execute(`
-                    CREATE TABLE IF NOT EXISTS payment_cards (
-                        id INT PRIMARY KEY AUTO_INCREMENT,
-                        user_id INT NOT NULL,
-                        card_name VARCHAR(100) NOT NULL,
-                        card_number VARCHAR(4) NOT NULL,
-                        card_number_encrypted TEXT NULL,
-                        card_expiry_month INT NOT NULL,
-                        card_expiry_year INT NOT NULL,
-                        card_cvc VARCHAR(3) NULL,
-                        card_cvc_encrypted TEXT NULL,
-                        is_default BOOLEAN DEFAULT FALSE,
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                        INDEX idx_user_id (user_id),
-                        INDEX idx_is_default (is_default)
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                `);
-                let defaultFlag2 = isDefault ? 1 : 0;
-                const result = await db.execute(
-                `INSERT INTO payment_cards (user_id, card_name, card_number, card_number_encrypted, card_expiry_month, card_expiry_year, is_default)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                    [userId, cardName.trim(), cardLastFour, encryptedCardNumber, expiryMonth, expiryYear, defaultFlag2]
-                );
-                res.json({
-                    success: true,
-                    message: "Ödeme kartı başarıyla kaydedildi.",
-                    cardId: result.insertId
-                });
-            } else {
-                throw insertError;
-            }
+        } catch (iyzErr) {
+            return res.status(400).json({ success: false, message: iyzErr.message || "Kart kaydedilemedi. Bilgileri kontrol edin." });
         }
+
+        if (isDefault) {
+            await db.execute("UPDATE payment_cards SET is_default = 0 WHERE user_id = ?", [userId]);
+        }
+        const result = await db.execute(
+            `INSERT INTO payment_cards (user_id, card_name, card_number, iyzico_card_user_key, iyzico_card_token, card_expiry_month, card_expiry_year, is_default)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [userId, String(cardName).trim(), stored.lastFourDigits, stored.cardUserKey, stored.cardToken, em, ey, isDefault ? 1 : 0]
+        );
+        res.json({
+            success: true,
+            message: "Ödeme kartı başarıyla kaydedildi.",
+            cardId: result.insertId
+        });
     } catch (error) {
         res.status(500).json({
             success: false,
@@ -858,10 +823,20 @@ router.delete("/payment-cards/:id", requireRole('buyer'), async (req, res) => {
         if (!cardId || Number.isNaN(cardId)) {
             return res.status(400).json({ success: false, message: "Geçersiz kart ID." });
         }
+        const [cardRows] = await db.pool.query(
+            "SELECT iyzico_card_user_key, iyzico_card_token FROM payment_cards WHERE id = ? AND user_id = ? LIMIT 1",
+            [cardId, userId]
+        );
         const del = await db.execute(
             "DELETE FROM payment_cards WHERE id = ? AND user_id = ?",
             [cardId, userId]
         );
+        if (del && del.affectedRows > 0 && cardRows && cardRows[0] && cardRows[0].iyzico_card_token) {
+            iyzicoCards.deleteCard({
+                cardUserKey: cardRows[0].iyzico_card_user_key,
+                cardToken: cardRows[0].iyzico_card_token
+            }).catch((e) => console.error('[payment-cards] iyzico kart silme hatası:', e.message));
+        }
         if (!del || del.affectedRows === 0) {
             return res.status(404).json({
                 success: false,

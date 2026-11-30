@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 function requireEnv(req, res, next) {
     if (process.env.NODE_ENV !== 'production') return next();
-    const required = ['SESSION_SECRET', 'DB_HOST', 'DB_NAME'];
+    const required = ['SESSION_SECRET', 'JWT_SECRET', 'DB_HOST', 'DB_NAME'];
     const missing = required.filter(key => !process.env[key] || process.env[key].trim() === '');
     if (missing.length > 0) {
         console.error('[Security] Eksik env:', missing.join(', '));
@@ -13,21 +13,38 @@ function requireEnv(req, res, next) {
     next();
 }
 
-// Proxy arkasındayken gerçek IP'yi al
+// Başlangıçta eksik/zayıf yapılandırmayı bir kez logla
+(function warnMissingOptionalEnv() {
+    if (!process.env.CARD_ENCRYPTION_KEY) {
+        console.warn('[Security] CARD_ENCRYPTION_KEY tanımlı değil — eski (şifreli saklanan) kayıtlı kartlar ile ödeme yapılamaz.');
+    }
+    if (process.env.NODE_ENV === 'production' && /degistirin/i.test(process.env.SESSION_SECRET || '')) {
+        console.error('[Security] SESSION_SECRET örnek değer — üretimde mutlaka değiştirin!');
+    }
+})();
+
+/**
+ * İstemcinin gerçek IP'si.
+ * - RATE_LIMIT_IP_HEADER tanımlıysa (ör. Cloudflare arkasında "cf-connecting-ip") o başlık kullanılır.
+ *   UYARI: Bu yalnızca origin sunucuya SADECE o proxy üzerinden erişilebiliyorsa güvenlidir;
+ *   doğrudan erişilebiliyorsa başlık sahte gönderilebilir.
+ * - Aksi halde Express'in "trust proxy" ayarına (TRUST_PROXY) göre hesaplanan req.ip kullanılır.
+ *   X-Forwarded-For'un en soldaki değeri ASLA körü körüne alınmaz (sahte IP ile limit atlatılamaz).
+ */
 function getClientIp(req) {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (forwarded) {
-        return String(forwarded).split(',')[0].trim();
+    const headerName = (process.env.RATE_LIMIT_IP_HEADER || '').trim().toLowerCase();
+    if (headerName) {
+        const v = req.headers[headerName];
+        if (v) return String(v).split(',')[0].trim();
     }
     return req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
-// Rate limit key: TCP bağlantısının gerçek IP'si.
-// req.ip, trust proxy ayarına göre X-Forwarded-For'dan gelir ve istemci tarafından
-// sahte header ekleyerek manipüle edilebilir (IP spoofing ile rate limit bypass).
-// req.socket.remoteAddress ise TCP katmanından gelir — istemci bunu değiştiremez.
+// Rate limit anahtarı. Eskiden doğrudan req.socket.remoteAddress kullanılıyordu; IIS/Cloudflare
+// arkasında bu adres TÜM istemciler için aynı (proxy / named pipe) olduğundan herkes tek bir
+// kovayı paylaşıyordu: birinin 10 hatalı girişi tüm sitenin girişini 15 dk kilitliyordu.
 function socketIpKey(req) {
-    return (req.socket && req.socket.remoteAddress) || req.ip || 'unknown';
+    return getClientIp(req);
 }
 
 // Genel API rate limit (dakikada 200 istek)
@@ -60,6 +77,31 @@ const strictLimiter = rateLimit({
     max: 5,
     keyGenerator: socketIpKey,
     message: { success: false, message: 'Çok fazla deneme. Lütfen 1 dakika bekleyin.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    validate: false,
+    skip: (req) => req.method === 'OPTIONS'
+});
+
+// E-posta doğrulama kodu denemeleri: 6 haneli kod 5 dk geçerli; 5 dakikada 10 deneme.
+// (Ayrı kova: kayıt/şifre sıfırlama istekleriyle paylaşılmaz.)
+const verifyCodeLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 10,
+    keyGenerator: socketIpKey,
+    message: { success: false, message: 'Çok fazla doğrulama denemesi. Lütfen birkaç dakika bekleyin.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    validate: false,
+    skip: (req) => req.method === 'OPTIONS'
+});
+
+// Belge yükleme (disk yazan uç nokta): 15 dakikada 10 istek
+const uploadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyGenerator: socketIpKey,
+    message: { success: false, message: 'Çok fazla yükleme denemesi. Lütfen biraz bekleyin.' },
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,
@@ -223,6 +265,8 @@ module.exports = {
     apiLimiter,
     authLimiter,
     strictLimiter,
+    verifyCodeLimiter,
+    uploadLimiter,
     exportLimiter,
     csrfProtection,
     csrfTokenRoute,

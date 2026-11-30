@@ -1,13 +1,9 @@
 const { Sequelize } = require('sequelize');
 require('dotenv').config();
 
-const isCloudDB = process.env.DB_HOST && (process.env.DB_HOST.includes('aivencloud.com') || process.env.DB_SSL === 'true');
+const { getDbSslConfig } = require('./dbSsl');
 
-const sslConfig = isCloudDB ? {
-    rejectUnauthorized: false,
-    minVersion: 'TLSv1.2',
-    ...(process.env.DB_CA_PATH ? { ca: require('fs').readFileSync(process.env.DB_CA_PATH) } : {})
-} : false;
+const sslConfig = getDbSslConfig();
 
 const sequelize = new Sequelize(
     process.env.DB_NAME || 'yemek_sepeti',
@@ -139,6 +135,20 @@ async function ensurePaymentCardsEncryptionColumns() {
     } catch (_) {}
     try {
         await sequelize.query(`ALTER TABLE payment_cards ADD COLUMN card_cvc_encrypted TEXT NULL`);
+    } catch (_) {}
+    // iyzico kart saklama (PCI-DSS): yalnızca token tutulur
+    try {
+        await sequelize.query(`ALTER TABLE payment_cards ADD COLUMN iyzico_card_user_key VARCHAR(100) NULL`);
+    } catch (_) {}
+    try {
+        await sequelize.query(`ALTER TABLE payment_cards ADD COLUMN iyzico_card_token VARCHAR(100) NULL`);
+    } catch (_) {}
+    // CVC hiçbir koşulda saklanmaz — eski kolonlarda kalmış veri varsa temizle
+    try {
+        await sequelize.query(`UPDATE payment_cards SET card_cvc = NULL WHERE card_cvc IS NOT NULL`);
+    } catch (_) {}
+    try {
+        await sequelize.query(`UPDATE payment_cards SET card_cvc_encrypted = NULL WHERE card_cvc_encrypted IS NOT NULL`);
     } catch (_) {}
 }
 

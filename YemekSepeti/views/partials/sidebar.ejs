@@ -4,8 +4,8 @@
         <% if (user && (user.role === 'admin' || user.role === 'super_admin' || user.role === 'support')) { %>
             <a href="/admin/users">Admin Paneli</a>
         <% } else if (user && user.role === 'courier') { %>
-            <% const courierId = user.courierId || user.id; %>
-            <a href="/courier/<%= courierId %>/dashboard">Kurye Paneli</a>
+            <% const courierBase = user.courierId ? '/courier/' + user.courierId : '/courier'; %>
+            <a href="<%= courierBase %>/dashboard">Kurye Paneli</a>
         <% } else { %>
             <a href="/seller/dashboard" id="seller-dashboard-link">Satıcı Paneli</a>
         <% } %>
@@ -97,34 +97,34 @@
                 </script>
 
             <% } else if (user && user.role === 'courier') { %>
-                <% const courierId = user.courierId || user.id; %>
+                <% const courierBase = user.courierId ? '/courier/' + user.courierId : '/courier'; %>
                 <li>
-                    <a href="/courier/<%= courierId %>/dashboard" class="<%= title === 'Kurye Paneli' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/dashboard" class="<%= title === 'Kurye Paneli' ? 'active' : '' %>">
                         <span>📊</span> Dashboard
                     </a>
                 </li>
                 <li>
-                    <a href="/courier/<%= courierId %>/available" class="<%= title === 'Uygun Siparişler' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/available" class="<%= title === 'Uygun Siparişler' ? 'active' : '' %>">
                         <span>🛵</span> Uygun Siparişler
                     </a>
                 </li>
                 <li>
-                    <a href="/courier/<%= courierId %>/history" class="<%= title === 'Geçmiş Siparişler' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/history" class="<%= title === 'Geçmiş Siparişler' ? 'active' : '' %>">
                         <span>🕒</span> Geçmiş Siparişler
                     </a>
                 </li>
                 <li>
-                    <a href="/courier/<%= courierId %>/profile" class="<%= title === 'Kurye Profili' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/profile" class="<%= title === 'Kurye Profili' ? 'active' : '' %>">
                         <span>👤</span> Profilim
                     </a>
                 </li>
                 <li>
-                    <a href="/courier/<%= courierId %>/reports" class="<%= title === 'Raporlar' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/reports" class="<%= title === 'Raporlar' ? 'active' : '' %>">
                         <span>📈</span> Raporlar
                     </a>
                 </li>
                 <li>
-                    <a href="/courier/<%= courierId %>/feedback" class="<%= title === 'Öneri & Şikayet' ? 'active' : '' %>">
+                    <a href="<%= courierBase %>/feedback" class="<%= title === 'Öneri & Şikayet' ? 'active' : '' %>">
                         <span>✉️</span> Öneri & Şikayet
                     </a>
                 </li>
