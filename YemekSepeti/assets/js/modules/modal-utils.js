@@ -131,3 +131,53 @@ try {
         }
     }
 } catch (e) {}
+
+/**
+ * Şifre soran onay penceresi (hesap silme gibi kritik işlemler için yeniden doğrulama).
+ * @returns {Promise<string|null>} girilen şifre veya iptal edilirse null
+ */
+window.showPasswordPrompt = function(message, okText) {
+    return new Promise((resolve) => {
+        let modal = document.getElementById('custom-password-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'custom-password-modal';
+            modal.className = 'modal-overlay ys-password-modal';
+            modal.innerHTML =
+                '<div class="modal-content ys-password-modal-content" role="dialog" aria-modal="true" aria-labelledby="custom-password-title">' +
+                '  <h3 id="custom-password-title">Şifrenizi Doğrulayın</h3>' +
+                '  <p id="custom-password-message"></p>' +
+                '  <input type="password" id="custom-password-input" class="form-input" autocomplete="current-password" placeholder="Mevcut şifreniz">' +
+                '  <div class="ys-password-modal-actions">' +
+                '    <button type="button" id="custom-password-cancel" class="btn btn-secondary">İptal</button>' +
+                '    <button type="button" id="custom-password-ok" class="btn btn-danger"></button>' +
+                '  </div>' +
+                '</div>';
+            document.body.appendChild(modal);
+        }
+        const input = modal.querySelector('#custom-password-input');
+        modal.querySelector('#custom-password-message').textContent = message || '';
+        modal.querySelector('#custom-password-ok').textContent = okText || 'Onayla';
+        input.value = '';
+        modal.style.display = 'flex';
+        input.focus();
+
+        const close = (value) => {
+            modal.style.display = 'none';
+            input.value = '';
+            modal.removeEventListener('click', onClick);
+            input.removeEventListener('keydown', onKey);
+            resolve(value);
+        };
+        const onClick = (e) => {
+            if (e.target.id === 'custom-password-cancel' || e.target === modal) close(null);
+            else if (e.target.id === 'custom-password-ok') close(input.value || null);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Enter') close(input.value || null);
+            if (e.key === 'Escape') close(null);
+        };
+        modal.addEventListener('click', onClick);
+        input.addEventListener('keydown', onKey);
+    });
+};

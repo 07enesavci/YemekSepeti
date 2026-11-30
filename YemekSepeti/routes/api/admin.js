@@ -254,47 +254,13 @@ router.delete("/users/:id", requireRole(['admin','super_admin']), async (req, re
             return res.status(403).json({ success: false, message: "Kendi hesabınızı silemezsiniz." });
         }
 
-        // Aktif siparişi olan kullanıcı silinemez — geçmiş korunur
-        const activeOrderCount = await Order.count({
-            where: {
-                user_id: userId,
-                status: { [Op.in]: ['pending', 'confirmed', 'preparing', 'ready', 'on_delivery'] }
-            }
-        });
-        if (activeOrderCount > 0) {
-            return res.status(400).json({
-                success: false,
-                message: `Kullanıcının ${activeOrderCount} aktif siparişi var. Siparişler tamamlanmadan hesap silinemez.`
-            });
-        }
-
-        const userReviews = await Review.findAll({ where: { user_id: userId }, attributes: ['seller_id'] });
-
-        // Soft-delete: e-posta korunur, isim "Silinmiş Kullanıcı" olarak değiştirilir
-        await user.update({
-            is_active: false,
-            fullname: 'Silinmiş Kullanıcı',
-            phone: null
-        });
-
-        // Kurye/Satıcı kaydı da devre dışı bırakılsın (raporlarda aktif sayılmasın)
-        if (user.role === 'courier') {
-            await Courier.update({ is_active: false }, { where: { user_id: userId } });
-        }
-        if (user.role === 'seller') {
-            await Seller.update({ is_active: false }, { where: { user_id: userId } });
-        }
-
-        if (userReviews.length > 0) {
-            const sellerIds = userReviews.map(r => r.seller_id);
-            await recalculateSellerRatings(sellerIds);
-        }
-
-        // Silinen kullanıcının açık oturumlarını sonlandır
-        {
-            const { destroyUserSessions } = require('../../lib/sessionHelper');
-            await destroyUserSessions(userId);
-            if (global.io) global.io.in(`user-${userId}`).disconnectSockets(true);
+        // KVKK: kullanıcının kendi silmesiyle aynı anonimleştirme (aktif sipariş / bakiye kontrolleri dahil)
+        const { anonymizeAccount } = require('../../lib/accountPrivacy');
+        try {
+            await anonymizeAccount(userId, { byAdmin: true });
+        } catch (anonErr) {
+            if (anonErr.status) return res.status(anonErr.status).json({ success: false, message: anonErr.message });
+            throw anonErr;
         }
 
         if (global.io) global.io.to('admin').emit('admin_users_updated', {});

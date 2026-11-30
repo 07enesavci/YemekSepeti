@@ -1112,3 +1112,18 @@ input[type="checkbox"]:checked:active:not(:disabled)::before {
     pointer-events: none;
     flex-shrink: 0;
 }
+/* Şifre doğrulama penceresi (modal-utils.js → showPasswordPrompt) */
+.ys-password-modal {
+    display: none; position: fixed; inset: 0; z-index: 99999;
+    align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+}
+.ys-password-modal-content {
+    max-width: 420px; width: 90%; padding: 2rem; text-align: center;
+    background: var(--card-bg, #fff); border-radius: 16px; border: 1px solid var(--border-color, transparent);
+}
+.ys-password-modal-content p { margin: 0.75rem 0 1rem; color: var(--text-color-light, #666); line-height: 1.5; }
+.ys-password-modal-content .form-input { width: 100%; margin-bottom: 1.25rem; }
+.ys-password-modal-actions { display: flex; gap: 0.75rem; justify-content: center; }
+.ys-password-modal-actions .btn { flex: 1; }
+.account-privacy-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }

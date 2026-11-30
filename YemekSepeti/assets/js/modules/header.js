@@ -176,34 +176,7 @@ async function logout() {
     }
 }
 
-async function deleteMyAccount() {
-    const isConfirmed = await window.showConfirm('Hesabınızı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.');
-    if (!isConfirmed) {
-        return;
-    }
-    try {
-        const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-        const response = await fetch(`${baseUrl}/api/auth/delete-account`, {
-            method: 'DELETE',
-            credentials: 'include'
-        });
-        const data = await response.json().catch(() => ({ success: false }));
-        if (!response.ok || !data.success) {
-            alert('Hesap silinemedi: ' + (data.message || response.status));
-            return;
-        }
-        alert('Hesabınız silindi. Hoşçakalın.');
-        try {
-            localStorage.clear();
-            sessionStorage.clear();
-        } catch (e) {}
-        const redirectUrl = baseUrl ? `${baseUrl}/` : '/';
-        window.location.href = redirectUrl;
-    } catch (error) {
-        alert('Hesap silinirken bir hata oluştu.');
-    }
-}
-window.deleteMyAccount = deleteMyAccount;
+// Hesap silme artık modules/account-privacy.js'te (şifre ile yeniden doğrulama + KVKK anonimleştirme).
 
 async function updateHeader() {
     const user = await getCurrentUser();
