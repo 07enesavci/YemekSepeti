@@ -73,3 +73,19 @@ test('başlık enjeksiyonu: konu/alıcıdaki satır sonu yeni başlık açmaz', 
         assert.doesNotMatch(m.data, /^Bcc:/mi);
     }
 });
+
+test('HTML enjeksiyonu: satıcı/kullanıcı verisi e-posta şablonunda etiket olarak yorumlanmaz', async () => {
+    const { sendPickupReadyEmail, sendFeedbackConfirmationEmail } = require('../../config/email');
+    const evil = '<a href="https://evil.test/giris">Hesabınızı doğrulayın</a>';
+    const before = received.length;
+    await sendPickupReadyEmail('alici@test.local', 'ORD-1', evil);
+    await sendFeedbackConfirmationEmail('alici@test.local', 42, evil);
+    const sent = received.slice(before);
+    assert.equal(sent.length, 2);
+    for (const m of sent) {
+        // quoted-printable satır kırmalarını (=\r\n) birleştirip içeriğe bak
+        const body = m.data.replace(/=\r\n/g, '').replace(/=3D/g, '=');
+        assert.doesNotMatch(body, /<a href="https:\/\/evil\.test/, 'satıcı verisi link olarak gömüldü');
+        assert.match(body, /&lt;a href=&quot;https:\/\/evil\.test/);
+    }
+});

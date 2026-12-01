@@ -1,6 +1,10 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+// Şablona giren kullanıcı/satıcı verisi (ad, adres, mağaza/yemek adı, talep konusu) HTML olarak yorumlanmasın:
+// aksi halde platformun resmi e-postasına link/form enjekte edilebilir (phishing).
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 let cachedTransporter = null;
 let cachedMode = null;
 
@@ -57,23 +61,6 @@ const createTransporter = () => {
     });
     return cachedTransporter;
 };
-
-function emailLayout(innerHtml, title = 'Ev Lezzetleri') {
-    return `
-<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f5f5f5}.container{max-width:600px;margin:0 auto;padding:20px}.header{background:linear-gradient(135deg,#DC2626 0%,#EF4444 100%);color:white;padding:24px;text-align:center;border-radius:10px 10px 0 0}.content{background:#fff;padding:24px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,0.08)}.footer{text-align:center;margin-top:16px;color:#666;font-size:12px}</style>
-</head>
-<body>
-<div class="container">
-<div class="header"><h1 style="margin:0;font-size:1.5rem">${title}</h1></div>
-<div class="content">${innerHtml}</div>
-<div class="footer"><p>© ${new Date().getFullYear()} ${title}. Tüm hakları saklıdır.</p></div>
-</div>
-</body>
-</html>`;
-}
 
 async function sendEmail(to, subject, html, text = null) {
     try {
@@ -246,12 +233,12 @@ async function sendPasswordResetLink(email, resetLink, ttlMinutes = 15) {
                     <p>Hesabınızın şifresini sıfırlamak için bir talep aldık. Aşağıdaki butona tıklayarak yeni şifrenizi belirleyebilirsiniz:</p>
                     
                     <div class="button-container">
-                        <a href="${resetLink}" class="button">Şifremi Sıfırla</a>
+                        <a href="${esc(resetLink)}" class="button">Şifremi Sıfırla</a>
                     </div>
                     
                     <p style="font-size: 14px; margin-bottom: 8px;">Veya bu bağlantıyı kopyalayıp tarayıcınıza yapıştırın:</p>
                     <div class="link-box">
-                        <a href="${resetLink}" style="color: #6b7280; text-decoration: none;">${resetLink}</a>
+                        <a href="${esc(resetLink)}" style="color: #6b7280; text-decoration: none;">${esc(resetLink)}</a>
                     </div>
                     
                     <p style="margin-top: 25px; font-size: 14px; color: #6b7280;">
@@ -274,7 +261,7 @@ async function sendPasswordResetLink(email, resetLink, ttlMinutes = 15) {
 const CONTACT_EMAIL = 'evlezzetleri.site@gmail.com';
 
 async function sendSellerApprovalEmail(email, shopName = '') {
-    const shopText = shopName ? ` (${shopName})` : '';
+    const shopText = shopName ? ` (${esc(shopName)})` : '';
     const html = `
         <!DOCTYPE html>
         <html>
@@ -414,7 +401,7 @@ async function sendPickupReadyEmail(email, orderNumber, shopName) {
                 </div>
                 <div class="content">
                     <p>Merhaba,</p>
-                    <p><strong>${shopName}</strong> restoranından verdiğiniz <strong>${orderNumber}</strong> numaralı Gel Al siparişiniz hazırlanmıştır.</p>
+                    <p><strong>${esc(shopName)}</strong> restoranından verdiğiniz <strong>${esc(orderNumber)}</strong> numaralı Gel Al siparişiniz hazırlanmıştır.</p>
                     <div class="order-id">Sipariş Hazır!</div>
                     <p>Dilediğiniz zaman restorandan siparişinizi teslim alabilirsiniz.</p>
                     <p>Afiyet olsun!</p>
@@ -426,7 +413,7 @@ async function sendPickupReadyEmail(email, orderNumber, shopName) {
         </body>
         </html>
     `;
-    return await sendEmail(email, `Siparişiniz Hazır - ${orderNumber}`, html);
+    return await sendEmail(email, `Siparişiniz Hazır - ${esc(orderNumber)}`, html);
 }
 
 async function sendInvoiceEmail(email, orderData) {
@@ -436,21 +423,18 @@ async function sendInvoiceEmail(email, orderData) {
     const hesaplananKdv = (total - kdvMatrahi).toFixed(2);
     
     // ETTN (UUID)
-    const ettn = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-        var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
-    });
+    const ettn = require('crypto').randomUUID(); // Math.random yerine kriptografik UUID v4
 
     const faturaNo = 'EAV' + new Date().getFullYear() + Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
 
     const itemsHtml = (orderData.items || []).map(item => `
         <tr>
-            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px;">${item.meal_name}</td>
-            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: center;">${item.quantity} Adet</td>
-            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${item.meal_price} TL</td>
-            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${item.subtotal} TL</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px;">${esc(item.meal_name)}</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: center;">${esc(item.quantity)} Adet</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${esc(item.meal_price)} TL</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${esc(item.subtotal)} TL</td>
             <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">0.00 TL</td>
-            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${item.subtotal} TL</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${esc(item.subtotal)} TL</td>
         </tr>
     `).join('');
 
@@ -534,10 +518,10 @@ async function sendInvoiceEmail(email, orderData) {
                             
                             <div class="buyer-info">
                                 <p>SAYIN</p>
-                                <p class="buyer-name">${orderData.buyerName}</p>
-                                <p>${orderData.address}</p>
-                                <p>E-Posta: <a href="mailto:${email}" style="color: #0066cc;">${email}</a></p>
-                                <p>Tel: ${orderData.buyerPhone}</p>
+                                <p class="buyer-name">${esc(orderData.buyerName)}</p>
+                                <p>${esc(orderData.address)}</p>
+                                <p>E-Posta: <a href="mailto:${esc(email)}" style="color: #0066cc;">${esc(email)}</a></p>
+                                <p>Tel: ${esc(orderData.buyerPhone)}</p>
                                 <p>Vergi Dairesi: </p>
                                 <p>TCKN: 11111111111</p>
                             </div>
@@ -560,8 +544,8 @@ async function sendInvoiceEmail(email, orderData) {
                                 <table>
                                     <tr><td class="lbl">Fatura Tipi:</td><td class="val">SATIŞ</td></tr>
                                     <tr><td class="lbl">Fatura No:</td><td class="val">${faturaNo}</td></tr>
-                                    <tr><td class="lbl">Fatura Tarihi:</td><td class="val">${orderData.date.split(' ')[0]} ${orderData.date.split(' ')[1]}</td></tr>
-                                    <tr><td class="lbl">Alışveriş Tarihi:</td><td class="val">${orderData.date.split(' ')[0]}</td></tr>
+                                    <tr><td class="lbl">Fatura Tarihi:</td><td class="val">${esc(orderData.date.split(' ')[0])} ${esc(orderData.date.split(' ')[1])}</td></tr>
+                                    <tr><td class="lbl">Alışveriş Tarihi:</td><td class="val">${esc(orderData.date.split(' ')[0])}</td></tr>
                                 </table>
                             </div>
                         </div>
@@ -605,7 +589,7 @@ async function sendInvoiceEmail(email, orderData) {
                             <p>Ödeme Şekli: ${orderData.paymentMethod === 'credit_card' ? 'Online Kredi/Banka Kartı' : 'Kapıda Ödeme'}</p>
                             <p>Satış İşleminin Yapıldığı Web Adresi: <a href="http://www.evlezzetleri.com" style="color:#0066cc;">www.evlezzetleri.com</a></p>
                             <p>Ödeme Aracısı: Banka</p>
-                            <p>Ödeme Tarihi: ${orderData.date.split(' ')[0]}</p>
+                            <p>Ödeme Tarihi: ${esc(orderData.date.split(' ')[0])}</p>
                         </div>
                         <div class="footer-col">
                             <strong>Genel Açıklamalar:</strong> Bu Fatura E-Arşiv İzni Kapsamında Oluşturulmuştur.<br>
@@ -625,8 +609,8 @@ async function sendInvoiceEmail(email, orderData) {
 async function sendOrderReceivedEmail(email, orderData) {
     const itemsHtml = orderData.items.map(item => `
         <tr>
-            <td style="padding: 10px 15px; border-bottom: 1px solid #eee; font-size: 11px;">${item.quantity} X &nbsp; ${item.meal_name}</td>
-            <td style="padding: 10px 15px; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${item.subtotal} TL</td>
+            <td style="padding: 10px 15px; border-bottom: 1px solid #eee; font-size: 11px;">${esc(item.quantity)} X &nbsp; ${esc(item.meal_name)}</td>
+            <td style="padding: 10px 15px; border-bottom: 1px solid #eee; font-size: 11px; text-align: right;">${esc(item.subtotal)} TL</td>
         </tr>
     `).join('');
 
@@ -721,15 +705,15 @@ async function sendOrderReceivedEmail(email, orderData) {
                     <table class="details-table">
                         <tr>
                             <td class="label">Satıcı:</td>
-                            <td class="value">${orderData.sellerName}</td>
+                            <td class="value">${esc(orderData.sellerName)}</td>
                         </tr>
                         <tr>
                             <td class="label">Sipariş zamanı:</td>
-                            <td class="value">${orderData.date}</td>
+                            <td class="value">${esc(orderData.date)}</td>
                         </tr>
                         <tr>
                             <td class="label">Sipariş numarası:</td>
-                            <td class="value">${orderData.orderNumber}</td>
+                            <td class="value">${esc(orderData.orderNumber)}</td>
                         </tr>
                         <tr>
                             <td class="label">Ödeme Yöntemi:</td>
@@ -743,15 +727,15 @@ async function sendOrderReceivedEmail(email, orderData) {
                     <table class="details-table">
                         <tr>
                             <td class="label">İsim:</td>
-                            <td class="value">${orderData.buyerName}</td>
+                            <td class="value">${esc(orderData.buyerName)}</td>
                         </tr>
                         <tr>
                             <td class="label">Adres:</td>
-                            <td class="value">${orderData.address}</td>
+                            <td class="value">${esc(orderData.address)}</td>
                         </tr>
                         <tr>
                             <td class="label">Telefon:</td>
-                            <td class="value">${orderData.buyerPhone}</td>
+                            <td class="value">${esc(orderData.buyerPhone)}</td>
                         </tr>
                     </table>
                     
@@ -760,8 +744,8 @@ async function sendOrderReceivedEmail(email, orderData) {
                     </div>
                     
                     <div class="message-body">
-                        <p>Merhaba ${orderData.buyerName},</p>
-                        <p>${orderData.sellerName} siparişiniz için teşekkürler!</p>
+                        <p>Merhaba ${esc(orderData.buyerName)},</p>
+                        <p>${esc(orderData.sellerName)} siparişiniz için teşekkürler!</p>
                     </div>
                     
                     <div class="signature">
@@ -793,7 +777,7 @@ async function sendOrderReceivedEmail(email, orderData) {
         </body>
         </html>
     `;
-    return await sendEmail(email, `Siparişiniz Alındı - ${orderData.orderNumber}`, html);
+    return await sendEmail(email, `Siparişiniz Alındı - ${esc(orderData.orderNumber)}`, html);
 }
 
 async function sendFeedbackConfirmationEmail(email, ticketId, subject) {
@@ -856,11 +840,11 @@ async function sendFeedbackConfirmationEmail(email, ticketId, subject) {
                     <table class="details-table">
                         <tr>
                             <td class="label">Takip Numarası:</td>
-                            <td class="value">#${ticketId}</td>
+                            <td class="value">#${esc(ticketId)}</td>
                         </tr>
                         <tr>
                             <td class="label">Konu:</td>
-                            <td class="value">${subject}</td>
+                            <td class="value">${esc(subject)}</td>
                         </tr>
                         <tr>
                             <td class="label">Tarih:</td>
@@ -897,7 +881,7 @@ async function sendFeedbackConfirmationEmail(email, ticketId, subject) {
         </body>
         </html>
     `;
-    return await sendEmail(email, `Talebiniz Alındı (#${ticketId}) - Ev Lezzetleri`, html);
+    return await sendEmail(email, `Talebiniz Alındı (#${esc(ticketId)}) - Ev Lezzetleri`, html);
 }
 
 module.exports = {
