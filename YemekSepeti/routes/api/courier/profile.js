@@ -2,14 +2,8 @@
  * Kurye — profil ve konum
  */
 const express = require("express");
-const db = require("../../../config/database");
-const { requireRole } = require("../../../middleware/auth");
 const { User, Order, CourierTask } = require("../../../models");
-const { QueryTypes } = require("sequelize");
-const { sequelize } = require("../../../config/database");
 const router = express.Router();
-
-// /reports/shops → satır 920'deki requireRole korumalı route kullanılır (bu eski duplicate kaldırıldı)
 
 router.put("/profile", async (req, res) => {
     try {
@@ -19,29 +13,25 @@ router.put("/profile", async (req, res) => {
         const validStatuses = ['online', 'offline'];
         const validVehicleTypes = ['motorcycle', 'car', 'bicycle'];
 
-        let updateFields = [];
-        let updateValues = [];
+        for (const [value, max] of [[fullname, 255], [phone, 20]]) {
+            if (value && (typeof value !== 'string' || value.length > max)) return res.status(400).json({ success: false, message: "Geçersiz profil bilgisi." });
+        }
+        const changes = {};
+        if (fullname) changes.fullname = fullname;
+        if (phone) changes.phone = phone;
+        if (validStatuses.includes(status)) changes.courier_status = status;
+        if (validVehicleTypes.includes(vehicleType)) changes.vehicle_type = vehicleType;
 
-        if (fullname) { updateFields.push("fullname = ?"); updateValues.push(fullname); }
-        if (phone) { updateFields.push("phone = ?"); updateValues.push(phone); }
-        if (status && validStatuses.includes(status)) { updateFields.push("courier_status = ?"); updateValues.push(status); }
-        if (vehicleType && validVehicleTypes.includes(vehicleType)) { updateFields.push("vehicle_type = ?"); updateValues.push(vehicleType); }
-
-        if (updateFields.length === 0) {
+        if (Object.keys(changes).length === 0) {
             return res.status(400).json({ success: false, message: "Güncellenecek alan belirtilmedi." });
         }
 
-        updateValues.push(courierId);
+        await User.update(changes, { where: { id: courierId } });
 
-        // courier_status / vehicle_type kolonları migration 001'de garanti edilir
-        await db.execute(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`, updateValues);
-
-        if (req.session.user) {
-            if (fullname) req.session.user.fullname = fullname;
-            if (phone) req.session.user.phone = phone;
-            if (status) req.session.user.courierStatus = status;
-            if (vehicleType) req.session.user.vehicleType = vehicleType;
-        }
+        if (changes.fullname) req.session.user.fullname = changes.fullname;
+        if (changes.phone) req.session.user.phone = changes.phone;
+        if (changes.courier_status) req.session.user.courierStatus = changes.courier_status;
+        if (changes.vehicle_type) req.session.user.vehicleType = changes.vehicle_type;
 
         const statusText = status === 'online' ? 'Aktif (Görev Alabilir)' : status === 'offline' ? 'Pasif (Görev Alamaz)' : null;
         res.json({
@@ -59,24 +49,11 @@ router.get("/profile", async (req, res) => {
         const courierId = req.session.user.id;
         if (!courierId) return res.status(400).json({ success: false, message: "Kurye ID bulunamadı." });
 
-        const user = await User.findByPk(courierId, { attributes: ['id', 'email', 'fullname', 'phone', 'role'] });
+        const user = await User.findByPk(courierId, { attributes: ['id', 'email', 'fullname', 'phone', 'role', 'courier_status', 'vehicle_type'] });
         if (!user) return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
 
-        let courierStatus = 'online';
-        let vehicleType = 'motorcycle';
-
-        try {
-            const statusRes = await sequelize.query(
-                "SELECT courier_status, vehicle_type FROM users WHERE id = ?",
-                { replacements: [courierId], type: QueryTypes.SELECT }
-            );
-            if (statusRes.length > 0) {
-                courierStatus = statusRes[0].courier_status || 'online';
-                vehicleType = statusRes[0].vehicle_type || 'motorcycle';
-            }
-        } catch (statusError) {
-            console.warn('courier_status/vehicle_type okunamadı:', statusError.message);
-        }
+        const courierStatus = user.courier_status || 'online';
+        const vehicleType = user.vehicle_type || 'motorcycle';
 
         let totalDeliveries = 0;
         let totalEarnings = 0;
@@ -129,7 +106,7 @@ router.put("/location", async (req, res) => {
             return res.status(400).json({ success: false, message: "Geçerli enlem/boylam girin." });
         }
         // Kolonlar migration 001'de garanti edilir (request içinde ALTER TABLE yapılmaz)
-        await db.execute(`UPDATE users SET last_latitude = ?, last_longitude = ? WHERE id = ?`, [lat, lng, courierId]);
+        await User.update({ last_latitude: lat, last_longitude: lng }, { where: { id: courierId } });
         res.json({ success: true });
     } catch (error) {
         console.error('IDLE LOCATION UPDATE HATA:', error);

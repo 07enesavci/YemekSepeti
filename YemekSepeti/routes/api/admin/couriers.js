@@ -3,7 +3,6 @@
  * (admin.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
-const db = require("../../../config/database");
 const { requireRole } = require("../../../middleware/auth");
 const { User, Courier } = require("../../../models");
 const { sequelize } = require("../../../models");
@@ -12,6 +11,7 @@ const { exportLimiter } = require("../../../middleware/security");
 const { MAX_EXPORT_ROWS, parseExportDateRange, writeReport } = require("../../../lib/excelExport");
 const { buildCourierReport } = require("../../../lib/reportBuilders");
 const { rejectApplication } = require("../../../lib/merchantApplication");
+const { adminCourierStats } = require("../../../lib/sellerStats");
 const router = express.Router();
 
 const { ADMIN_ROLES } = require('./roles');
@@ -162,41 +162,8 @@ router.get("/courier-stats/:id", requireRole(['admin','super_admin','support']),
             return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
         }
 
-        // Toplam işler ve veriler (orders)
-        const statsQuery = `
-            SELECT 
-                COUNT(CASE WHEN o.status = 'delivered' THEN 1 END) as total_delivered,
-                COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END) as total_cancelled,
-                COALESCE(SUM(CASE WHEN o.status = 'delivered' THEN o.delivery_fee ELSE 0 END), 0) as total_estimated_earnings
-            FROM orders o
-            WHERE o.courier_id = ?
-        `;
-        const metricsRaw = await db.query(statsQuery, [userId]);
-        const metrics = metricsRaw && metricsRaw.length > 0 ? metricsRaw[0] : { total_delivered: 0, total_cancelled: 0, total_estimated_earnings: 0 };
-
-        // Kurye Sipariş Geçmişi
-        const recentOrdersQuery = `
-            SELECT id, order_number, total_amount, delivery_fee, status, created_at 
-            FROM orders 
-            WHERE courier_id = ?
-            ORDER BY created_at DESC
-            LIMIT 50
-        `;
-        const recentOrdersRaw = await db.query(recentOrdersQuery, [userId]);
-        const recentOrders = Array.isArray(recentOrdersRaw) ? recentOrdersRaw : [];
-
-        res.json({
-            success: true,
-            data: {
-                user: user,
-                stats: {
-                    totalDelivered: parseInt(metrics.total_delivered) || 0,
-                    totalCancelled: parseInt(metrics.total_cancelled) || 0,
-                    totalEstimatedEarnings: parseFloat(metrics.total_estimated_earnings) || 0
-                },
-                recentOrders: recentOrders
-            }
-        });
+        const { stats, recentOrders } = await adminCourierStats(userId);
+        res.json({ success: true, data: { user, stats, recentOrders } });
     } catch (error) {
         console.error("Courier stats error:", error);
         res.status(500).json({ success: false, message: "Kurye detayı getirilemedi." });

@@ -3,7 +3,6 @@
  * (admin.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
-const db = require("../../../config/database");
 const { requireRole } = require("../../../middleware/auth");
 const { User, Seller, Address } = require("../../../models");
 const { Op } = require("sequelize");
@@ -14,6 +13,7 @@ const { MAX_EXPORT_ROWS, parseExportDateRange, writeReport } = require("../../..
 const { buildSellerReport } = require("../../../lib/reportBuilders");
 const { rejectApplication } = require("../../../lib/merchantApplication");
 const { removeSellerImage } = require("../../../lib/uploadFiles");
+const { adminSellerStats } = require("../../../lib/sellerStats");
 const router = express.Router();
 
 const { ADMIN_ROLES } = require('./roles');
@@ -109,7 +109,7 @@ router.get("/pending-sellers", requireRole(['admin','super_admin','support']), a
             return sellerJson;
         }));
 
-        
+
         res.json({ success: true, data: enrichedPending });
     } catch (error) {
         console.error("Liste Hatası Detayı:", error);
@@ -209,7 +209,7 @@ router.get("/all-sellers", requireRole(['admin','super_admin','support']), async
             list = sellers.filter((s) => {
                 const u = s.user;
                 if (!u) return false;
-                
+
                 if (t.length === 1) {
                     return (
                         (u.fullname && u.fullname.toLowerCase().startsWith(t)) ||
@@ -271,67 +271,19 @@ router.get("/seller-stats/:id", requireRole(['admin','super_admin','support']), 
         if (!user || user.role !== 'seller' || !user.seller) {
             return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
         }
-        
-        const sellerId = user.seller.id;
 
         // Tarih filtresi
         const { startDate, endDate } = req.query;
         for (const d of [startDate, endDate]) {
             if (d && (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(new Date(d).getTime()))) return res.status(400).json({ success: false, message: "Geçersiz tarih." });
         }
-        let dateFilter = "";
-        let dateReplacements = [sellerId];
-        if (startDate && endDate) {
-            dateFilter = " AND created_at >= ? AND created_at <= ?";
-            dateReplacements.push(`${startDate} 00:00:00`, `${endDate} 23:59:59`);
-        }
-
-        // Toplam işler ve kâr
-        const statsQuery = `
-            SELECT 
-                COUNT(CASE WHEN status = 'delivered' THEN 1 END) as total_delivered,
-                COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as total_cancelled,
-                COUNT(CASE WHEN status NOT IN ('delivered', 'cancelled', 'awaiting_payment', 'payment_failed') THEN 1 END) as total_active,
-                COALESCE(SUM(CASE WHEN status = 'delivered' THEN total_amount ELSE 0 END), 0) as total_revenue
-            FROM orders
-            WHERE seller_id = ?${dateFilter}
-        `;
-        const metricsRaw = await db.query(statsQuery, dateReplacements);
-        const metrics = Array.isArray(metricsRaw) && metricsRaw.length > 0 ? metricsRaw[0] : { total_delivered: 0, total_cancelled: 0, total_active: 0, total_revenue: 0 };
-
-        // Sipariş Geçmişi (seçilen tarih aralığındaki tüm siparişler)
-        let ordersReplacements = [sellerId];
-        let ordersDateFilter = "";
-        if (startDate && endDate) {
-            ordersDateFilter = " AND o.created_at >= ? AND o.created_at <= ?";
-            ordersReplacements.push(`${startDate} 00:00:00`, `${endDate} 23:59:59`);
-        }
-        const recentOrdersQuery = `
-            SELECT o.id, o.order_number, o.total_amount, o.status, o.created_at, o.payment_method, o.delivery_type, u.fullname as customer_name, c.fullname as courier_name 
-            FROM orders o
-            LEFT JOIN users u ON o.user_id = u.id
-            LEFT JOIN users c ON o.courier_id = c.id
-            WHERE o.seller_id = ?${ordersDateFilter}
-            ORDER BY o.created_at DESC 
-        `;
-        const recentOrdersRaw = await db.query(recentOrdersQuery, ordersReplacements);
-        const recentOrders = Array.isArray(recentOrdersRaw) ? recentOrdersRaw : [];
-
+        const { stats, recentOrders } = await adminSellerStats(user.seller.id, { startDate, endDate });
         res.json({
             success: true,
             data: {
-                user: {
-                    fullname: user.fullname,
-                    shop_name: user.seller.shop_name,
-                    rating: parseFloat(user.seller.rating) || 0
-                },
-                stats: {
-                    totalDelivered: parseInt(metrics.total_delivered) || 0,
-                    totalCancelled: parseInt(metrics.total_cancelled) || 0,
-                    totalActive: parseInt(metrics.total_active) || 0,
-                    totalRevenue: parseFloat(metrics.total_revenue) || 0
-                },
-                recentOrders: recentOrders
+                user: { fullname: user.fullname, shop_name: user.seller.shop_name, rating: parseFloat(user.seller.rating) || 0 },
+                stats,
+                recentOrders
             }
         });
     } catch (error) {

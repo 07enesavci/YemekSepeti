@@ -9,6 +9,7 @@ const { Op, Sequelize } = require("sequelize");
 const { sequelize } = require("../../../models");
 const { exportLimiter } = require("../../../middleware/security");
 const { MAX_EXPORT_ROWS, MAX_BREAKDOWN_ROWS, parseExportDateRange, writeReport, fmtRange } = require("../../../lib/excelExport");
+const { dayKey, startOfDay } = require("../../../lib/trTime");
 const router = express.Router();
 
 // --- ADMİN ÖNERİ / ŞİKAYET YÖNETİMİ BİTİŞ ---
@@ -17,11 +18,9 @@ const router = express.Router();
 // Tam ciro/finansal rapor — support rolü için kapsam dışı (sadece admin/super_admin).
 router.get("/reports/summary", requireRole(['admin','super_admin']), async (req, res) => {
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const startOfWeek = new Date(today);
-        startOfWeek.setDate(today.getDate() - today.getDay());
-        startOfWeek.setHours(0, 0, 0, 0);
+        // Türkiye gününe göre; hafta pazar günü başlar
+        const today = startOfDay();
+        const startOfWeek = startOfDay(new Date(`${dayKey()}T00:00:00Z`).getUTCDay());
 
         // İptal edilmemiş ve ödemesi tamamlanmış siparişler
         const ACTIVE_STATUSES = { status: { [Op.notIn]: ['cancelled', 'awaiting_payment', 'payment_failed'] } };
@@ -75,9 +74,7 @@ router.get("/reports/chart", requireRole(['admin','super_admin']), async (req, r
         const { sequelize: seq } = require('../../../models');
         // Günler Türkiye saatine (UTC+3) göre ayrılır; sunucunun saat diliminden bağımsızdır.
         // DATE() sürücüden Date nesnesi döner ve metin anahtarla hiç eşleşmezdi (grafik hep 0); bu yüzden DATE_FORMAT.
-        const TR = 3 * 3600 * 1000;
-        const dayKeyOf = (i) => new Date(Date.now() + TR - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-        const since = new Date(new Date(`${dayKeyOf(6)}T00:00:00Z`).getTime() - TR);
+        const since = startOfDay(6);
         const dayExpr = "DATE_FORMAT(DATE_ADD(created_at, INTERVAL 3 HOUR), '%Y-%m-%d')";
 
         // Tüm günleri tek sorguda al
@@ -97,12 +94,12 @@ router.get("/reports/chart", requireRole(['admin','super_admin']), async (req, r
 
         const result = [];
         for (let i = 6; i >= 0; i--) {
-            const dayKey = dayKeyOf(i);
+            const day = dayKey(i);
             result.push({
-                date: dayKey,
-                label: new Date(`${dayKey}T00:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
-                orders: ordersMap[dayKey] || 0,
-                revenue: Math.round((revenueMap[dayKey] || 0) * 100) / 100
+                date: day,
+                label: new Date(`${day}T00:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+                orders: ordersMap[day] || 0,
+                revenue: Math.round((revenueMap[day] || 0) * 100) / 100
             });
         }
         res.json({ success: true, chart: result });
@@ -137,7 +134,7 @@ router.get("/reports/export", requireRole(['admin','super_admin']), exportLimite
                 COALESCE(SUM(CASE WHEN status = 'delivered' THEN total_amount ELSE 0 END), 0) as totalRevenue,
                 COUNT(DISTINCT seller_id) as activeSellers,
                 COUNT(DISTINCT courier_id) as activeCouriers
-             FROM orders WHERE created_at BETWEEN ? AND ?`,
+             FROM orders WHERE created_at BETWEEN ? AND ? AND status NOT IN ('awaiting_payment', 'payment_failed')`,
             { replacements }
         );
         const summary = summaryRows[0] || {};
@@ -157,7 +154,7 @@ router.get("/reports/export", requireRole(['admin','super_admin']), exportLimite
                 COUNT(CASE WHEN o.status='cancelled' THEN 1 END) as cancelled,
                 COALESCE(SUM(CASE WHEN o.status='delivered' THEN o.total_amount ELSE 0 END),0) as revenue
              FROM orders o JOIN sellers s ON o.seller_id = s.id
-             WHERE o.created_at BETWEEN ? AND ?
+             WHERE o.created_at BETWEEN ? AND ? AND o.status NOT IN ('awaiting_payment', 'payment_failed')
              GROUP BY s.id, s.shop_name
              ORDER BY revenue DESC
              LIMIT ${MAX_BREAKDOWN_ROWS}`,
@@ -182,7 +179,7 @@ router.get("/reports/export", requireRole(['admin','super_admin']), exportLimite
                 COUNT(*) as orders,
                 COUNT(CASE WHEN status='delivered' THEN 1 END) as delivered,
                 COALESCE(SUM(CASE WHEN status='delivered' THEN total_amount ELSE 0 END),0) as revenue
-             FROM orders WHERE created_at BETWEEN ? AND ?
+             FROM orders WHERE created_at BETWEEN ? AND ? AND status NOT IN ('awaiting_payment', 'payment_failed')
              GROUP BY DATE(created_at) ORDER BY day ASC`,
             { replacements }
         );
@@ -194,7 +191,7 @@ router.get("/reports/export", requireRole(['admin','super_admin']), exportLimite
              LEFT JOIN sellers s ON o.seller_id = s.id
              LEFT JOIN users bu ON o.user_id = bu.id
              LEFT JOIN users cu ON o.courier_id = cu.id
-             WHERE o.created_at BETWEEN ? AND ?
+             WHERE o.created_at BETWEEN ? AND ? AND o.status NOT IN ('awaiting_payment', 'payment_failed')
              ORDER BY o.created_at DESC
              LIMIT ${MAX_EXPORT_ROWS}`,
             { replacements }

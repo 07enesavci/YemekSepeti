@@ -4,7 +4,7 @@
 const express = require("express");
 const { User, Order, Seller, Address, CourierTask, OrderItem, Courier } = require("../../../models");
 const { Op, QueryTypes } = require("sequelize");
-const { sequelize } = require("../../../config/database");
+const { sequelize } = require("../../../config/sequelize");
 const { createNotification } = require("../../../lib/notificationHelper");
 const { sendInvoiceEmail } = require("../../../config/email");
 const router = express.Router();

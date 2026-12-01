@@ -4,7 +4,7 @@
  */
 const express = require("express");
 const { requireAuth } = require("../../../middleware/auth");
-const { sequelize } = require("../../../config/database");
+const { sequelize } = require("../../../config/sequelize");
 const { Order } = require("../../../models");
 const { refundOrder, RefundError } = require("../../../lib/orderRefund");
 const router = express.Router();

@@ -1,0 +1,114 @@
+/**
+ * Satıcı ve kurye istatistikleri (satıcı paneli + admin paneli).
+ */
+const { Op, fn, col, literal, QueryTypes } = require('sequelize');
+const { sequelize, User, Seller, Order, OrderItem } = require('../models');
+const { startOfDay, periodStart } = require('./trTime');
+
+/** Ödemesi tamamlanmamış kart siparişleri panellerde hiç görünmez */
+const UNPAID = ['awaiting_payment', 'payment_failed'];
+const int = (v) => parseInt(v, 10) || 0;
+const num = (v) => parseFloat(v) || 0;
+const countIf = (status) => literal(`COUNT(CASE WHEN status IN (${status.map((s) => sequelize.escape(s)).join(', ')}) THEN 1 END)`);
+const sumDelivered = (expr) => literal(`COALESCE(SUM(CASE WHEN status = 'delivered' THEN ${expr} ELSE 0 END), 0)`);
+
+async function sellerEarnings(sellerId, period) {
+    const since = periodStart(period);
+    const row = await Order.findOne({
+        where: { seller_id: sellerId, status: { [Op.notIn]: UNPAID }, ...(since ? { created_at: { [Op.gte]: since } } : {}) },
+        attributes: [
+            [fn('COUNT', col('id')), 'total'],
+            [sumDelivered('subtotal'), 'revenue'],
+            [sumDelivered('delivery_fee'), 'fees'],
+            [sumDelivered('discount_amount'), 'discounts'],
+            // Net kazanç: ürün toplamı - indirim (teslimat ücreti kuryenin/platformun payıdır, dahil edilmez)
+            [sumDelivered('subtotal - discount_amount'), 'earnings'],
+            [countIf(['delivered']), 'completed'],
+            [countIf(['cancelled']), 'cancelled']
+        ],
+        raw: true
+    });
+    return {
+        totalOrders: int(row.total), totalRevenue: num(row.revenue), totalDeliveryFees: num(row.fees), totalDiscounts: num(row.discounts),
+        totalEarnings: num(row.earnings), completedOrders: int(row.completed), cancelledOrders: int(row.cancelled)
+    };
+}
+
+const maskName = (name) => `${(name || '').charAt(0)}*** ${(name || '').slice(-1)}`;
+
+async function sellerDashboard(seller) {
+    const today = await Order.findOne({
+        where: { seller_id: seller.id, created_at: { [Op.gte]: startOfDay() } },
+        attributes: [[countIf(['pending', 'confirmed']), 'fresh'], [countIf(['delivered']), 'completed'], [sumDelivered('subtotal - discount_amount'), 'earnings']],
+        raw: true
+    });
+    const recent = await Order.findAll({
+        where: { seller_id: seller.id, status: { [Op.notIn]: UNPAID } },
+        include: [
+            { model: User, as: 'buyer', attributes: ['fullname'], required: true },
+            { model: OrderItem, as: 'items', attributes: ['quantity', 'meal_name'], required: false }
+        ],
+        order: [['created_at', 'DESC'], ['id', 'DESC']],
+        limit: 5
+    });
+    return {
+        stats: { newOrders: int(today.fresh), completedOrders: int(today.completed), todayEarnings: num(today.earnings), shopRating: num(seller.rating) },
+        recentOrders: recent.map((o) => ({
+            id: o.id,
+            orderNumber: o.order_number,
+            customer: maskName(o.buyer.fullname),
+            items: o.items.map((i) => `${i.quantity} x ${i.meal_name}`).join(', ') || 'Belirtilmemiş',
+            total: num(o.total_amount),
+            discount: num(o.discount_amount),
+            couponCode: o.coupon_code || null,
+            status: o.status,
+            date: new Date(o.created_at).toLocaleString('tr-TR')
+        }))
+    };
+}
+
+/** Admin: satıcının özeti ve sipariş geçmişi */
+async function adminSellerStats(sellerId, { startDate, endDate } = {}) {
+    const range = startDate && endDate ? { created_at: { [Op.between]: [new Date(`${startDate}T00:00:00Z`), new Date(`${endDate}T23:59:59Z`)] } } : {};
+    const row = await Order.findOne({
+        where: { seller_id: sellerId, ...range },
+        attributes: [
+            [countIf(['delivered']), 'delivered'],
+            [countIf(['cancelled']), 'cancelled'],
+            [literal(`COUNT(CASE WHEN status NOT IN ('delivered', 'cancelled', 'awaiting_payment', 'payment_failed') THEN 1 END)`), 'active'],
+            [sumDelivered('total_amount'), 'revenue']
+        ],
+        raw: true
+    });
+    const orders = await Order.findAll({
+        where: { seller_id: sellerId, ...range },
+        attributes: ['id', 'order_number', 'total_amount', 'status', 'created_at', 'payment_method', 'delivery_type'],
+        include: [{ model: User, as: 'buyer', attributes: ['fullname'], required: false }, { model: User, as: 'courier', attributes: ['fullname'], required: false }],
+        order: [['created_at', 'DESC'], ['id', 'DESC']]
+    });
+    return {
+        stats: { totalDelivered: int(row.delivered), totalCancelled: int(row.cancelled), totalActive: int(row.active), totalRevenue: num(row.revenue) },
+        recentOrders: orders.map((o) => {
+            const { buyer, courier, ...rest } = o.toJSON();
+            return { ...rest, customer_name: buyer ? buyer.fullname : null, courier_name: courier ? courier.fullname : null };
+        })
+    };
+}
+
+/** Admin: kuryenin özeti ve son 50 teslimatı (courierUserId = users.id) */
+async function adminCourierStats(courierUserId) {
+    const row = await Order.findOne({
+        where: { courier_id: courierUserId },
+        attributes: [[countIf(['delivered']), 'delivered'], [countIf(['cancelled']), 'cancelled'], [sumDelivered('delivery_fee'), 'earnings']],
+        raw: true
+    });
+    const recentOrders = await Order.findAll({
+        where: { courier_id: courierUserId },
+        attributes: ['id', 'order_number', 'total_amount', 'delivery_fee', 'status', 'created_at'],
+        order: [['created_at', 'DESC'], ['id', 'DESC']],
+        limit: 50
+    });
+    return { stats: { totalDelivered: int(row.delivered), totalCancelled: int(row.cancelled), totalEstimatedEarnings: num(row.earnings) }, recentOrders };
+}
+
+module.exports = { sellerEarnings, sellerDashboard, adminSellerStats, adminCourierStats, UNPAID };

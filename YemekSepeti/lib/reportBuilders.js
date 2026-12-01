@@ -33,7 +33,7 @@ async function buildSellerReport(seq, { sellerId, shopName, start, end }) {
             COUNT(CASE WHEN status='delivered' THEN 1 END) as total_delivered,
             COUNT(CASE WHEN status='cancelled' THEN 1 END) as total_cancelled,
             COALESCE(SUM(CASE WHEN status='delivered' THEN total_amount ELSE 0 END),0) as total_revenue
-         FROM orders WHERE seller_id=? AND created_at BETWEEN ? AND ?`,
+         FROM orders WHERE seller_id=? AND created_at BETWEEN ? AND ? AND status NOT IN ('awaiting_payment', 'payment_failed')`,
         { replacements: repl, type: QueryTypes.SELECT }
     );
     const totalOrders = parseInt(stats.total_orders) || 0;
@@ -48,7 +48,7 @@ async function buildSellerReport(seq, { sellerId, shopName, start, end }) {
             COUNT(*) as orders,
             COUNT(CASE WHEN status='delivered' THEN 1 END) as delivered,
             COALESCE(SUM(CASE WHEN status='delivered' THEN total_amount ELSE 0 END),0) as revenue
-         FROM orders WHERE seller_id=? AND created_at BETWEEN ? AND ?
+         FROM orders WHERE seller_id=? AND created_at BETWEEN ? AND ? AND status NOT IN ('awaiting_payment', 'payment_failed')
          GROUP BY DATE(created_at) ORDER BY day ASC`,
         { replacements: repl, type: QueryTypes.SELECT }
     );
@@ -59,7 +59,7 @@ async function buildSellerReport(seq, { sellerId, shopName, start, end }) {
          FROM orders o
          LEFT JOIN users u ON o.user_id=u.id
          LEFT JOIN users c ON o.courier_id=c.id
-         WHERE o.seller_id=? AND o.created_at BETWEEN ? AND ?
+         WHERE o.seller_id=? AND o.created_at BETWEEN ? AND ? AND o.status NOT IN ('awaiting_payment', 'payment_failed')
          ORDER BY o.created_at DESC LIMIT ${MAX_EXPORT_ROWS}`,
         { replacements: repl, type: QueryTypes.SELECT }
     );

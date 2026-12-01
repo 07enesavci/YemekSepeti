@@ -16,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false
         },
         type: {
-            type: DataTypes.ENUM('registration', 'two_factor', 'password_reset'),
+            type: DataTypes.ENUM('registration', 'two_factor', 'password_reset', 'email_change'),
             allowNull: false
         },
         expires_at: {

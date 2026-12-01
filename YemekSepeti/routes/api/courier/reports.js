@@ -4,7 +4,7 @@
 const express = require("express");
 const { User, Order, CourierTask, Courier } = require("../../../models");
 const { Op, QueryTypes } = require("sequelize");
-const { sequelize } = require("../../../config/database");
+const { sequelize } = require("../../../config/sequelize");
 const { exportLimiter } = require("../../../middleware/security");
 const { parseExportDateRange, writeReport } = require("../../../lib/excelExport");
 const { buildCourierReport } = require("../../../lib/reportBuilders");

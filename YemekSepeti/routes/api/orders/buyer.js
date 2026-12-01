@@ -3,9 +3,8 @@
  * (orders.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
-const db = require("../../../config/database");
 const { requireAuth, requireRole } = require("../../../middleware/auth");
-const { Seller, Address, Order, OrderItem, User, Review } = require("../../../models");
+const { Seller, Address, Order, OrderItem, User, Review, CourierTask } = require("../../../models");
 const { Op } = require("sequelize");
 const { refundIyzicoPaymentForOrder } = require("../../../lib/iyzicoRefund");
 const iyzicoCards = require("../../../lib/iyzicoCards");
@@ -145,7 +144,7 @@ async function resolvePaymentCard({ userId, iyzicoCard, iyzicoSavedCardId, iyzic
         };
     }
     if (iyzicoSavedCardId) {
-        const built = await iyzicoCards.buildPaymentCardFromSaved({ db, savedCardId: iyzicoSavedCardId, userId, cvc: iyzicoSavedCardCvc });
+        const built = await iyzicoCards.buildPaymentCardFromSaved({ savedCardId: iyzicoSavedCardId, userId, cvc: iyzicoSavedCardCvc });
         if (built.error) throw new OrderError(400, built.error);
         return built.paymentCard;
     }
@@ -497,107 +496,38 @@ router.get("/:id", requireAuth, async (req, res) => {
             });
         }
 
-        let connection;
-        try {
-            connection = await db.pool.getConnection();
+        const order = await Order.findByPk(orderId, {
+            include: [
+                { model: Seller, as: 'seller', attributes: ['shop_name', 'location', 'user_id'], required: false, include: [{ model: User, as: 'user', attributes: ['phone'], required: false }] },
+                { model: User, as: 'buyer', attributes: ['fullname', 'email', 'phone'], required: false },
+                { model: Address, as: 'address', required: false },
+                { model: CourierTask, as: 'courierTask', attributes: ['courier_latitude', 'courier_longitude'], required: false }
+            ]
+        });
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Sipariş bulunamadı." });
+        }
+        const userRole = req.session.user.role;
+        const isSeller = userRole === 'seller' && order.seller && order.seller.user_id === userId;
+        if (order.user_id !== userId && !isSeller && userRole !== 'admin') {
+            return res.status(403).json({ success: false, message: "Bu siparişi görüntüleme yetkiniz yok." });
+        }
+        const items = await OrderItem.findAll({ where: { order_id: orderId }, order: [['id', 'ASC']] });
 
-            const orderQuery = `
-                SELECT 
-                    o.id,
-                    o.order_number,
-                    o.status,
-                    o.created_at as date,
-                    o.total_amount as total,
-                    o.subtotal,
-                    o.delivery_fee,
-                    o.discount_amount,
-                    o.payment_method,
-                    o.cash_payment_method,
-                    o.delivery_type,
-                    o.cargo_company,
-                    o.cargo_tracking_number,
-                    o.cargo_tracking_url,
-                    o.address_id,
-                    o.user_id,
-                    o.seller_id,
-                    s.shop_name as seller_name,
-                    s.location as seller_location,
-                    u_seller.phone as seller_phone,
-                    u.fullname as customer_name,
-                    u.email as customer_email,
-                    u.phone as customer_phone,
-                    a.district,
-                    a.city,
-                    a.full_address,
-                    a.postal_code,
-                    a.latitude as address_latitude,
-                    a.longitude as address_longitude,
-                    ct.courier_latitude,
-                    ct.courier_longitude
-                FROM orders o
-                LEFT JOIN sellers s ON o.seller_id = s.id
-                LEFT JOIN users u ON o.user_id = u.id
-                LEFT JOIN users u_seller ON s.user_id = u_seller.id
-                LEFT JOIN addresses a ON o.address_id = a.id
-                LEFT JOIN courier_tasks ct ON ct.order_id = o.id
-                WHERE o.id = ?
-            `;
-
-            const [orderRows] = await connection.execute(orderQuery, [orderId]);
-
-            if (orderRows.length === 0) {
-                return res.status(404).json({ 
-                    success: false, 
-                    message: "Sipariş bulunamadı."
-                });
-            }
-
-            const order = orderRows[0];
-
-            const orderUserId = order.user_id || null;
-            const orderSellerId = order.seller_id || null;
-            const userRole = req.session?.user?.role || req.user?.role;
-            
-            let isSeller = false;
-            if (userRole === 'seller' && orderSellerId) {
-                const [sellerCheck] = await connection.execute(
-                    "SELECT user_id FROM sellers WHERE id = ? AND user_id = ?",
-                    [orderSellerId, userId]
-                );
-                isSeller = sellerCheck && sellerCheck.length > 0;
-            }
-            
-            if (userId && orderUserId !== userId && !isSeller && userRole !== 'admin') {
-                return res.status(403).json({ 
-                    success: false, 
-                    message: "Bu siparişi görüntüleme yetkiniz yok." 
-                });
-            }
-
-            const itemsQuery = `
-                SELECT 
-                    oi.id,
-                    oi.meal_id,
-                    oi.meal_name,
-                    oi.meal_price,
-                    oi.quantity,
-                    oi.subtotal
-                FROM order_items oi
-                WHERE oi.order_id = ?
-                ORDER BY oi.id
-            `;
-
-            const [itemsRows] = await connection.execute(itemsQuery, [orderId]);
-
-            const normalizedStatus = order.status;
-
-            const orderDetail = {
+        const address = order.address || {};
+        const task = order.courierTask || {};
+        const coord = (v) => (v != null ? parseFloat(v) : null);
+        const district = address.district;
+        const city = address.city;
+        res.json({
+            success: true,
+            data: {
                 id: order.id,
                 orderNumber: order.order_number,
-                status: normalizedStatus,
-                statusText: getStatusText(normalizedStatus),
-                date: new Date(order.date).toLocaleString('tr-TR'),
-                total: parseFloat(order.total) || 0,
+                status: order.status,
+                statusText: getStatusText(order.status),
+                date: new Date(order.created_at).toLocaleString('tr-TR'),
+                total: parseFloat(order.total_amount) || 0,
                 subtotal: parseFloat(order.subtotal) || 0,
                 deliveryFee: parseFloat(order.delivery_fee) || 0,
                 discount: parseFloat(order.discount_amount) || 0,
@@ -606,32 +536,32 @@ router.get("/:id", requireAuth, async (req, res) => {
                 cashPaymentMethod: order.cash_payment_method || null,
                 seller: {
                     id: order.seller_id,
-                    name: order.seller_name || "Ev Lezzetleri",
-                    phone: order.seller_phone,
-                    location: order.seller_location || null
+                    name: (order.seller && order.seller.shop_name) || "Ev Lezzetleri",
+                    phone: order.seller && order.seller.user ? order.seller.user.phone : null,
+                    location: (order.seller && order.seller.location) || null
                 },
                 customer: {
-                    name: order.customer_name,
-                    email: order.customer_email,
-                    phone: order.customer_phone
+                    name: order.buyer ? order.buyer.fullname : null,
+                    email: order.buyer ? order.buyer.email : null,
+                    phone: order.buyer ? order.buyer.phone : null
                 },
                 address: {
-                    district: order.district,
-                    city: order.city,
-                    addressLine: order.full_address,
-                    postalCode: order.postal_code,
-                    full: order.full_address || (order.district && order.city 
-                        ? `${order.district}, ${order.city} ${order.postal_code ? `(${order.postal_code})` : ''}`
+                    district: district ?? null,
+                    city: city ?? null,
+                    addressLine: address.full_address ?? null,
+                    postalCode: address.postal_code ?? null,
+                    full: address.full_address || (district && city
+                        ? `${district}, ${city} ${address.postal_code ? `(${address.postal_code})` : ''}`
                         : 'Adres bilgisi yok'),
-                    latitude: order.address_latitude != null ? parseFloat(order.address_latitude) : null,
-                    longitude: order.address_longitude != null ? parseFloat(order.address_longitude) : null
+                    latitude: coord(address.latitude),
+                    longitude: coord(address.longitude)
                 },
-                courierLatitude: order.courier_latitude != null ? parseFloat(order.courier_latitude) : null,
-                courierLongitude: order.courier_longitude != null ? parseFloat(order.courier_longitude) : null,
+                courierLatitude: coord(task.courier_latitude),
+                courierLongitude: coord(task.courier_longitude),
                 cargoCompany: order.cargo_company || null,
                 cargoTrackingNumber: order.cargo_tracking_number || null,
                 cargoTrackingUrl: order.cargo_tracking_url || null,
-                items: (itemsRows || []).map(item => ({
+                items: items.map(item => ({
                     id: item.id,
                     mealId: item.meal_id,
                     mealName: item.meal_name,
@@ -639,29 +569,13 @@ router.get("/:id", requireAuth, async (req, res) => {
                     quantity: item.quantity,
                     subtotal: parseFloat(item.subtotal) || 0
                 }))
-            };
-
-            res.json({
-                success: true,
-                data: orderDetail
-            });
-
-        } catch (dbError) {
-            res.status(500).json({ 
-                success: false, 
-                message: "Veritabanı hatası. Sipariş detayı yüklenemedi.",
-                error: process.env.NODE_ENV === 'development' ? dbError.message : undefined
-            });
-        } finally {
-            if (connection) {
-                connection.release();
             }
-        }
-
+        });
     } catch (error) {
-        res.status(500).json({ 
-            success: false, 
-            message: "Sunucu hatası." 
+        writeLog('ERROR', 'Sipariş detayı hatası', { error: error.message });
+        res.status(500).json({
+            success: false,
+            message: "Sunucu hatası."
         });
     }
 });

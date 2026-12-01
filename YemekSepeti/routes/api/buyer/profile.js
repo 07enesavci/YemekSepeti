@@ -2,7 +2,6 @@
  * Alıcı — profil ve şifre
  */
 const express = require("express");
-const db=require("../../../config/database");
 const { requireRole }=require("../../../middleware/auth");
 const bcrypt=require("bcryptjs");
 const { User } = require("../../../models");
@@ -63,7 +62,6 @@ router.put("/profile", requireRole('buyer'), async (req, res) => {
         }
         await User.update(updateData, { where: { id: userId } });
 
-        // db.query yerine ORM kullan — güvenli ve tip garantili
         const updatedUser = await User.findByPk(userId, {
             attributes: ['id', 'email', 'fullname', 'phone', 'role']
         });

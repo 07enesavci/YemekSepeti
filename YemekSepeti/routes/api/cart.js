@@ -1,6 +1,5 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../../config/database");
 const { Meal, Seller, Coupon, CouponUsage } = require("../../models");
 const { Op } = require("sequelize");
 const { strictLimiter } = require("../../middleware/security");
@@ -48,54 +47,54 @@ router.get("/product/:id", async (req, res) => {
 router.post("/validate-coupon", strictLimiter, async (req, res) => {
     try {
         const { code, subtotal, sellerId } = req.body;
-        
+
         if (!code || !subtotal) {
             return res.status(400).json({
                 success: false,
                 message: "Kupon kodu ve ara toplam gereklidir."
             });
         }
-        
+
         const coupon = await Coupon.findOne({
             where: {
                 code: code.toUpperCase().trim(),
                 is_active: true
             }
         });
-        
+
         if (!coupon) {
             return res.status(404).json({
                 success: false,
                 message: "Geçersiz kupon kodu."
             });
         }
-        
+
         const now = new Date();
         const validFrom = new Date(coupon.valid_from);
         const validUntil = new Date(coupon.valid_until);
         validUntil.setHours(23, 59, 59, 999);
-        
+
         if (now < validFrom) {
             return res.status(400).json({
                 success: false,
                 message: "Bu kupon henüz geçerli değil."
             });
         }
-        
+
         if (now > validUntil) {
             return res.status(400).json({
                 success: false,
                 message: "Bu kupon süresi dolmuş."
             });
         }
-        
+
         if (parseFloat(subtotal) < parseFloat(coupon.min_order_amount || 0)) {
             return res.status(400).json({
                 success: false,
                 message: `Bu kupon minimum ${parseFloat(coupon.min_order_amount)} TL sipariş için geçerlidir.`
             });
         }
-        
+
         if (coupon.applicable_seller_ids && sellerId) {
             let applicableSellers = [];
             try {
@@ -105,7 +104,7 @@ router.post("/validate-coupon", strictLimiter, async (req, res) => {
             } catch (e) {
                 applicableSellers = [];
             }
-            
+
             if (Array.isArray(applicableSellers) && applicableSellers.length > 0) {
                 const sellerIdNum = parseInt(sellerId);
                 if (!applicableSellers.includes(sellerIdNum)) {
@@ -116,14 +115,14 @@ router.post("/validate-coupon", strictLimiter, async (req, res) => {
                 }
             }
         }
-        
+
         // usage_limit > 0 ise kontrol yap, -1 veya 0 ise sınırsız kullanım
         if (coupon.usage_limit > 0) {
             // Gerçek kullanım sayısını CouponUsage tablosundan say
             const actualUsageCount = await CouponUsage.count({
                 where: { coupon_id: coupon.id }
             });
-            
+
             if (actualUsageCount >= coupon.usage_limit) {
                 return res.status(400).json({
                     success: false,
@@ -131,7 +130,7 @@ router.post("/validate-coupon", strictLimiter, async (req, res) => {
                 });
             }
         }
-        
+
         let discountAmount = 0;
         if (coupon.discount_type === 'percentage') {
             discountAmount = (parseFloat(subtotal) * parseFloat(coupon.discount_value)) / 100;
@@ -141,9 +140,9 @@ router.post("/validate-coupon", strictLimiter, async (req, res) => {
         } else {
             discountAmount = parseFloat(coupon.discount_value);
         }
-        
+
         discountAmount = Math.min(discountAmount, parseFloat(subtotal));
-        
+
         res.json({
             success: true,
             message: "Kupon geçerli!",

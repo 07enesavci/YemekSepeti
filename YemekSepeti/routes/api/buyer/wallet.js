@@ -2,7 +2,6 @@
  * Alıcı — cüzdan, para yükleme/çekme, kuponlar
  */
 const express = require("express");
-const db=require("../../../config/database");
 const { requireRole }=require("../../../middleware/auth");
 const { User, WalletTransaction } = require("../../../models");
 const { Iyzipay, isIyzicoConfigured } = require("../../../lib/iyzicoClient");
@@ -12,7 +11,8 @@ const { getWithdrawable, requestWithdrawal, closeWithdrawal, listForUser } = req
 const { writeLog } = require("../../../config/logger");
 const { strictLimiter } = require("../../../middleware/security");
 const iyzicoCards = require("../../../lib/iyzicoCards");
-const { parseSellerIds } = require("../../../lib/couponHelpers");
+const { activeCoupons, activeCouponsWithSellers } = require("../../../lib/couponService");
+const { asyncRoute } = require("../../../lib/httpError");
 const router = express.Router();
 
 router.get("/wallet", requireRole('buyer'), async (req, res) => {
@@ -36,61 +36,7 @@ router.get("/wallet", requireRole('buyer'), async (req, res) => {
             // Tablo henüz oluşmamışsa sessiz geç
         }
 
-        const couponsSql = `
-            SELECT 
-                id,
-                code,
-                description,
-                discount_type,
-                discount_value,
-                min_order_amount,
-                max_discount_amount,
-                applicable_seller_ids,
-                valid_from,
-                valid_until
-            FROM coupons
-            WHERE is_active = TRUE
-            AND NOW() >= valid_from
-            AND NOW() <= valid_until
-            AND (usage_limit = -1 OR used_count < usage_limit)
-            ORDER BY created_at DESC
-        `;
-        const coupons = await db.query(couponsSql);
-
-        const formattedCoupons = await Promise.all(coupons.map(async (c) => {
-            let applicableSellers = null;
-            let sellerNames = [];
-            try {
-                applicableSellers = parseSellerIds(c.applicable_seller_ids);
-                if (applicableSellers) {
-                    if (applicableSellers.length > 0) {
-                        const placeholders = applicableSellers.map(() => '?').join(',');
-                        const sellersQuery = `SELECT id, shop_name FROM sellers WHERE id IN (${placeholders}) AND is_active = 1`;
-                        const sellers = await db.query(sellersQuery, applicableSellers);
-                        sellerNames = sellers.map(s => ({ id: s.id, name: s.shop_name }));
-                    }
-                } else {
-                    sellerNames = null;
-                }
-            } catch (e) {
-                applicableSellers = null;
-                sellerNames = null;
-            }
-            let maxDiscountAmount = c.max_discount_amount ? parseFloat(c.max_discount_amount) : null;
-            return {
-                id: c.id,
-                code: c.code,
-                description: c.description || '',
-                discountType: c.discount_type,
-                discountValue: parseFloat(c.discount_value) || 0,
-                minOrderAmount: parseFloat(c.min_order_amount) || 0,
-                maxDiscountAmount: maxDiscountAmount,
-                applicableSellerIds: applicableSellers,
-                applicableSellers: sellerNames,
-                validFrom: c.valid_from,
-                validUntil: c.valid_until
-            };
-        }));
+        const formattedCoupons = await activeCouponsWithSellers();
         res.json({
             success: true,
             data: {
@@ -132,7 +78,7 @@ router.post("/wallet/topup", requireRole('buyer'), strictLimiter, async (req, re
 
         let paymentCard = null;
         if (savedCardId) {
-            const built = await iyzicoCards.buildPaymentCardFromSaved({ db, savedCardId, userId, cvc: savedCardCvc });
+            const built = await iyzicoCards.buildPaymentCardFromSaved({ savedCardId, userId, cvc: savedCardCvc });
             if (built.error) return res.status(400).json({ success: false, message: built.error });
             paymentCard = built.paymentCard;
         } else if (cardData) {
@@ -237,50 +183,8 @@ router.delete("/wallet/withdrawals/:id", requireRole('buyer'), withdrawalHandler
     withdrawal: await closeWithdrawal(parseInt(req.params.id, 10) || 0, 'cancelled', { userId: req.session.user.id })
 })));
 
-router.get("/coupons/active", requireRole('buyer'), async (req, res) => {
-    try {
-        const sql = `
-            SELECT 
-                id,
-                code,
-                description,
-                discount_type,
-                discount_value,
-                min_order_amount,
-                max_discount_amount,
-                applicable_seller_ids,
-                valid_from,
-                valid_until
-            FROM coupons
-            WHERE is_active = TRUE
-            AND NOW() >= valid_from
-            AND NOW() <= valid_until
-            AND (usage_limit = -1 OR used_count < usage_limit)
-            ORDER BY created_at DESC
-            LIMIT 10
-        `;
-        const coupons = await db.query(sql);
-
-        const formattedCoupons = coupons.map(c => {
-            const applicableSellers = parseSellerIds(c.applicable_seller_ids);
-            let maxDiscountAmount = c.max_discount_amount ? parseFloat(c.max_discount_amount) : null;
-            return {
-                id: c.id,
-                code: c.code,
-                description: c.description || '',
-                discountType: c.discount_type,
-                discountValue: parseFloat(c.discount_value) || 0,
-                minOrderAmount: parseFloat(c.min_order_amount) || 0,
-                maxDiscountAmount: maxDiscountAmount,
-                applicableSellerIds: applicableSellers,
-                validFrom: c.valid_from,
-                validUntil: c.valid_until
-            };
-        });
-        res.json({ success: true, coupons: formattedCoupons });
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Kuponlar yüklenemedi." });
-    }
-});
+router.get("/coupons/active", requireRole('buyer'), asyncRoute(async (req, res) => {
+    res.json({ success: true, coupons: await activeCoupons({ limit: 10 }) });
+}, "Kuponlar yüklenemedi."));
 
 module.exports = router;

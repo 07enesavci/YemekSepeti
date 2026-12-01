@@ -82,12 +82,9 @@ async function deleteCard({ cardUserKey, cardToken }) {
  * Token'lı kartlarda CVC gerekmez. Eski şifreli kartlarda CVC zorunludur.
  * @returns {{ paymentCard?: object, error?: string }}
  */
-async function buildPaymentCardFromSaved({ db, savedCardId, userId, cvc }) {
-    const [rows] = await db.pool.query(
-        `SELECT * FROM payment_cards WHERE id = ? AND user_id = ? LIMIT 1`,
-        [parseInt(savedCardId, 10), userId]
-    );
-    const saved = rows && rows[0];
+async function buildPaymentCardFromSaved({ savedCardId, userId, cvc }) {
+    const { PaymentCard } = require('../models');
+    const saved = await PaymentCard.findOne({ where: { id: parseInt(savedCardId, 10) || 0, user_id: userId } });
     if (!saved) return { error: 'Kayıtlı kart bulunamadı.' };
 
     if (saved.iyzico_card_user_key && saved.iyzico_card_token) {

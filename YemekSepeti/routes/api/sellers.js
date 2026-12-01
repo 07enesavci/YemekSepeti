@@ -1,6 +1,5 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../../config/database");
 const { Seller } = require("../../models");
 const { idParam, optionalLimit, handleValidationErrors } = require("../../middleware/validate");
 const { getCityCoordinates, haversineDistance } = require("../../data/turkey-coordinates");
@@ -24,12 +23,12 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
             order: [['rating', 'DESC'], ['total_reviews', 'DESC']],
             limit: 2000
         });
-        
+
         // Alıcının konumunu al
         const buyerLat = userLat ? parseFloat(userLat) : (deliveryArea && deliveryArea.lat != null ? parseFloat(deliveryArea.lat) : null);
         const buyerLng = userLng ? parseFloat(userLng) : (deliveryArea && deliveryArea.lng != null ? parseFloat(deliveryArea.lng) : null);
         const hasBuyerLocation = buyerLat !== null && buyerLng !== null && !isNaN(buyerLat) && !isNaN(buyerLng);
-        
+
         const sellers = dbSellers.map(seller => {
             let imageUrl = seller.logo_url;
             if (!imageUrl || imageUrl.trim() === '' || imageUrl.includes('placeholder')) {
@@ -39,11 +38,11 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
             if (!bannerUrl || bannerUrl.trim() === '' || bannerUrl.includes('placeholder')) {
                 bannerUrl = null;
             }
-            
+
             // Satıcının koordinatlarını belirle (DB'den veya location string'inden)
             let sellerLat = seller.latitude != null ? parseFloat(seller.latitude) : null;
             let sellerLng = seller.longitude != null ? parseFloat(seller.longitude) : null;
-            
+
             if ((sellerLat === null || sellerLng === null) && seller.location) {
                 const coords = getCityCoordinates(seller.location);
                 if (coords) {
@@ -51,21 +50,21 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
                     if (sellerLng === null) sellerLng = coords.lng;
                 }
             }
-            
+
             const radiusKm = parseInt(seller.delivery_radius_km || 0, 10);
-            
+
             // Mesafe hesapla ve yarıçap filtresi uygula
             let distance = null;
             if (hasBuyerLocation && sellerLat && sellerLng) {
                 distance = haversineDistance(buyerLat, buyerLng, sellerLat, sellerLng);
                 distance = Math.round(distance * 10) / 10; // 1 ondalık basamak
-                
+
                 // Satıcı bir yarıçap belirlediyse ve alıcı dışındaysa → gösterme
                 if (radiusKm > 0 && distance > radiusKm) {
                     return null; // filtrele
                 }
             }
-            
+
             const sellerLocationText = String(seller.location || '').toLocaleLowerCase('tr-TR');
             if (deliveryArea && deliveryArea.il && deliveryArea.ilce) {
                 const il = String(deliveryArea.il).toLocaleLowerCase('tr-TR');
@@ -125,7 +124,7 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
                 filteredSellers = filteredSellers.filter(s => (s.minOrderAmount || 0) <= minOrderVal);
             }
         }
-        
+
         // Konuma göre yakından uzağa sırala (mesafe biliniyorsa)
         if (hasBuyerLocation) {
             filteredSellers.sort((a, b) => {
@@ -145,7 +144,7 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
         } else if (offset > 0) {
             filteredSellers = filteredSellers.slice(offset, offset + 50);
         }
-        
+
         res.json({
             success: true,
             sellers: filteredSellers,

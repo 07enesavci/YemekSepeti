@@ -1,5 +1,5 @@
 const {sequelize}=require('../config/sequelize');
-const {DataTypes}=require('sequelize');
+const {DataTypes, Op}=require('sequelize');
 
 const User=require('./User')(sequelize, DataTypes);
 const Seller=require('./Seller')(sequelize, DataTypes);
@@ -19,6 +19,7 @@ const Notification=require('./Notification')(sequelize, DataTypes);
 const EmailVerificationCode=require('./EmailVerificationCode')(sequelize, DataTypes);
 const UserFavoriteSeller=require('./UserFavoriteSeller')(sequelize, DataTypes);
 const Feedback=require('./Feedback')(sequelize, DataTypes);
+const PaymentCard=require('./PaymentCard')(sequelize, DataTypes);
 
 User.hasOne(Seller, {foreignKey: 'user_id', as: 'seller'});
 Seller.belongsTo(User, {foreignKey: 'user_id', as: 'user'});
@@ -79,7 +80,8 @@ WalletTransaction.belongsTo(User, {foreignKey: 'user_id', as: 'user'});
 Order.hasMany(WalletTransaction, {foreignKey: 'related_order_id', as: 'walletTransactions'});
 WalletTransaction.belongsTo(Order, {foreignKey: 'related_order_id', as: 'relatedOrder'});
 
-Order.hasOne(CourierTask, {foreignKey: 'order_id', as: 'courierTask'});
+// Reddedilen görevler 'cancelled' kalır; bir siparişin birden çok görevi olabilir. İlişki yalnızca geçerli olanı getirir.
+Order.hasOne(CourierTask, {foreignKey: 'order_id', as: 'courierTask', scope: {status: {[Op.ne]: 'cancelled'}}});
 CourierTask.belongsTo(Order, {foreignKey: 'order_id', as: 'order'});
 User.hasMany(CourierTask, {foreignKey: 'courier_id', as: 'courierTasks'});
 CourierTask.belongsTo(User, {foreignKey: 'courier_id', as: 'courier'});
@@ -92,6 +94,9 @@ Notification.belongsTo(User, {foreignKey: 'user_id', as: 'user'});
 
 User.hasMany(Feedback, {foreignKey: 'user_id', as: 'feedbacks'});
 Feedback.belongsTo(User, {foreignKey: 'user_id', as: 'user'});
+
+User.hasMany(PaymentCard, {foreignKey: 'user_id', as: 'paymentCards', onDelete: 'CASCADE'});
+PaymentCard.belongsTo(User, {foreignKey: 'user_id', as: 'user', onDelete: 'CASCADE'});
 
 User.belongsToMany(Seller, { through: UserFavoriteSeller, foreignKey: 'user_id', otherKey: 'seller_id', as: 'favoriteSellers' });
 Seller.belongsToMany(User, { through: UserFavoriteSeller, foreignKey: 'seller_id', otherKey: 'user_id', as: 'favoritedBy' });
@@ -117,5 +122,6 @@ module.exports={
     Notification,
     EmailVerificationCode,
     UserFavoriteSeller,
-    Feedback
+    Feedback,
+    PaymentCard
 };
