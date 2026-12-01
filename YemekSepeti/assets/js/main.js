@@ -8,7 +8,6 @@ const updateSidebarLinks = () => {
     }
     
     const allLinks = sidebar.querySelectorAll('a[href]');
-    console.log(`🔗 ${allLinks.length} link bulundu, baseUrl: ${baseUrl}`);
     
     let updatedCount = 0;
     allLinks.forEach(link => {
@@ -43,11 +42,9 @@ const updateSidebarLinks = () => {
         if (newHref !== originalHref) {
             link.href = newHref;
             updatedCount++;
-            console.log(`  ✓ ${originalHref} → ${newHref}`);
         }
     });
     
-    console.log(`✅ ${updatedCount} link güncellendi`);
 };
 
 // Bileşeni (header, footer vb.) hedef elemana yükle

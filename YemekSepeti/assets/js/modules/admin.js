@@ -20,7 +20,6 @@ function yeniId()
 
 function kullanicilariYukleVeListele() 
 {
-    console.log('kullanicilariYukleVeListele çağrıldı');
     
     if (typeof kullanicilariGetir !== 'function') 
     {
@@ -28,11 +27,9 @@ function kullanicilariYukleVeListele()
         return; 
     }
     
-    console.log('API çağrısı yapılıyor...');
     kullanicilariGetir()
         .then(kullanicilar => {
             tumKullanicilar = kullanicilar || [];
-            console.log('API çağrısı başarılı, toplam kullanıcı sayısı:', tumKullanicilar.length);
             listeyiFiltreleVeCiz();
         })
         .catch(hata => {
@@ -72,7 +69,6 @@ function kullaniciListesiniCiz(kullanicilar)
     {
         uzunluk=0;
     }
-    console.log('kullaniciListesiniCiz çağrıldı, kullanıcı sayısı:', uzunluk);
     
     var kullaniciListesiElementi=document.getElementById("user-list");
     
@@ -91,7 +87,6 @@ function kullaniciListesiniCiz(kullanicilar)
         return;
     }
     
-    console.log(kullanicilar.length, 'kullanıcı render edilecek');
     var belgeParcasi=document.createDocumentFragment();
     for (let i=0; i<kullanicilar.length; i++) 
     {

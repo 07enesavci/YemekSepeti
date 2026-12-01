@@ -350,7 +350,6 @@ window.__socketManager = (function () {
         }
         if (socket) return;
 
-        console.log(`[SocketManager] Bağlanıyor... Rol: ${currentRole || 'guest'} | ID: ${currentUserId || '-'}`);
 
         socket = io({
             query: {
@@ -368,13 +367,11 @@ window.__socketManager = (function () {
 
         socket.on('connect', () => {
             isConnected = true;
-            console.log('[SocketManager] ✅ Bağlandı:', socket.id);
             trigger('connect');
         });
 
         socket.on('disconnect', (reason) => {
             isConnected = false;
-            console.log('[SocketManager] ❌ Koptu:', reason);
             trigger('disconnect', reason);
         });
 
@@ -384,7 +381,6 @@ window.__socketManager = (function () {
             const args = packet.data || [];
             const evName = args[0];
             const evData = args[1];
-            console.log(`[SocketManager] 📨 ${evName}`, evData);
             trigger(evName, evData);
             if (originalOnevent) originalOnevent.call(this, packet);
         };

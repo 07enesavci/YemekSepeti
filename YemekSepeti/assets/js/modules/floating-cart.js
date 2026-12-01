@@ -127,7 +127,6 @@ function toggleFloatingCart(e) {
         e.stopImmediatePropagation();
     }
     
-    console.log('toggleFloatingCart called');
     
     const panel = document.getElementById('floating-cart-panel');
     if (!panel) {
@@ -136,7 +135,6 @@ function toggleFloatingCart(e) {
     }
     
     const isOpen = panel.classList.contains('active');
-    console.log('Panel is open:', isOpen);
     
     if (isOpen) {
         closeFloatingCart();

@@ -486,7 +486,7 @@ async function handleOrderAction(e, orderId, actionType) {
             break;
 
         default:
-            console.log(`Bilinmeyen aksiyon: ${actionType}`);
+            console.warn(`Bilinmeyen aksiyon: ${actionType}`);
     }
 }
 
@@ -696,7 +696,6 @@ async function renderOrders() {
 
     if (activeSection) {
         try {
-            console.log(`📦 Aktif siparişler yükleniyor (User: ${userId})...`);
 
             if (!cachedSnapshot) {
                 activeSection.querySelectorAll('.order-card').forEach(card => card.remove());
@@ -710,10 +709,8 @@ async function renderOrders() {
             
             if (activeResponse.success && activeResponse.data && activeResponse.data.length > 0) {
                 renderBuyerOrdersSection(activeSection, activeResponse.data, 'Aktif siparişiniz bulunmamaktadır.', 'active');
-                console.log(`✅ ${activeResponse.data.length} aktif sipariş yüklendi`);
             } else {
                 renderBuyerOrdersSection(activeSection, [], 'Aktif siparişiniz bulunmamaktadır.', 'active');
-                console.log('ℹ️  Aktif sipariş yok');
             }
         } catch(e) {
             console.error("Aktif siparişler yüklenirken hata oluştu:", e);
@@ -728,7 +725,6 @@ async function renderOrders() {
 
     if (pastSection) {
         try {
-            console.log(`📦 Geçmiş siparişler yükleniyor (User: ${userId})...`);
 
             if (!cachedSnapshot) {
                 pastSection.querySelectorAll('.order-card').forEach(card => card.remove());
@@ -742,10 +738,8 @@ async function renderOrders() {
             
             if (pastResponse.success && pastResponse.data && pastResponse.data.length > 0) {
                 renderBuyerOrdersSection(pastSection, pastResponse.data, 'Geçmiş siparişiniz bulunmamaktadır.', 'past');
-                console.log(`✅ ${pastResponse.data.length} geçmiş sipariş yüklendi`);
             } else {
                 renderBuyerOrdersSection(pastSection, [], 'Geçmiş siparişiniz bulunmamaktadır.', 'past');
-                console.log('ℹ️  Geçmiş sipariş yok');
             }
         } catch(e) {
             console.error("Geçmiş siparişler yüklenirken hata oluştu:", e);
@@ -840,7 +834,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (window.logout) {
                 window.logout();
             } else {
-                console.log("Kullanıcı çıkış yaptı.");
                 alert("Başarıyla çıkış yaptınız.");
                 var baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
                 window.location.href = baseUrl + '/';

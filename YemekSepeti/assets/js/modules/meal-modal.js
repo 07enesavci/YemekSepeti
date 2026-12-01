@@ -288,13 +288,11 @@ function createMealModal() {
                 
                 if (file) {
                     try {
-                        console.log('📤 Resim yükleniyor...', file.name, file.size, 'bytes');
                         const formData = new FormData();
                         formData.append('image', file);
                         
                         const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
                         const uploadUrl = `${baseUrl}/api/upload/meal/image`;
-                        console.log('📤 Upload URL:', uploadUrl);
                         
                         const uploadResponse = await fetch(uploadUrl, {
                             method: 'POST',
@@ -302,7 +300,6 @@ function createMealModal() {
                             body: formData
                         });
                         
-                        console.log('📥 Upload response status:', uploadResponse.status);
                         
                         if (!uploadResponse.ok) {
                             const errorText = await uploadResponse.text();
@@ -317,11 +314,9 @@ function createMealModal() {
                         }
                         
                         const uploadData = await uploadResponse.json();
-                        console.log('📥 Upload response data:', uploadData);
                         
                         if (uploadData.success && uploadData.url) {
                             imageUrl = uploadData.url;
-                            console.log('✅ Resim yüklendi:', imageUrl);
                         } else {
                             throw new Error(uploadData.message || 'Resim URL alınamadı');
                         }
@@ -331,17 +326,14 @@ function createMealModal() {
                         return;
                     }
                 } else {
-                    console.log('⚠️ Dosya seçilmedi');
                 }
             } else {
                 const urlInput = document.getElementById('meal-image-url');
                 const urlValue = urlInput?.value?.trim();
                 if (urlValue && urlValue !== '') {
                     imageUrl = urlValue;
-                    console.log('📝 Resim URL:', imageUrl);
                 } else {
                     imageUrl = null;
-                    console.log('⚠️ URL boş, imageUrl null olarak ayarlandı');
                 }
             }
             
@@ -365,16 +357,12 @@ function createMealModal() {
                 stockQuantity: (stockEl && stockEl.value !== '') ? (parseInt(stockEl.value) || 0) : ''
             };
             
-            console.log('📦 Meal data:', mealData);
-            console.log('📦 Image URL:', mealData.imageUrl);
             
             try {
                 if (mealId) {
-                    console.log('🔄 Yemek güncelleniyor...', mealId);
                     await window.updateMeal(parseInt(mealId), mealData);
                     alert('✅ Yemek başarıyla güncellendi!');
                 } else {
-                    console.log('➕ Yemek ekleniyor...');
                     await window.addMeal(mealData);
                     alert('✅ Yemek başarıyla eklendi!');
                 }

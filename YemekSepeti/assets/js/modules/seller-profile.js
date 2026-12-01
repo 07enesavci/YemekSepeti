@@ -27,9 +27,6 @@ async function loadSellerProfile() {
         }
         const seller = await sellerResponse.json();
         
-        console.log('📥 API seller verisi:', seller);
-        console.log('📥 imageUrl:', seller.imageUrl);
-        console.log('📥 bannerUrl:', seller.bannerUrl);
 
         const sellerNameEl = document.getElementById('seller-name');
         const sellerRatingEl = document.getElementById('seller-rating');

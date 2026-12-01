@@ -19,7 +19,6 @@ function getApiBaseUrlSafe() {
 
 const BUYER_API = {
     getAddresses: async () => {
-        console.log('📍 Adresler yükleniyor...');
         try {
             const baseUrl = getApiBaseUrlSafe();
             const response = await fetch(`${baseUrl}/api/buyer/addresses`, {
@@ -27,7 +26,6 @@ const BUYER_API = {
             });
             if (!response.ok) throw new Error('Adresler yüklenemedi');
             const data = await response.json();
-            console.log('✅ Adresler yüklendi:', data.data?.length, 'adres');
             return data.success ? (data.data || []) : [];
         } catch (error) {
             console.error('Adresler yükleme hatası:', error);
@@ -36,7 +34,6 @@ const BUYER_API = {
     },
     
     addAddress: async (newAddressData) => {
-        console.log('➕ Yeni adres ekleniyor:', newAddressData.title);
         try {
             const baseUrl = getApiBaseUrlSafe();
             const response = await fetch(`${baseUrl}/api/buyer/addresses`, {
@@ -58,7 +55,6 @@ const BUYER_API = {
     },
 
     updateAddress: async (addressId, updateData) => {
-        console.log('🔄 Adres güncelleniyor:', addressId);
         try {
             const baseUrl = getApiBaseUrlSafe();
             const response = await fetch(`${baseUrl}/api/buyer/addresses/${addressId}`, {

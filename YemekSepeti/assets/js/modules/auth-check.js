@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
         } 
         catch (error) 
         {
-            console.log('Yetki kontrolü hatası: ' + error);
+            console.warn('Yetki kontrolü hatası: ' + error);
             var baseUrl2;
             if (window.getBaseUrl) 
             {

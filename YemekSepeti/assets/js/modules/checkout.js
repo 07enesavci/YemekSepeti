@@ -1206,7 +1206,6 @@ document.addEventListener('DOMContentLoaded', async function(){
     	 	 	            };
     	 	 	        });
 
-    	 	 	        console.log('Sipariş oluşturuluyor...', { cart: cartForAPI, addressId, paymentMethod });
     	 	 	        var tamamlaOriginalHtml = tamamlaBtn.innerHTML;
     	 	 	        tamamlaBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> İşleniyor...';
     	 	 	        tamamlaBtn.disabled = true;
@@ -1215,9 +1214,7 @@ document.addEventListener('DOMContentLoaded', async function(){
             	 	 	if (typeof window.createOrder === 'function')
                                         {
             	 	 	    try {
-                                console.log('📦 Sipariş oluşturuluyor...', { cart: cartForAPI, addressId, paymentMethod, deliveryType: document.querySelector('input[name="deliveryType"]:checked').value });
             	 	 	        const sonuc = await window.createOrder(cartForAPI, addressId, paymentMethod, iyzicoCardPayload, document.querySelector('input[name="deliveryType"]:checked').value, cashPaymentMethod);
-            	 	 	        console.log('📦 Sipariş sonucu:', sonuc);
             	 	 	        
             	 	 	        if (!sonuc || !sonuc.success) {
             	 	 	            throw new Error(sonuc?.message || 'Sipariş oluşturulamadı');
@@ -1235,7 +1232,6 @@ document.addEventListener('DOMContentLoaded', async function(){
                             const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
     	 	 	 	 	 	const orderId = sonuc.orderId || sonuc.id;
     	 	 	 	 	 	if (orderId) {
-    	 	 	 	 	 	    console.log('✅ Sipariş oluşturuldu, yönlendiriliyor:', orderId);
     	 	 	 	 	 	    window.location.href = `${baseUrl}/buyer/order-confirmation/${orderId}`;
     	 	 	 	 	 	} else {
     	 	 	 	 	 	    console.warn('⚠️ OrderId bulunamadı, siparişler sayfasına yönlendiriliyor');

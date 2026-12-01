@@ -448,7 +448,6 @@ async function createOrder(cart, address, paymentMethod = 'credit_card', payment
 {
     try 
     {
-        console.log('createOrder çağrıldı:', { cart, address, paymentMethod, deliveryType });
         
         if (!cart || !Array.isArray(cart) || cart.length === 0) 
         {
@@ -467,8 +466,6 @@ async function createOrder(cart, address, paymentMethod = 'credit_card', payment
         {
             apiUrl = `${API_BASE_URL}/api/orders`;
         }
-        console.log('API isteği gönderiliyor:', apiUrl);
-        console.log('API_BASE_URL:', API_BASE_URL);
         
         // Kupon bilgisini ekle
         const orderData = { cart, address, paymentMethod, deliveryType };
@@ -482,7 +479,6 @@ async function createOrder(cart, address, paymentMethod = 'credit_card', payment
         }
         if (window.appliedCoupon && window.appliedCoupon.code) {
             orderData.couponCode = window.appliedCoupon.code;
-            console.log('Kupon uygulanıyor:', window.appliedCoupon.code);
         }
         
         const response=await fetch(apiUrl, {
@@ -492,7 +488,6 @@ async function createOrder(cart, address, paymentMethod = 'credit_card', payment
             body: JSON.stringify(orderData)
         });
 
-        console.log('API yanıtı:', response.status, response.statusText);
 
         if (!response.ok) 
         {
@@ -511,12 +506,10 @@ async function createOrder(cart, address, paymentMethod = 'credit_card', payment
         }
 
         const result=await response.json();
-        console.log('API başarılı:', result);
         
         // Backend'den gelen tutarları loglaması
         if (result.subtotal && result.deliveryFee && result.total) 
         {
-            console.log('Backend Tutarları - Subtotal: ' + result.subtotal + ' TL, Delivery Fee: ' + result.deliveryFee + ' TL, Total: ' + result.total + ' TL');
             
             if (typeof window.getSepetTotals === 'function') 
             {

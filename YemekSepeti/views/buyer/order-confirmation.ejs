@@ -106,15 +106,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     try {
         const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
         const apiUrl = `${baseUrl}/api/orders/${orderId}`;
-        console.log('📦 Sipariş bilgileri yükleniyor:', apiUrl);
-        console.log('📦 Order ID:', orderId);
         
         const response = await fetch(apiUrl + '?t=' + Date.now(), {
             credentials: 'include',
             cache: 'no-store'
         });
         
-        console.log('📦 Response status:', response.status, response.statusText);
         
         if (!response.ok) {
             let errorData;
@@ -128,7 +125,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         const data = await response.json();
-        console.log('📦 API yanıtı:', data);
         
         if (!data.success || !data.data) {
             console.error('❌ Sipariş bulunamadı veya veri formatı hatalı:', data);
