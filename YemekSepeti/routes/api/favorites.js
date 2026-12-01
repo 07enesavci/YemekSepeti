@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth, requireRole } = require('../../middleware/auth');
-const { UserFavoriteSeller, Seller, User } = require('../../models');
+const { UserFavoriteSeller, Seller } = require('../../models');
 
 router.use(requireAuth);
 router.use(requireRole('buyer'));

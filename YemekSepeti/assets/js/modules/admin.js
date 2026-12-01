@@ -12,12 +12,6 @@ var currentRoleFilter = 'buyer';
 var currentStatusFilter = 'all'; // all | active | suspended | deleted
 var tumKullanicilar = [];
 
-function yeniId() 
-{
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-
-
 function kullanicilariYukleVeListele() 
 {
     
@@ -60,16 +54,7 @@ function listeyiFiltreleVeCiz()
 
 function kullaniciListesiniCiz(kullanicilar) 
 {
-    var uzunluk;
-    if (kullanicilar && kullanicilar.length) 
-    {
-        uzunluk=kullanicilar.length;
-    } 
-    else 
-    {
-        uzunluk=0;
-    }
-    
+
     var kullaniciListesiElementi=document.getElementById("user-list");
     
     if (!kullaniciListesiElementi) 
@@ -575,7 +560,7 @@ async function kuponListesiTiklamaIslemi(e)
     }
     if (duzenleButonu)
     {
-        var id=duzenleButonu.getAttribute("data-id");
+        id=duzenleButonu.getAttribute("data-id");
         var code=duzenleButonu.getAttribute("data-code") || '';
         var description=duzenleButonu.getAttribute("data-description") || '';
         var discountType=duzenleButonu.getAttribute("data-discount-type") || 'fixed';

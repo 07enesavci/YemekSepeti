@@ -2,8 +2,8 @@
  * Kurye — kazanç ve raporlar
  */
 const express = require("express");
-const { User, Order, CourierTask, Courier } = require("../../../models");
-const { Op, QueryTypes } = require("sequelize");
+const { Order, CourierTask, Courier } = require("../../../models");
+const { Op } = require("sequelize");
 const { sequelize } = require("../../../config/sequelize");
 const { exportLimiter } = require("../../../middleware/security");
 const { parseExportDateRange, writeReport } = require("../../../lib/excelExport");

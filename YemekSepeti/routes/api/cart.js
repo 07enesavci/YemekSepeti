@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const { Meal, Seller, Coupon, CouponUsage } = require("../../models");
-const { Op } = require("sequelize");
 const { strictLimiter } = require("../../middleware/security");
 
 router.get("/product/:id", async (req, res) => {

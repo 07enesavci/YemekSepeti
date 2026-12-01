@@ -1,8 +1,8 @@
 /**
  * Satıcı ve kurye istatistikleri (satıcı paneli + admin paneli).
  */
-const { Op, fn, col, literal, QueryTypes } = require('sequelize');
-const { sequelize, User, Seller, Order, OrderItem } = require('../models');
+const { Op, fn, col, literal } = require('sequelize');
+const { sequelize, User, Order, OrderItem } = require('../models');
 const { startOfDay, periodStart } = require('./trTime');
 
 /** Ödemesi tamamlanmamış kart siparişleri panellerde hiç görünmez */

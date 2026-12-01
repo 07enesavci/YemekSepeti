@@ -956,8 +956,7 @@ document.addEventListener('DOMContentLoaded', async function(){
         // Delivery type listeners
         const deliveryRadios = document.querySelectorAll('input[name="deliveryType"]');
         const deliveryCard = document.getElementById('address-card');
-        const summaryDelivery = document.getElementById('summary-delivery');
-        const pickupMessage = document.getElementById('pickup-discount-message');
+    const pickupMessage = document.getElementById('pickup-discount-message');
         
         deliveryRadios.forEach(radio => {
             radio.addEventListener('change', async (e) => {

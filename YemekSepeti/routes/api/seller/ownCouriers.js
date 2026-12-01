@@ -4,7 +4,6 @@
 const express = require("express");
 const { Seller, Courier, User } = require("../../../models");
 const { Op } = require("sequelize");
-const { createNotification } = require("../../../lib/notificationHelper");
 const router = express.Router();
 
 // ═══════════════════════════════════════════════════════════

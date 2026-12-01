@@ -232,7 +232,6 @@ router.delete("/users/:id", requireRole(['admin','super_admin']), async (req, re
 
         // Admin/super_admin/support hesapları silinemez; admin kendi hesabını silemez
         const requestingUserId = req.session?.user?.id;
-        const requestingRole = req.session?.user?.role;
         if (['admin', 'super_admin', 'support'].includes(user.role)) {
             return res.status(403).json({ success: false, message: "Sistem kullanıcı hesapları bu panel üzerinden silinemez." });
         }

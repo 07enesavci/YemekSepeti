@@ -8,11 +8,9 @@ const fs = require("fs");
 const multer = require("multer");
 const { User, Seller, Courier, Address } = require("../../../models");
 const { writeLog } = require('../../../config/logger');
-const { body } = require('express-validator');
 const { uploadLimiter } = require('../../../middleware/security');
 const { submitDocumentsJsonValidation, handleValidationErrors: handleValidate } = require('../../../middleware/validate');
 const { removeMerchantDocument } = require('../../../lib/uploadFiles');
-const { handleValidationErrors } = require("../../../lib/authHelpers");
 const router = express.Router();
 
 // --- MAGIC BYTES KONTROLÜ (Belge yüklemeleri için) ---

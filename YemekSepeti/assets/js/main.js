@@ -9,7 +9,6 @@ const updateSidebarLinks = () => {
     
     const allLinks = sidebar.querySelectorAll('a[href]');
     
-    let updatedCount = 0;
     allLinks.forEach(link => {
         const originalHref = link.getAttribute('href');
         if (!originalHref || originalHref.startsWith('http') || originalHref.startsWith('#')) {
@@ -41,7 +40,6 @@ const updateSidebarLinks = () => {
         
         if (newHref !== originalHref) {
             link.href = newHref;
-            updatedCount++;
         }
     });
     

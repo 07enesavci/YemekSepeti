@@ -399,16 +399,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     loadProfileData();
-    if (!profileInfoForm) {
-    } else {
+    if (profileInfoForm) {
         profileInfoForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const nameInput = document.getElementById('profile-name');
-        const emailInput = document.getElementById('profile-email');
         const updateButton = profileInfoForm.querySelector('button[type="submit"]');
 
         const newName = nameInput.value.trim();
-        const currentEmail = emailInput.value.trim(); 
 
         if (newName === '') {
             alert("Lütfen ad ve soyad alanını doldurunuz.");

@@ -41,6 +41,6 @@ module.exports = [
                 getActiveOrders: 'readonly', getPastOrders: 'readonly'
             }
         },
-        rules: { ...js.configs.recommended.rules, ...relaxed, 'no-redeclare': 'warn', 'no-undef': 'error' }
+        rules: { ...js.configs.recommended.rules, ...relaxed, 'no-redeclare': ['warn', { builtinGlobals: false }], 'no-undef': 'error' }
     }
 ];

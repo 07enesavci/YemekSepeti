@@ -90,7 +90,6 @@
 
     function _initSessionTimeout() {
         // Oturum bilgisi varsa başlat
-        const userEl = document.body;
         const userId = window.__userId || '';
         if (!userId) return;
 

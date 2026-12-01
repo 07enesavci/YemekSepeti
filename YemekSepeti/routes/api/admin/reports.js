@@ -6,7 +6,6 @@ const express = require("express");
 const { requireRole } = require("../../../middleware/auth");
 const { User, Seller, Courier, Order } = require("../../../models");
 const { Op, Sequelize } = require("sequelize");
-const { sequelize } = require("../../../models");
 const { exportLimiter } = require("../../../middleware/security");
 const { MAX_EXPORT_ROWS, MAX_BREAKDOWN_ROWS, parseExportDateRange, writeReport, fmtRange } = require("../../../lib/excelExport");
 const { dayKey, startOfDay } = require("../../../lib/trTime");

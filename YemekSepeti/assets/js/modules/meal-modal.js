@@ -67,7 +67,6 @@ function openEditMealModalWithData(meal) {
     const categoryInput = document.getElementById('meal-category');
     const priceInput = document.getElementById('meal-price');
     const descriptionInput = document.getElementById('meal-description');
-    const mealImageFile = document.getElementById('meal-image-file');
     const mealImageUrl = document.getElementById('meal-image-url');
     const mealImagePreview = document.getElementById('meal-image-preview');
     const imageOptionFile = document.getElementById('image-option-file');
@@ -325,7 +324,6 @@ function createMealModal() {
                         alert('❌ Resim yükleme hatası: ' + error.message);
                         return;
                     }
-                } else {
                 }
             } else {
                 const urlInput = document.getElementById('meal-image-url');

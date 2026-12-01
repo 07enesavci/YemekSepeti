@@ -84,7 +84,6 @@ async function initFloatingCart() {
     createFloatingCartHTML();
     
     const overlay = document.getElementById('floating-cart-overlay');
-    const panel = document.getElementById('floating-cart-panel');
     const closeBtn = document.getElementById('floating-cart-close');
     
     if (closeBtn) {

@@ -379,7 +379,7 @@ async function addToCart(mealId, sellerId, quantity) {
         const meal = menu.find(m => m.id === mealId);
         
         if (!meal) {
-            var urun = urunInfo;
+            urun = urunInfo;
             if (urun) {
                 sepet.push(new SepetKalemi(urun, quantity));
                 sepetiKaydet();
@@ -405,7 +405,7 @@ async function addToCart(mealId, sellerId, quantity) {
             }
         }
         
-        var urun = {
+        urun = {
             id: meal.id,
             name: meal.name,
             ad: meal.name,
@@ -450,7 +450,7 @@ async function addToCart(mealId, sellerId, quantity) {
         
     } catch (error) {
         console.error('Sepete ekleme hatası:', error);
-        var urun = urunInfo;
+        urun = urunInfo;
         if (urun) {
             sepet.push(new SepetKalemi(urun, quantity));
             sepetiKaydet();
@@ -580,19 +580,17 @@ async function _sepetiYenileImpl()
     
     var cartCountSpan = document.getElementById('cart-count');
     var cartButtonLi = document.getElementById('cart-button-li');
-    var cartButton = document.getElementById('cart-button');
     var checkoutBtn = document.querySelector('.order-summary .btn-primary');
     var couponInput = document.getElementById('coupon');
     var couponBtn = document.querySelector('.coupon-form .btn-secondary');
-    var summaryCard = document.querySelector('.order-summary .card-content');
-    
+
     // Karışık sepet kontrolü
     var isMixed = false;
     var isMixedSeller = false;
     if (sepet.length > 1) {
         var firstIsCargo = !!sepet[0].urun.is_uzak_mesafe;
         var firstSellerId = sepet[0].urun.sellerId || sepet[0].urun.seller_id;
-        for (var i = 1; i < sepet.length; i++) {
+        for (i = 1; i < sepet.length; i++) {
             if (!!sepet[i].urun.is_uzak_mesafe !== firstIsCargo) {
                 isMixed = true;
             }
@@ -699,9 +697,9 @@ async function _sepetiYenileImpl()
 	{
    	 	sepetListeAlani.innerHTML = '';
    	 	
-   	 	for(var i=0; i<sepet.length; i++)
+   	 	for(i=0; i<sepet.length; i++)
 		{
-   	 	 	var s = sepet[i];
+   	 	 	s = sepet[i];
    	 	 	var li = document.createElement('div'); 
    	 	 	li.className = 'card cart-item'; 
    	 	 	
@@ -793,15 +791,13 @@ window.getSepet = function(){
 }
 
 window.getSepetTotals = async function(){
-   	var ara = 0, adetTop = 0;
+   	var ara = 0;
    	for(var i=0; i<sepet.length; i++)
 	{ 
  	 	ara += sepet[i].aratoplam(); 
- 	 	adetTop += sepet[i].adet; 
  	}
    	
    	ara = Math.round(ara * 100) / 100;
-   	adetTop = Math.round(adetTop);
    	
    	var teslimatUcreti = 15.00;
    	if (sepet.length > 0) {
@@ -1076,7 +1072,7 @@ async function applyCoupon() {
         
     } catch (error) {
         alert('Kupon uygulanırken bir hata oluştu. Lütfen tekrar deneyin.');
-        var couponButton = document.querySelector('.coupon-form button');
+        couponButton = document.querySelector('.coupon-form button');
         if (couponButton) {
             couponButton.disabled = false;
             couponButton.textContent = 'Uygula';
@@ -1135,7 +1131,7 @@ async function loadAvailableCoupons() {
             return subtotal >= coupon.minOrderAmount;
         });
         
-        var couponsSection = document.getElementById('available-coupons-section');
+        couponsSection = document.getElementById('available-coupons-section');
         var couponsList = document.getElementById('available-coupons-list');
         
         if (!couponsSection || !couponsList) {

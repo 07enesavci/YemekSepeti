@@ -50,7 +50,7 @@ function normalizeCart(cart) {
         if (!mealId) throw new OrderError(400, 'Geçersiz sepet içeriği.');
         merged.set(mealId, (merged.get(mealId) || 0) + q);
     }
-    for (const [mealId, q] of merged) {
+    for (const q of merged.values()) {
         if (q > MAX_QTY) throw new OrderError(400, `Bir üründen en fazla ${MAX_QTY} adet sipariş verilebilir.`);
     }
     return [...merged].map(([mealId, quantity]) => ({ mealId, quantity }));

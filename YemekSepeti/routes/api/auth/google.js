@@ -4,7 +4,6 @@
 const express = require("express");
 const crypto = require("crypto");
 const { User } = require("../../../models");
-const { body } = require('express-validator');
 const { getDomainType } = require('../../../middleware/auth');
 const { isGoogleOAuthConfigured } = require('../../../config/google-oauth');
 const { regenerateSession } = require('../../../lib/sessionHelper');

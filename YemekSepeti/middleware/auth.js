@@ -60,7 +60,7 @@ function requireAuth(req, res, next)
 
 function requireRole(allowedRoles) 
 {
-	var roles;
+	let roles;
 	if (Array.isArray(allowedRoles)) 
 	{
 		roles=allowedRoles;
@@ -110,9 +110,9 @@ function requireRole(allowedRoles)
 			});
 		}
 
-		var userRole=req.session.user.role;
-		var roleFound=false;
-		for (var i=0; i<roles.length; i++) 
+		let userRole=req.session.user.role;
+		let roleFound=false;
+		for (let i=0; i<roles.length; i++) 
 		{
 			if (roles[i]===userRole) 
 			{
@@ -123,7 +123,7 @@ function requireRole(allowedRoles)
 		
 		if (!roleFound) 
 		{
-			var redirectPath='/';
+			let redirectPath='/';
 			
 			if (userRole==='buyer') 
 			{
@@ -139,7 +139,7 @@ function requireRole(allowedRoles)
 			} 
 			else if (userRole==='courier') 
 			{
-				var courierId=req.session.user.courierId;
+				let courierId=req.session.user.courierId;
 				redirectPath=courierId ? '/courier/' + courierId + '/dashboard' : '/courier/pending-approval';
 			}
 			
@@ -357,8 +357,8 @@ function blockShoppingApisOnPanelHosts(req, res, next) {
 
 function requireSellerApproved(req, res, next) 
 {
-	var isApi = req.originalUrl && req.originalUrl.indexOf('/api/') === 0;
-	var sellerId = req.session && req.session.user && req.session.user.sellerId;
+	let isApi = req.originalUrl && req.originalUrl.indexOf('/api/') === 0;
+	let sellerId = req.session && req.session.user && req.session.user.sellerId;
 	if (!sellerId) 
 	{
 		if (!isApi) return res.redirect('/seller/pending-approval');
@@ -368,7 +368,7 @@ function requireSellerApproved(req, res, next)
 			redirect: '/seller/pending-approval'
 		});
 	}
-	var { Seller } = require('../models');
+	let { Seller } = require('../models');
 	Seller.findByPk(sellerId)
 		.then(function(seller) 
 		{
@@ -391,8 +391,8 @@ function requireSellerApproved(req, res, next)
 
 function requireCourierApproved(req, res, next) 
 {
-	var isApi = req.originalUrl && req.originalUrl.indexOf('/api/') === 0;
-	var courierUserId = req.session && req.session.user && req.session.user.id;
+	let isApi = req.originalUrl && req.originalUrl.indexOf('/api/') === 0;
+	let courierUserId = req.session && req.session.user && req.session.user.id;
 	if (!courierUserId) 
 	{
 		if (!isApi) return res.redirect('/courier/pending-approval');
@@ -402,7 +402,7 @@ function requireCourierApproved(req, res, next)
 			redirect: '/courier/pending-approval'
 		});
 	}
-	var { Courier } = require('../models');
+	let { Courier } = require('../models');
 	Courier.findOne({ where: { user_id: req.session.user.id } })
 		.then(function(courier) 
 		{

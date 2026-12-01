@@ -2,9 +2,7 @@
  * Kimlik doğrulama — KVKK: hesap silme ve veri indirme
  */
 const express = require("express");
-const path = require("path");
 const { writeLog } = require('../../../config/logger');
-const { body } = require('express-validator');
 const { strictLimiter } = require('../../../middleware/security');
 const router = express.Router();
 

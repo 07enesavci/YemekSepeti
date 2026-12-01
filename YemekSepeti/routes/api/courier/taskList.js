@@ -2,7 +2,7 @@
  * Kurye — uygun/aktif/geçmiş görevler
  */
 const express = require("express");
-const { User, Order, Seller, Address, CourierTask, OrderItem, Courier } = require("../../../models");
+const { User, Order, Seller, Address, CourierTask, OrderItem } = require("../../../models");
 const { Op, QueryTypes } = require("sequelize");
 const { sequelize } = require("../../../config/sequelize");
 const router = express.Router();

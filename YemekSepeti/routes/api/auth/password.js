@@ -8,7 +8,6 @@ const { Op } = require("sequelize");
 const { sendPasswordResetLink } = require("../../../config/email");
 const { validatePassword } = require('../../../lib/passwordPolicy');
 const { writeLog } = require('../../../config/logger');
-const { body } = require('express-validator');
 const { strictLimiter } = require('../../../middleware/security');
 const { destroyUserSessions } = require('../../../lib/sessionHelper');
 const { hashPassword, getBaseUrl } = require("../../../lib/authHelpers");

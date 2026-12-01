@@ -2,9 +2,7 @@
  * Kimlik doğrulama — giriş, oturum, çıkış
  */
 const express = require("express");
-const crypto = require("crypto");
-const path = require("path");
-const { User, Seller, Courier } = require("../../../models");
+const { User, Seller } = require("../../../models");
 const { body } = require('express-validator');
 const { authLimiter } = require('../../../middleware/security');
 const { getDomainType, roleAllowedOnDomain } = require('../../../middleware/auth');

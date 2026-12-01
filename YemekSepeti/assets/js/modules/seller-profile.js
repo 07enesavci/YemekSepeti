@@ -475,7 +475,7 @@ async function loadSellerMenu(sellerId, seller) {
                                 }
                             } else {
                                 // GSAP yoksa basit geri bildirim
-                                var lbl = button.querySelector('.btn-label') || button;
+                                lbl = button.querySelector('.btn-label') || button;
                                 var origContent = lbl.textContent;
                                 lbl.textContent = 'Eklendi!';
                                 button.disabled = true;

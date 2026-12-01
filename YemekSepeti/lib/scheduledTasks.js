@@ -56,15 +56,13 @@ async function applyScheduleAutoToggle() {
 }
 
 async function applyOrderTimeout() {
-    let Order, Seller, CourierTask, User, Op;
+    let Order, Seller, Op;
     let createNotification;
     try {
         const models = require('../models');
         const sequelize = require('sequelize');
         Order = models.Order;
         Seller = models.Seller;
-        CourierTask = models.CourierTask;
-        User = models.User;
         Op = sequelize.Op;
         ({ createNotification } = require('./notificationHelper'));
     } catch (e) {

@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../../middleware/auth');
 const { Notification } = require('../../models');
-const { Op } = require('sequelize');
 const { idParam, optionalLimit, optionalOffset, handleValidationErrors } = require('../../middleware/validate');
 
 router.use(requireAuth);

@@ -667,37 +667,11 @@ let idleCourierMap = null;
 let courierDashboardRefreshInterval = null;
 let courierAvailableRefreshInterval = null;
 const COURIER_AUTO_REFRESH_MS = 3000;
-let courierSocket = null;
 let lastRenderedActiveTaskKey = null;
 let lastRenderedDashboardMode = null;
 let courierLocationInterval = null;
 let idleCourierLocationInterval = null;
 let hasShownGeoPermissionWarning = false;
-
-async function resolveCourierSocketUserId() {
-    try {
-        const localUserRaw = localStorage.getItem('user');
-        if (localUserRaw) {
-            const localUser = JSON.parse(localUserRaw);
-            if (localUser && localUser.id) {
-                return String(localUser.id);
-            }
-        }
-    } catch (e) {}
-
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const res = await fetch(`${baseUrl}/api/auth/me`, { credentials: 'include' });
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (data && data.success && data.user && data.user.id) {
-            return String(data.user.id);
-        }
-        return null;
-    } catch (e) {
-        return null;
-    }
-}
 
 function connectCourierSocketWhenReady() {
     initCourierSocket();
@@ -883,18 +857,6 @@ function setupCourierAutoRefresh(mode) {
     setTimeout(postIdleLocation, 2000);
 }
 
-function playCourierTaskSound() {
-    try {
-        if ('speechSynthesis' in window) {
-            const now = Date.now();
-            const utter = new SpeechSynthesisUtterance('Yeni teslimat görevi atandı');
-            utter.lang = 'tr-TR';
-            window.speechSynthesis.speak(utter);
-        }
-    } catch (e) {
-    }
-}
-
 async function acceptAssignedTask(taskId) {
     try {
         const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
@@ -1002,13 +964,6 @@ function startCourierLocationWatch() {
             maximumAge: 5000  // 5 saniyeye kadar önbellek kabul et (daha hızlı yanıt)
         }
     );
-}
-
-function stopCourierLocationWatch() {
-    if (_watchId !== null) {
-        navigator.geolocation.clearWatch(_watchId);
-        _watchId = null;
-    }
 }
 
 async function getCourierCurrentPosition() {
