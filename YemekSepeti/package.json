@@ -10,7 +10,8 @@
     "test": "node scripts/run-tests.js",
     "test:unit": "node scripts/test-files.js",
     "smoke": "node scripts/smoke-test.js",
-    "deploy:bundle": "node scripts/deploy-bundle.js"
+    "deploy:bundle": "node scripts/deploy-bundle.js",
+    "lint": "eslint ."
   },
   "keywords": [
     "yemek-sepeti",
@@ -44,6 +45,9 @@
     "winston-daily-rotate-file": "^4.7.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "nodemon": "^3.1.14",
     "playwright-core": "^1.65.1"
   },

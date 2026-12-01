@@ -351,7 +351,7 @@ async function handleOrderAction(e, orderId, actionType) {
     const card = e.target.closest('.order-card');
 
     switch (actionType) {
-        case 'iptal':
+        case 'iptal': {
             const isConfirmed = await window.showConfirm(`Sipariş #${orderId} iptal edilsin mi?`);
             if (isConfirmed) {
                 // Butonu devre dışı bırak
@@ -436,6 +436,7 @@ async function handleOrderAction(e, orderId, actionType) {
                 }
             }
             break;
+        }
 
         case 'detay':
             showOrderDetail(orderId);

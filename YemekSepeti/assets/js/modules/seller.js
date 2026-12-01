@@ -42,61 +42,49 @@ window.updateMeal = updateMeal;
 window.loadMenuPage = loadMenuPage;
 
 async function addMeal(mealData) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/seller/menu`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mealData)
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Yemek eklenemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/seller/menu`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mealData)
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Yemek eklenemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 async function updateMeal(mealId, mealData) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/seller/menu/${mealId}`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mealData)
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Yemek güncellenemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/seller/menu/${mealId}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mealData)
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Yemek güncellenemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 async function deleteMeal(mealId) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/seller/menu/${mealId}`, {
-            method: 'DELETE',
-            credentials: 'include'
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Yemek silinemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/seller/menu/${mealId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Yemek silinemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 // Kazanç raporları
@@ -454,23 +442,19 @@ async function fetchSellerOrders(tab = 'new') {
 }
 
 async function updateOrderStatus(orderId, status) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/orders/seller/orders/${orderId}/status`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status })
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Sipariş durumu güncellenemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/orders/seller/orders/${orderId}/status`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Sipariş durumu güncellenemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 function createOrderCardHTML(order) {
@@ -1124,44 +1108,40 @@ async function fetchSellerProfile() {
 }
 
 async function updateSellerProfile(profileData) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/seller/profile`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(profileData)
-        });
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/seller/profile`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileData)
+    });
+    
+    
+    if (!response.ok) {
+        const contentType = response.headers.get('content-type');
+        let errorMessage = 'Profil güncellenemedi';
         
-        
-        if (!response.ok) {
-            const contentType = response.headers.get('content-type');
-            let errorMessage = 'Profil güncellenemedi';
-            
-            if (contentType && contentType.includes('application/json')) {
-                try {
-                    const error = await response.json();
-                    errorMessage = error.message || errorMessage;
-                } catch (jsonError) {
-                    errorMessage = `Sunucu hatası (${response.status}): ${response.statusText}`;
-                }
-            } else {
-                const errorText = await response.text();
-                if (response.status === 405) {
-                    errorMessage = 'Bu işlem için kullanılan HTTP metodu desteklenmiyor. Lütfen sayfayı yenileyin ve tekrar deneyin.';
-                } else {
-                    errorMessage = `Sunucu hatası (${response.status}): ${response.statusText}`;
-                }
+        if (contentType && contentType.includes('application/json')) {
+            try {
+                const error = await response.json();
+                errorMessage = error.message || errorMessage;
+            } catch (jsonError) {
+                errorMessage = `Sunucu hatası (${response.status}): ${response.statusText}`;
             }
-            
-            throw new Error(errorMessage);
+        } else {
+            const errorText = await response.text();
+            if (response.status === 405) {
+                errorMessage = 'Bu işlem için kullanılan HTTP metodu desteklenmiyor. Lütfen sayfayı yenileyin ve tekrar deneyin.';
+            } else {
+                errorMessage = `Sunucu hatası (${response.status}): ${response.statusText}`;
+            }
         }
         
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+        throw new Error(errorMessage);
     }
+    
+    const data = await response.json();
+    return data;
 }
 
 async function loadProfilePage() {

@@ -157,7 +157,7 @@ try {
     // Null byte ve CRLF karakterlerini tüm string alanlardan temizle.
     // Null byte → MySQL/driver'ı çökertiyor (500); CRLF → header injection denemeleri.
     app.use((req, _res, next) => {
-        const sanitizeStr = (v) => (typeof v === 'string' ? v.replace(/[\x00\r\n]/g, '') : v);
+        const sanitizeStr = (v) => (typeof v === 'string' ? v.replace(/[\x00\r\n]/g, '') : v); // eslint-disable-line no-control-regex -- null byte bilerek siliniyor
         const sanitizeObj = (obj) => {
             if (!obj || typeof obj !== 'object') return;
             for (const k of Object.keys(obj)) {

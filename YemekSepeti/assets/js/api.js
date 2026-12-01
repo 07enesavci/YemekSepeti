@@ -397,50 +397,36 @@ async function searchSellers(filters = {})
 // Seller functions
 async function getSellerDetails(sellerId) 
 {
-    try 
+    let baseUrl='';
+    if(window.getBaseUrl) 
     {
-        let baseUrl='';
-        if(window.getBaseUrl) 
-        {
-            baseUrl=window.getBaseUrl();
-        }
-        const response=await fetch(`${baseUrl}/api/sellers/${sellerId}`);
-        
-        if (!response.ok) 
-        {
-            throw new Error('Satıcı bulunamadı');
-        }
-        
-        return await response.json();
-    } 
-    catch (error) 
-    {
-        throw error;
+        baseUrl=window.getBaseUrl();
     }
+    const response=await fetch(`${baseUrl}/api/sellers/${sellerId}`);
+    
+    if (!response.ok) 
+    {
+        throw new Error('Satıcı bulunamadı');
+    }
+    
+    return await response.json();
 }
 
 async function getSellerMenu(sellerId) 
 {
-    try 
+    let baseUrl='';
+    if(window.getBaseUrl) 
     {
-        let baseUrl='';
-        if(window.getBaseUrl) 
-        {
-            baseUrl=window.getBaseUrl();
-        }
-        const response=await fetch(`${baseUrl}/api/sellers/${sellerId}/menu`);
-        
-        if (!response.ok) 
-        {
-            throw new Error('Menü bulunamadı');
-        }
-        
-        return await response.json();
-    } 
-    catch (error) 
-    {
-        throw error;
+        baseUrl=window.getBaseUrl();
     }
+    const response=await fetch(`${baseUrl}/api/sellers/${sellerId}/menu`);
+    
+    if (!response.ok) 
+    {
+        throw new Error('Menü bulunamadı');
+    }
+    
+    return await response.json();
 }
 
 // Order functions

@@ -18,22 +18,18 @@ async function fetchAvailableTasks() {
 }
 
 async function acceptTask(taskId) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/accept`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Görev kabul edilemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/accept`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Görev kabul edilemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 async function fetchActiveTasks() {
@@ -51,41 +47,33 @@ async function fetchActiveTasks() {
 }
 
 async function completeTask(taskId) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/complete`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Görev tamamlanamadı');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/complete`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Görev tamamlanamadı');
     }
+    const data = await response.json();
+    return data;
 }
 
 async function pickupTask(taskId) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-        const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/pickup`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Paket teslim alındı olarak işaretlenemedi');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const response = await fetch(`${baseUrl}/api/courier/tasks/${taskId}/pickup`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Paket teslim alındı olarak işaretlenemedi');
     }
+    const data = await response.json();
+    return data;
 }
 
 async function fetchHistoryTasks(page = 1, limit = 20) {
@@ -129,44 +117,40 @@ async function fetchCourierProfile() {
 }
 
 async function updateCourierProfile(fullname, phone, status, vehicleType) {
-    try {
-        const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
+    
+    const body = {};
+    if (fullname) body.fullname = fullname;
+    if (phone) body.phone = phone;
+    if (status) body.status = status;
+    if (vehicleType) body.vehicleType = vehicleType;
+    
+    const response = await fetch(`${baseUrl}/api/courier/profile`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(body)
+    });
+    
+    if (!response.ok) {
+        const responseText = await response.text();
         
-        const body = {};
-        if (fullname) body.fullname = fullname;
-        if (phone) body.phone = phone;
-        if (status) body.status = status;
-        if (vehicleType) body.vehicleType = vehicleType;
-        
-        const response = await fetch(`${baseUrl}/api/courier/profile`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify(body)
-        });
-        
-        if (!response.ok) {
-            const responseText = await response.text();
-            
-            let errorMessage = 'Profil güncellenemedi';
-            try {
-                const errorData = JSON.parse(responseText);
-                errorMessage = errorData.message || errorMessage;
-            } catch (e) {
-                errorMessage = responseText || errorMessage;
-            }
-            
-            throw new Error(errorMessage);
+        let errorMessage = 'Profil güncellenemedi';
+        try {
+            const errorData = JSON.parse(responseText);
+            errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+            errorMessage = responseText || errorMessage;
         }
         
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        throw error;
+        throw new Error(errorMessage);
     }
+    
+    const data = await response.json();
+    return data;
 }
 
 async function fetchCourierEarnings(period = 'month') {

@@ -192,7 +192,6 @@ function initCreditCardAnimation(ids) {
         cardCvvEl.innerText = '';
         cardEl.classList.remove('flip');
         highlightEl.className = 'cc-anim-highlight hl-hidden';
-        enteredCount = 0;
     };
 }
 
