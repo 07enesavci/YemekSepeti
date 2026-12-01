@@ -77,6 +77,11 @@ function emailLayout(innerHtml, title = 'Ev Lezzetleri') {
 
 async function sendEmail(to, subject, html, text = null) {
     try {
+        // Tek ve düz bir adres olmalı: virgül/satır sonu içeren değer nodemailer'da ek alıcıya dönüşür
+        if (typeof to !== 'string' || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(to)) {
+            return { success: false, error: 'Geçersiz alıcı adresi.' };
+        }
+        subject = String(subject).replace(/[\r\n]+/g, ' ');
         const transporter = createTransporter();
         const fromAddress = (process.env.EMAIL_FROM_NAME
             ? `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM || process.env.EMAIL_USER || 'no-reply@example.com'}>`
