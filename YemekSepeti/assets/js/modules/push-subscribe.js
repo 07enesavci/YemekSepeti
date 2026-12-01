@@ -147,7 +147,7 @@
     async function registerServiceWorker() {
         if (!isSupported()) return;
         try {
-            await navigator.serviceWorker.register('/sw.js');
+            await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         } catch (e) {
             console.warn('SW register hatası:', e.message);
         }

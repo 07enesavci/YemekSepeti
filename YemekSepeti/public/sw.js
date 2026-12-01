@@ -1,4 +1,8 @@
-const CACHE_NAME = 'ev-lezzetleri-v2';
+/**
+ * Service worker: Web Push bildirimleri + çevrimdışı sayfası. Önbellek TUTMAZ (eski sürümlerin önbellekleri silinir).
+ * Yalnızca sayfa gezintileri yakalanır; API/POST/asset istekleri tarayıcıya bırakılır.
+ */
+const CACHE_NAME = 'ev-lezzetleri-v3';
 
 self.addEventListener('install', function(event) {
     self.skipWaiting();
@@ -13,7 +17,7 @@ self.addEventListener('activate', function(event) {
 });
 
 self.addEventListener('fetch', function(event) {
-    if (event.request.mode === 'navigate') {
+    if (event.request.mode === 'navigate' && event.request.method === 'GET') {
         event.respondWith(
             fetch(event.request).catch(function() {
                 return new Response(
@@ -22,14 +26,13 @@ self.addEventListener('fetch', function(event) {
                 );
             })
         );
-        return;
     }
-    event.respondWith(
-        fetch(event.request).catch(function() {
-            return new Response('', { status: 503, statusText: 'Service Unavailable' });
-        })
-    );
 });
+
+// Yalnızca kendi sitemizdeki yollar açılır
+function safeUrl(u) {
+    return typeof u === 'string' && /^\/(?!\/)/.test(u) ? u : '/';
+}
 
 // Web Push: gelen push'u göster
 self.addEventListener('push', function(event) {
@@ -46,7 +49,8 @@ self.addEventListener('push', function(event) {
         icon: payload.icon || '/favicon.png',
         badge: payload.badge || '/favicon.png',
         tag: payload.tag || undefined,
-        data: { url: payload.url || '/', ...payload.data },
+        // Yalnızca kendi sitemizdeki yollar açılır
+        data: { ...payload.data, url: safeUrl(payload.url || (payload.data && payload.data.url)) },
         vibrate: payload.vibrate || [120, 60, 120],
         requireInteraction: !!payload.requireInteraction
     };
@@ -62,7 +66,7 @@ self.addEventListener('notificationclick', function(event) {
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientsArr) {
             // Açık bir sekme varsa odaklan
             for (const client of clientsArr) {
-                if (client.url.indexOf(url) !== -1 && 'focus' in client) return client.focus();
+                if (new URL(client.url).pathname === url && 'focus' in client) return client.focus();
             }
             // Yeni sekme aç
             if (clients.openWindow) return clients.openWindow(url);

@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %> | Ev Lezzetleri</title>
-    
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="apple-touch-icon" href="/favicon.png">
-    
+
     <base href="/">
     <script nonce="<%= cspNonce %>" src="/assets/js/escape.js"></script>
 
@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link nonce="<%= cspNonce %>" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <link rel="stylesheet" href="/assets/css/main.css">
     <link rel="stylesheet" href="/assets/css/layout.css?v=20260410-overlayfix">
     <link rel="stylesheet" href="/assets/css/components.css">
@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="/assets/css/pages/loading.css">
     <link rel="stylesheet" href="/assets/css/inline-styles.css?v=1">
     <link rel="manifest" href="/manifest.json" id="app-manifest">
-    
+
     <% if (typeof pageCss !== 'undefined' && pageCss) { %>
         <link rel="stylesheet" href="/assets/css/pages/<%= pageCss %>">
     <% } %>
@@ -108,11 +108,7 @@
     <% } %>
 
     <script nonce="<%= cspNonce %>">
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                registrations.forEach(function(reg) { reg.unregister(); });
-            }).catch(function() {});
-        }
+        // Service worker push-subscribe.js'te kaydedilir. Kaydı silmek push aboneliğini de iptal eder; burada SİLİNMEZ.
         (function(){ var m=document.getElementById('app-manifest'); if(m){ m.onerror=function(){ m.remove(); }; } })();
         window.addEventListener('online', function() {
             var el = document.getElementById('offline-banner');
