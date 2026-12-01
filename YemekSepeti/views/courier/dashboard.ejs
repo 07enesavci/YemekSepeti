@@ -1,8 +1,8 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/courier-dashboard.css">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
 <script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 
@@ -11,15 +11,15 @@
     <%- include('../partials/sidebar') %>
 
     <main class="panel-content">
-        <div class="courier-status-indicator" id="courier-status-indicator" style="position: fixed; top: 1rem; right: 1rem; z-index: 1000; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--card-bg); border-radius: 25px; box-shadow: var(--shadow-md); border: 2px solid var(--border-color);">
-            <span class="status-dot" id="status-dot" style="width: 12px; height: 12px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
-            <span class="status-text" id="status-text" style="font-size: 0.9rem; font-weight: 600; color: var(--text-color);">Aktif</span>
+        <div class="courier-status-indicator" id="courier-status-indicator" data-s="s83ca">
+            <span class="status-dot" id="status-dot" data-s="s9dab"></span>
+            <span class="status-text" id="status-text" data-s="s60a4">Aktif</span>
         </div>
         
         <h1 class="panel-title">Dashboard</h1>
         <p class="panel-subtitle">Hoş geldin, <%= user && user.fullname ? user.fullname : 'Kurye' %>! İşte anlık görev durumun.</p>
 
-        <div class="stat-grid" style="margin-bottom: 2rem;">
+        <div class="stat-grid" data-s="se705">
             <div class="card stat-card">
                 <span class="stat-icon">💰</span>
                 <span class="stat-label">Bugünkü Kazanç</span>
@@ -31,14 +31,14 @@
                 <strong class="stat-value">0</strong>
             </div>
         </div>
-            <div style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.15); border-radius: 8px; font-size: 0.8rem; color: #2563eb; margin-bottom: 1.5rem;">
+            <div data-s="s82af">
                 <span>📊</span>
                 <span>Kazanç ve teslimat verileri her gün gece yarısı (00:00) otomatik olarak sıfırlanır.</span>
             </div>
 
         <div class="card" id="courier-dashboard-task-card">
             <div class="card-content">
-                <p style="text-align: center; padding: 2rem; color: #666;">Yükleniyor...</p>
+                <p data-s="s5e91">Yükleniyor...</p>
             </div>
         </div>
 

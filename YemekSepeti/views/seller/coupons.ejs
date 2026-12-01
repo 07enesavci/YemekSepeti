@@ -25,7 +25,7 @@
                     </div>
                     
                     <div class="form-group-inline">
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="discount-type" class="form-label">İndirim Türü *</label>
                             <select id="discount-type" class="form-input" required>
                                 <option value="fixed">Sabit Tutar (TL)</option>
@@ -33,7 +33,7 @@
                             </select>
                         </div>
                         
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="discount-value" class="form-label">İndirim Değeri *</label>
                             <input type="number" id="discount-value" class="form-input" step="0.01" min="0" placeholder="100" required>
                         </div>
@@ -44,7 +44,7 @@
                         <input type="number" id="min-order-amount" class="form-input" step="0.01" min="0" placeholder="0" value="0">
                     </div>
                     
-                    <div class="form-group" id="max-discount-group" style="display: none;">
+                    <div class="form-group" id="max-discount-group" data-hidden>
                         <label for="max-discount-amount" class="form-label">Maksimum İndirim Tutarı (TL) - Yüzde indirimlerde</label>
                         <input type="number" id="max-discount-amount" class="form-input" step="0.01" min="0" placeholder="Opsiyonel">
                     </div>
@@ -54,12 +54,12 @@
                         <input type="number" id="valid-days" class="form-input" min="1" placeholder="30" value="30">
                     </div>
 
-                    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Kupon Oluştur</button>
+                    <button type="submit" class="btn btn-primary" data-s="sa6cb">Kupon Oluştur</button>
                 </form>
             </div>
         </div>
 
-        <div class="card" style="margin-top: 2rem;">
+        <div class="card" data-s="sdaaa">
             <div class="card-content">
                 <h3 class="checkout-card-title">Kuponlarım</h3>
                 <div id="seller-coupon-list-container">

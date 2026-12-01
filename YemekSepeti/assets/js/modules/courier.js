@@ -369,7 +369,7 @@ function initializeProfilePage() {
 
 function createOrderCardHTML(order) {
     const distanceBadge = order.distanceKm !== undefined && order.distanceKm !== null 
-        ? `<div style="display:inline-block; margin-top:6px; background:#e0f7fa; color:#00796b; padding:4px 8px; border-radius:12px; font-size:0.8rem; font-weight:bold;">🛵 Size ${parseFloat(order.distanceKm).toFixed(1)} km mesafede</div>`
+        ? `<div data-s="s4380">🛵 Size ${parseFloat(order.distanceKm).toFixed(1)} km mesafede</div>`
         : '';
 
     // Ödeme yöntemi bilgisini oluştur
@@ -390,26 +390,26 @@ function createOrderCardHTML(order) {
     return `
         <div class="card available-order-card" data-order-id="${order.id}">
             <div class="order-route">
-                <div class="route-point" style="border-left: 3px solid #4CAF50; padding-left: 10px;">
+                <div class="route-point" data-s="s3201">
                     <strong>📍 Alış:</strong> ${escHtml(order.pickup || 'Belirtilmemiş')}
-                    ${order.pickupLocation ? `<div style="font-size:0.85rem; color:var(--text-color-light); margin-top:2px;">${escHtml(order.pickupLocation)}</div>` : ''}
+                    ${order.pickupLocation ? `<div data-s="s13e9">${escHtml(order.pickupLocation)}</div>` : ''}
                 </div>
-                <div class="route-point" style="border-left: 3px solid #E74C3C; padding-left: 10px; margin-top: 8px;">
+                <div class="route-point" data-s="se90b">
                     <strong>📍 Teslim:</strong> ${escHtml(order.dropoffFullAddress || order.dropoff || 'Belirtilmemiş')}
                 </div>
                 ${distanceBadge}
             </div>
-            <div id="available-map-${order.id}" class="available-order-map" style="height: 0; overflow: hidden; transition: height 0.3s ease; border-radius: 8px; margin: 8px 0;"></div>
-            <div style="padding: 0.75rem; background: var(--bg-color); border-radius: 8px; margin: 0.5rem 0; border-left: 3px solid #FF9800;">
+            <div id="available-map-${order.id}" class="available-order-map" data-s="sddcb"></div>
+            <div data-s="sa371">
                 <strong>Ödeme Yöntemi:</strong> ${paymentInfo}
             </div>
             <div class="order-payout">
                 <span>Tahmini Kazanç</span>
                 <strong>${(order.payout || 0).toFixed(2)} TL</strong>
-                <button class="btn btn-secondary btn-full toggle-map-btn" data-order-id="${order.id}" data-pickup="${encodeURIComponent(order.pickup || '')}" data-pickup-location="${encodeURIComponent(order.pickupLocation || '')}" data-dropoff="${encodeURIComponent(order.dropoffFullAddress || order.dropoff || '')}" data-dropoff-lat="${order.dropoffLat || ''}" data-dropoff-lng="${order.dropoffLng || ''}" style="margin-top: 0.5rem; font-size: 0.85rem;">
+                <button class="btn btn-secondary btn-full toggle-map-btn" data-order-id="${order.id}" data-pickup="${encodeURIComponent(order.pickup || '')}" data-pickup-location="${encodeURIComponent(order.pickupLocation || '')}" data-dropoff="${encodeURIComponent(order.dropoffFullAddress || order.dropoff || '')}" data-dropoff-lat="${order.dropoffLat || ''}" data-dropoff-lng="${order.dropoffLng || ''}" data-s="sf0af">
                     🗺️ Haritada Göster
                 </button>
-                <button class="btn btn-primary btn-full accept-order-btn" data-order-id="${order.id}" style="margin-top: 0.5rem;">Görevi Kabul Et</button>
+                <button class="btn btn-primary btn-full accept-order-btn" data-order-id="${order.id}" data-s="sfc21">Görevi Kabul Et</button>
             </div>
         </div>
     `;
@@ -498,7 +498,7 @@ function attachAcceptButtonListeners() {
                 }
                 
                 if (!pickCoords && !dropCoords) {
-                    mapDiv.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#E74C3C;font-size:0.9rem;">Adres bulunamadı</div>';
+                    mapDiv.innerHTML = '<div data-s="s8a50">Adres bulunamadı</div>';
                     return;
                 }
                 
@@ -527,7 +527,7 @@ function attachAcceptButtonListeners() {
                 
                 setTimeout(() => miniMap.invalidateSize(), 350);
             } catch (err) {
-                mapDiv.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#E74C3C;font-size:0.9rem;">Harita yüklenemedi</div>';
+                mapDiv.innerHTML = '<div data-s="s8a50">Harita yüklenemedi</div>';
             }
         });
     });
@@ -549,10 +549,10 @@ async function loadAvailableOrders() {
         if (data.message || tasks.length === 0) {
             const message = data.message || "Henüz aktif görev bulunmamaktadır.";
             ordersListContainer.innerHTML = `
-                <div class="empty-state" style="text-align: center; padding: 4rem 2rem;">
-                    <div class="empty-state-icon" style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📦</div>
-                    <div class="empty-state-title" style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">${escHtml(message)}</div>
-                    <div class="empty-state-message" style="font-size: 1rem; color: var(--text-color-light);">Yeni görevler geldiğinde burada görünecektir.</div>
+                <div class="empty-state" data-s="sbb0e">
+                    <div class="empty-state-icon" data-s="seb9a">📦</div>
+                    <div class="empty-state-title" data-s="s877f">${escHtml(message)}</div>
+                    <div class="empty-state-message" data-s="s9204">Yeni görevler geldiğinde burada görünecektir.</div>
                 </div>
             `;
             return;
@@ -578,7 +578,7 @@ async function loadAvailableOrders() {
 
         attachAcceptButtonListeners();
     } catch (error) {
-        ordersListContainer.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Görevler yüklenirken hata oluştu.</p>';
+        ordersListContainer.innerHTML = '<p data-s="sd751">Görevler yüklenirken hata oluştu.</p>';
     }
 }
 
@@ -1120,7 +1120,7 @@ async function initCourierMap(options) {
     const mapContainer = document.getElementById('courier-map');
     if (!mapContainer) return;
     if (typeof L === 'undefined') {
-        mapContainer.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%; color:#E74C3C; text-align:center; padding: 20px;">Harita kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar deneyin.</div>';
+        mapContainer.innerHTML = '<div data-s="sdeb4">Harita kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar deneyin.</div>';
         return;
     }
 
@@ -1174,7 +1174,7 @@ async function initCourierMap(options) {
         }
 
         if (!courierCoords && !pickupCoords && !dropoffCoords) {
-            mapContainer.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%; color:#E74C3C; text-align:center; padding: 20px;">Adresler tam olarak tespit edilemediği için harita gösterilemiyor.<br>Lütfen aşağıdaki adres metinlerini takip edin.</div>';
+            mapContainer.innerHTML = '<div data-s="sdeb4">Adresler tam olarak tespit edilemediği için harita gösterilemiyor.<br>Lütfen aşağıdaki adres metinlerini takip edin.</div>';
             return;
         }
 
@@ -1203,9 +1203,9 @@ async function initCourierMap(options) {
 
         if (uniqueWaypoints.length >= 2) {
             const icons = {
-                courier: L.divIcon({ className: 'courier-map-marker courier-marker', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);">🛵</div>', iconSize: [32, 32], iconAnchor: [16, 16] }),
-                pickup: L.divIcon({ className: 'courier-map-marker pickup-marker', html: '<div style="background:#4CAF50;color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏢</div>', iconSize: [32, 32], iconAnchor: [16, 16] }),
-                dropoff: L.divIcon({ className: 'courier-map-marker dropoff-marker', html: '<div style="background:#E74C3C;color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏠</div>', iconSize: [32, 32], iconAnchor: [16, 16] })
+                courier: L.divIcon({ className: 'courier-map-marker courier-marker', html: '<div data-s="s8d16">🛵</div>', iconSize: [32, 32], iconAnchor: [16, 16] }),
+                pickup: L.divIcon({ className: 'courier-map-marker pickup-marker', html: '<div data-s="s6c44">🏢</div>', iconSize: [32, 32], iconAnchor: [16, 16] }),
+                dropoff: L.divIcon({ className: 'courier-map-marker dropoff-marker', html: '<div data-s="sd579">🏠</div>', iconSize: [32, 32], iconAnchor: [16, 16] })
             };
 
             if (courierCoords) {
@@ -1244,7 +1244,7 @@ async function initCourierMap(options) {
         }
 
     } catch (error) {
-        mapContainer.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%; color:#E74C3C;">Harita yüklenirken beklenmeyen bir hata oluştu.</div>';
+        mapContainer.innerHTML = '<div data-s="s0b3f">Harita yüklenirken beklenmeyen bir hata oluştu.</div>';
         console.error("Harita başlatma hatası:", error);
     }
 }
@@ -1289,7 +1289,7 @@ async function initIdleCourierMap() {
                 : '📍 Konum izni yok, varsayılan merkez gösteriliyor. Aktif görev geldiğinde rota burada otomatik gösterilir.')
             .openPopup();
     } catch (error) {
-        mapContainer.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%; color:#666;">Harita yüklenemedi.</div>';
+        mapContainer.innerHTML = '<div data-s="s438f">Harita yüklenemedi.</div>';
     }
 }
 
@@ -1338,7 +1338,7 @@ function createActiveTaskCard(order) {
             </div>
             
             <div id="route-info" class="courier-route-info"></div>
-            <div class="courier-directions-row" style="margin-bottom: 1rem;">
+            <div class="courier-directions-row" data-s="sc2c0">
                 <button type="button" class="btn btn-secondary btn-open-google-maps" 
                     data-origin="current" 
                     data-destination="${dropoffEnc}" 
@@ -1362,11 +1362,11 @@ function createActiveTaskCard(order) {
                 </div>
             </div>
             
-            <div class="courier-task-payout-box" style="margin-bottom: 0;">
+            <div class="courier-task-payout-box" data-s="s5043">
                 <strong>Bu Görev Kazancı:</strong> <span class="courier-task-payout-amount">${order.payout.toFixed(2)} TL</span>
             </div>
             
-            <div style="padding: 0.75rem; background: var(--bg-color); border-radius: 8px; margin: 0.5rem 0 1rem 0; border-left: 3px solid #FF9800;">
+            <div data-s="s0141">
                 <strong>Müşteri Ödeme Yöntemi:</strong> ${paymentInfo}
             </div>
 
@@ -1530,8 +1530,8 @@ async function loadActiveTasks() {
                 <div class="card-content">
                     <h3 class="checkout-card-title">Aktif Görev Yok</h3>
                     <p>Şu anda teslimat rotanda bekleyen aktif bir görevin bulunmamaktadır.</p>
-                    <div id="courier-map-idle" style="height: 320px; width: 100%; border-radius: 12px; margin: 12px 0; border: 2px solid var(--border-color);"></div>
-                    <a href="/courier/${courierId}/available" class="btn btn-secondary btn-full" style="margin-top: 1rem;">Yeni Görevlere Git</a>
+                    <div id="courier-map-idle" data-s="sa252"></div>
+                    <a href="/courier/${courierId}/available" class="btn btn-secondary btn-full" data-s="sa6cb">Yeni Görevlere Git</a>
                 </div>
             `;
 
@@ -1544,7 +1544,7 @@ async function loadActiveTasks() {
             }, 150);
         }
     } catch (error) {
-        taskContainer.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Aktif görevler yüklenirken hata oluştu.</p>';
+        taskContainer.innerHTML = '<p data-s="sd751">Aktif görevler yüklenirken hata oluştu.</p>';
     }
 }
 
@@ -1700,10 +1700,10 @@ async function loadHistoryData() {
         if (historyOrders.length === 0) {
             if (transactionListContainer) {
                 transactionListContainer.innerHTML = `
-                    <div class="empty-state" style="text-align: center; padding: 4rem 2rem;">
-                        <div class="empty-state-icon" style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📋</div>
-                        <div class="empty-state-title" style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">Henüz teslimat geçmişi bulunmamaktadır.</div>
-                        <div class="empty-state-message" style="font-size: 1rem; color: var(--text-color-light);">Tamamladığınız teslimatlar burada görünecektir.</div>
+                    <div class="empty-state" data-s="sbb0e">
+                        <div class="empty-state-icon" data-s="seb9a">📋</div>
+                        <div class="empty-state-title" data-s="s877f">Henüz teslimat geçmişi bulunmamaktadır.</div>
+                        <div class="empty-state-message" data-s="s9204">Tamamladığınız teslimatlar burada görünecektir.</div>
                     </div>
                 `;
             }
@@ -1732,15 +1732,15 @@ async function loadHistoryData() {
             attachCourierHistoryDetailButtons();
         } else {
             transactionListContainer.innerHTML = `
-                <div class="empty-state" style="text-align: center; padding: 4rem 2rem;">
-                    <div class="empty-state-icon" style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📋</div>
-                    <div class="empty-state-title" style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">Henüz teslimat geçmişi bulunmamaktadır.</div>
-                    <div class="empty-state-message" style="font-size: 1rem; color: var(--text-color-light);">Tamamladığınız teslimatlar burada görünecektir.</div>
+                <div class="empty-state" data-s="sbb0e">
+                    <div class="empty-state-icon" data-s="seb9a">📋</div>
+                    <div class="empty-state-title" data-s="s877f">Henüz teslimat geçmişi bulunmamaktadır.</div>
+                    <div class="empty-state-message" data-s="s9204">Tamamladığınız teslimatlar burada görünecektir.</div>
                 </div>
             `;
         }
     } catch (error) {
-        transactionListContainer.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Geçmiş görevler yüklenirken hata oluştu.</p>';
+        transactionListContainer.innerHTML = '<p data-s="sd751">Geçmiş görevler yüklenirken hata oluştu.</p>';
     }
 }
 
@@ -1765,7 +1765,7 @@ function attachCourierHistoryDetailButtons() {
             if (title) title.textContent = 'Sipariş #' + orderId + ' Detayı';
             const task = await fetchTaskDetail(orderId);
             if (!task) {
-                body.innerHTML = '<p style="color: #E74C3C;">Detay yüklenemedi.</p>';
+                body.innerHTML = '<p data-s="s4f58">Detay yüklenemedi.</p>';
                 return;
             }
             const itemsHtml = (task.items || []).map(i => `

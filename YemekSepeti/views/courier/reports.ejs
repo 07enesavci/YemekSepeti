@@ -1,7 +1,7 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/courier-dashboard.css">
 
-<style>
+<style nonce="<%= cspNonce %>">
 .reports-filter {
     display: flex;
     gap: 1rem;
@@ -398,8 +398,8 @@
 
         <form id="report-filter-form" class="reports-filter">
             <!-- Hidden native inputs for form value -->
-            <input type="date" id="start-date" required style="display:none;">
-            <input type="date" id="end-date" required style="display:none;">
+            <input type="date" id="start-date" required data-hidden>
+            <input type="date" id="end-date" required data-hidden>
 
             <div class="date-picker-group" id="start-date-group">
                 <label>Başlangıç Tarihi</label>
@@ -448,7 +448,7 @@
             </div>
             <div>
                 <button type="button" id="export-excel-btn" class="btn btn-secondary">📥 Rapor İndir</button>
-                <span id="export-status" style="font-size:0.85rem; color: var(--text-color-light); display:block; margin-top:0.3rem;"></span>
+                <span id="export-status" data-s="sc6ac"></span>
             </div>
         </form>
 
@@ -464,7 +464,7 @@
                 </thead>
                 <tbody id="reports-table-body">
                     <tr>
-                        <td colspan="4" style="text-align: center;">Yükleniyor...</td>
+                        <td colspan="4" data-s="s65f9">Yükleniyor...</td>
                     </tr>
                 </tbody>
             </table>
@@ -712,7 +712,7 @@ document.addEventListener('DOMContentLoaded', () => {
     endCalendar.selectDate(today);
 
     async function loadReports(startDate, endDate) {
-        tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Veriler yükleniyor...</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="4" data-s="s65f9">Veriler yükleniyor...</td></tr>';
         try {
             const queryParams = new URLSearchParams();
             if (startDate) queryParams.append('startDate', startDate);
@@ -722,12 +722,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const json = await res.json();
 
             if (!json.success) {
-                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">${escHtml(json.message || 'Hata oluştu')}</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="4" data-s="scafc">${escHtml(json.message || 'Hata oluştu')}</td></tr>`;
                 return;
             }
 
             if (!json.data || json.data.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center;">Bu tarih aralığında veri bulunamadı.</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="4" data-s="s65f9">Bu tarih aralığında veri bulunamadı.</td></tr>`;
                 return;
             }
 
@@ -735,16 +735,16 @@ document.addEventListener('DOMContentLoaded', () => {
             json.data.forEach(row => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td style="font-weight: 600;">${escHtml(row.shop_name || 'Bilinmiyor')}</td>
+                    <td data-s="s21a1">${escHtml(row.shop_name || 'Bilinmiyor')}</td>
                     <td><span class="badge badge-success">${row.delivered_count} İşlem</span></td>
                     <td><span class="badge badge-danger">${row.cancelled_count} İptal</span></td>
-                    <td style="font-weight: bold;">${row.total_tasks}</td>
+                    <td data-s="sc1b0">${row.total_tasks}</td>
                 `;
                 tableBody.appendChild(tr);
             });
         } catch (error) {
             console.error('Rapor yükleme hatası:', error);
-            tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">Veriler çekilirken bir hata oluştu.</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="4" data-s="scafc">Veriler çekilirken bir hata oluştu.</td></tr>`;
         }
     }
 

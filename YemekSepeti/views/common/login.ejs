@@ -52,7 +52,7 @@
                 </form>
 
                 <!-- 2FA Doğrulama Ekranı -->
-                <div id="2fa-section" style="display: none;">
+                <div id="2fa-section" data-hidden>
                     <h2 class="card-title text-center">İki Faktörlü Kimlik Doğrulama</h2>
                     <p class="text-center auth-subtext">Email adresinize gönderilen 6 haneli kodu girin.</p>
                     <form id="verify-2fa-form">
@@ -61,7 +61,7 @@
                             <input type="text" id="2fa-code" class="form-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
                         </div>
                         <button type="submit" class="btn btn-primary btn-full">Doğrula</button>
-                        <button type="button" id="resend-2fa-code" class="btn btn-secondary btn-full" style="margin-top: 10px;">Kodu Tekrar Gönder</button>
+                        <button type="button" id="resend-2fa-code" class="btn btn-secondary btn-full" data-s="se5a6">Kodu Tekrar Gönder</button>
                     </form>
                 </div>
 

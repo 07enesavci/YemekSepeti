@@ -236,7 +236,9 @@ function helmetMiddleware() {
                 // (CDN host'una izin vermek, o CDN'deki HERHANGİ bir pakete izin vermektir.)
                 scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, "https://static.cloudflareinsights.com"],
                 scriptSrcAttr: ["'none'"],
-                styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
+                // Satır içi style="" yasak; JS'in element.style ile yazması (CSSOM) CSP'den etkilenmez
+                styleSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, "https://fonts.googleapis.com", "https://unpkg.com"],
+                styleSrcAttr: ["'none'"],
                 fontSrc: ["'self'", "https://fonts.gstatic.com", "https://unpkg.com"],
                 imgSrc: ["'self'", "data:", "https:", "http:", "blob:"],
                 connectSrc: ["'self'",

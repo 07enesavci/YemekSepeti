@@ -1,23 +1,23 @@
 <link rel="stylesheet" href="/assets/css/pages/order-confirmation.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <div class="container section-padding">
     <div class="order-confirmation-wrapper">
         <div class="order-confirmation-card">
             <div class="confirmation-header">
-                <div class="success-icon" style="color: #FFFFFF !important; opacity: 1 !important;">✓</div>
-                <h1 class="confirmation-title" style="color: #FFFFFF !important; text-shadow: 0px 0px 1px #FFFFFF;">Siparişiniz Oluşturuldu!</h1>
-                <p class="confirmation-subtitle" style="color: #FFFFFF !important; opacity: 1 !important;">Siparişiniz başarıyla alındı ve işleme alındı.</p>
+                <div class="success-icon" data-s="s0c83">✓</div>
+                <h1 class="confirmation-title" data-s="s9185">Siparişiniz Oluşturuldu!</h1>
+                <p class="confirmation-subtitle" data-s="s0c83">Siparişiniz başarıyla alındı ve işleme alındı.</p>
             </div>
 
             <div class="confirmation-content">
                 <div class="info-section">
                     <h2 class="section-title">Sipariş Bilgileri</h2>
-                    <div id="loading-message" style="text-align: center; padding: 2rem; color: #666;">
+                    <div id="loading-message" data-s="s5e91">
                         <p>Sipariş bilgileri yükleniyor...</p>
                     </div>
-                    <div id="order-info" style="display: none;">
+                    <div id="order-info" data-hidden>
                     <div class="info-item">
                         <div class="info-label">
                             <span class="info-icon">📦</span>
@@ -58,18 +58,18 @@
                         <div class="info-value" id="order-date">-</div>
                     </div>
 
-                    <div class="order-status-steps" id="order-status-steps" style="display: none; margin-top: 1.5rem; padding: 1rem; background: var(--bg-accent, #f8f9fa); border-radius: 8px;">
-                        <h3 class="section-title" id="tracking-title" style="font-size: 1rem; margin-bottom: 0.75rem;">Sipariş Takibi</h3>
-                        <p class="status-current-text" id="status-current-text" style="font-weight: 600; margin-bottom: 0.75rem; color: var(--primary, #e74c3c);"></p>
+                    <div class="order-status-steps" id="order-status-steps" data-hidden data-s="s6c5e">
+                        <h3 class="section-title" id="tracking-title" data-s="s16b2">Sipariş Takibi</h3>
+                        <p class="status-current-text" id="status-current-text" data-s="sda72"></p>
                         <div class="status-steps-bar" role="status" aria-live="polite">
                             <div class="status-step" id="step-received"><span class="step-dot"></span><span id="step-received-label">Sipariş alındı</span></div>
                             <div class="status-step" id="step-preparing"><span class="step-dot"></span><span id="step-preparing-label">Hazırlanıyor</span></div>
-                            <div class="status-step" id="step-tobeshipped" style="display: none;"><span class="step-dot"></span><span id="step-tobeshipped-label">Kargoya Verilecek</span></div>
+                            <div class="status-step" id="step-tobeshipped" data-hidden><span class="step-dot"></span><span id="step-tobeshipped-label">Kargoya Verilecek</span></div>
                             <div class="status-step" id="step-ondelivery"><span class="step-dot"></span><span id="step-ondelivery-label"></span></div>
                             <div class="status-step" id="step-delivered"><span class="step-dot"></span><span id="step-delivered-label">Teslim edildi</span></div>
                         </div>
-                        <p class="status-cancelled-msg" id="status-cancelled-msg" style="display: none; color: #dc3545; margin-top: 0.5rem;">Sipariş iptal edildi.</p>
-                        <div id="order-tracking-map" style="display: none; margin-top: 1rem; height: 260px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color, #eee);"></div>
+                        <p class="status-cancelled-msg" id="status-cancelled-msg" data-hidden data-s="sd235">Sipariş iptal edildi.</p>
+                        <div id="order-tracking-map" data-hidden data-s="sa679"></div>
                     </div>
                     </div>
                 </div>
@@ -88,7 +88,7 @@
 function renderKargoTakip(o) {
     if (!o || !o.cargoTrackingNumber) return '';
     if (o.cargoTrackingUrl) {
-        return ' — Takip: <a href="' + escHtml(/^https:\/\//.test(o.cargoTrackingUrl) ? o.cargoTrackingUrl : '#') + '" target="_blank" rel="noopener noreferrer" style="color:#8e44ad;font-weight:700;">' + escHtml(o.cargoTrackingNumber) + '</a>';
+        return ' — Takip: <a href="' + escHtml(/^https:\/\//.test(o.cargoTrackingUrl) ? o.cargoTrackingUrl : '#') + '" target="_blank" rel="noopener noreferrer" data-s="sc6fc">' + escHtml(o.cargoTrackingNumber) + '</a>';
     }
     return ' — Takip: <strong>' + escHtml(o.cargoTrackingNumber) + '</strong>';
 }
@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 cargoDiv.id = 'cargo-tracking-info';
                 cargoDiv.innerHTML = order.cargoCompany
                     ? `<div class="info-item"><div class="info-label"><span class="info-icon">📦</span><span>Kargo Firması</span></div><div class="info-value">${escHtml(order.cargoCompany)}${renderKargoTakip(order)}</div></div>`
-                    : `<div class="info-item" style="background:rgba(142,68,173,0.08);border-radius:8px;padding:0.75rem;"><div class="info-label"><span class="info-icon">📦</span><span style="color:#8e44ad;font-weight:600;">Uzak Mesafe Kargo</span></div><div class="info-value" style="color:#666;">Satıcı kargo bilgilerini güncelleyecek.</div></div>`;
+                    : `<div class="info-item" data-s="s8b4c"><div class="info-label"><span class="info-icon">📦</span><span data-s="s4812">Uzak Mesafe Kargo</span></div><div class="info-value" data-s="s0ce4">Satıcı kargo bilgilerini güncelleyecek.</div></div>`;
                 const stepsEl = document.getElementById('order-status-steps');
                 if (stepsEl) orderInfoEl.insertBefore(cargoDiv, stepsEl);
                 else orderInfoEl.appendChild(cargoDiv);
@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM', maxZoom: 19 }).addTo(map);
                 if (addressLat != null && addressLng != null) L.marker([addressLat, addressLng]).addTo(map).bindPopup('Teslimat adresi');
                 if (courierLat != null && courierLng != null) {
-                    window._orderTrackingMarker = L.marker([courierLat, courierLng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(map).bindPopup('Kurye konumu');
+                    window._orderTrackingMarker = L.marker([courierLat, courierLng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div data-s="s5d79">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(map).bindPopup('Kurye konumu');
                 }
                 setTimeout(function() { map.invalidateSize(); }, 300);
             }
@@ -363,13 +363,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                         var clng = o.courierLongitude != null ? parseFloat(o.courierLongitude) : null;
                         if (clat != null && clng != null && window._orderTrackingMap) {
                             var mapDiv = document.getElementById('order-tracking-map');
-                            if (mapDiv && mapDiv.style.display === 'none') {
+                            if (mapDiv && getComputedStyle(mapDiv).display === 'none') {
                                 mapDiv.style.display = 'block';
                                 setTimeout(function() { window._orderTrackingMap.invalidateSize(); }, 300);
                             }
                             if (window._orderTrackingMarker) window._orderTrackingMarker.setLatLng([clat, clng]);
                             else {
-                                window._orderTrackingMarker = L.marker([clat, clng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(window._orderTrackingMap).bindPopup('Kurye konumu');
+                                window._orderTrackingMarker = L.marker([clat, clng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div data-s="s5d79">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(window._orderTrackingMap).bindPopup('Kurye konumu');
                             }
                         }
                     }
@@ -453,13 +453,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                         var clng = data.courierLng;
                         if (clat != null && clng != null && window._orderTrackingMap) {
                             var mapDiv = document.getElementById('order-tracking-map');
-                            if (mapDiv && mapDiv.style.display === 'none') {
+                            if (mapDiv && getComputedStyle(mapDiv).display === 'none') {
                                 mapDiv.style.display = 'block';
                                 setTimeout(function() { window._orderTrackingMap.invalidateSize(); }, 300);
                             }
                             if (window._orderTrackingMarker) window._orderTrackingMarker.setLatLng([clat, clng]);
                             else {
-                                window._orderTrackingMarker = L.marker([clat, clng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(window._orderTrackingMap).bindPopup('Kurye konumu');
+                                window._orderTrackingMarker = L.marker([clat, clng], { icon: L.divIcon({ className: 'courier-live-marker', html: '<div data-s="s5d79">🛵</div>', iconSize: [28,28], iconAnchor: [14,14] }) }).addTo(window._orderTrackingMap).bindPopup('Kurye konumu');
                             }
                         }
                     }
@@ -473,7 +473,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const loadingEl = document.getElementById('loading-message');
         if (loadingEl) {
             loadingEl.innerHTML = `
-                <div style="color: #dc3545; padding: 1rem; background: #f8d7da; border-radius: 8px; margin-bottom: 1rem;">
+                <div data-s="s0550">
                     <strong>Hata:</strong> ${escHtml(error.message || 'Sipariş bilgileri yüklenirken bir hata oluştu.')}
                 </div>
                 <p>Siparişler sayfasına yönlendiriliyorsunuz...</p>

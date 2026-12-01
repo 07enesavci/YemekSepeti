@@ -202,5 +202,23 @@ describe('tarayıcı: XSS ve CSP', { timeout: 600000 }, () => {
         assert.match(a, /script-src-attr 'none'/);
         assert.match(a, /object-src 'none'/);
         assert.match(a, /base-uri 'self'/);
+        const style = a.match(/style-src ([^;]+)/)[1];
+        assert.doesNotMatch(style, /unsafe-inline|\*/);
+        assert.match(style, /'nonce-/);
+        assert.match(a, /style-src-attr 'none'/);
+    });
+
+    test('CSP: enjekte edilen satır içi stil ve <style> uygulanmaz', async (t) => {
+        if (skip) return t.skip('tarayıcı yok');
+        const s = await session('buyer', null);
+        const r = await s.page.evaluate(async () => {
+            const d = document.createElement('div');
+            d.innerHTML = '<p id="a1" style="color: rgb(1, 2, 3)">x</p><style>#a2 { color: rgb(1, 2, 3) }</style><p id="a2">y</p>';
+            document.body.appendChild(d);
+            await new Promise((res) => setTimeout(res, 100));
+            return ['a1', 'a2'].map((id) => getComputedStyle(document.getElementById(id)).color);
+        });
+        assert.ok(!r.includes('rgb(1, 2, 3)'), r.join());
+        await s.ctx.close();
     });
 });

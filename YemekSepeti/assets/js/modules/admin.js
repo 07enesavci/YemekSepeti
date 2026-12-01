@@ -211,7 +211,7 @@ function saticilariYukleVeListele()
     
     if (typeof saticilariGetir !== 'function') 
     {
-        listeElementi.innerHTML="<p style='color:red;'>Hata: Satıcı verisi alınamadı.</p>";
+        listeElementi.innerHTML="<p data-s='s43fe'>Hata: Satıcı verisi alınamadı.</p>";
         return;
     }
     
@@ -264,7 +264,7 @@ function saticilariYukleVeListele()
             editList.innerHTML="";
             editList.appendChild(saticiCheckboxListesiOlustur('edit-seller-'));
         }
-    }).catch(hata => listeElementi.innerHTML = "<p style='color:red;'>Satıcılar yüklenemedi.</p>");
+    }).catch(hata => listeElementi.innerHTML = "<p data-s='s43fe'>Satıcılar yüklenemedi.</p>");
 }
 
 // Aktif kupon filtresi durumu
@@ -278,7 +278,7 @@ function kuponlariYukleVeListele(filter)
 
     if (typeof kuponlariGetir !== 'function')
     {
-        listeKonteyneri.innerHTML="<p style='color:red;'>Hata: Kupon verisi alınamadı.</p>";
+        listeKonteyneri.innerHTML="<p data-s='s43fe'>Hata: Kupon verisi alınamadı.</p>";
         return;
     }
 
@@ -387,22 +387,22 @@ function kuponlariYukleVeListele(filter)
                 kullanim+=' / Sınırsız';
             }
             
-            html += '<div class="coupon-list-item" style="padding: 1.5rem; margin-bottom: 1rem;">';
-            html +=   '<div class="coupon-info" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">';
+            html += '<div class="coupon-list-item" data-s="s8e89">';
+            html +=   '<div class="coupon-info" data-s="s6e3b">';
             html +=     '<div>';
-            html +=       '<strong style="font-size: 1.2rem; color: var(--primary-color);">' + escHtml(k.code) + '</strong>';
+            html +=       '<strong data-s="s3ec6">' + escHtml(k.code) + '</strong>';
             if (k.description) 
             {
-                html+='<p class="coupon-meta" style="margin: 0.25rem 0;">' + escHtml(k.description) + '</p>';
+                html+='<p class="coupon-meta" data-s="s685a">' + escHtml(k.description) + '</p>';
             }
             html +=     '</div>';
-            html +=     '<div style="text-align: right;">';
-            html +=       '<div style="font-size: 1.5rem; font-weight: bold; color: var(--primary-color);">' + indirimText + '</div>';
-            html +=       '<div class="coupon-meta" style="font-size: 0.85rem;">İndirim</div>';
+            html +=     '<div data-s="s3048">';
+            html +=       '<div data-s="s58f7">' + indirimText + '</div>';
+            html +=       '<div class="coupon-meta" data-s="sae1d">İndirim</div>';
             html +=     '</div>';
             html +=   '</div>';
-            html +=   '<div class="coupon-sellers" style="margin-bottom: 0.5rem;">' + saticilarHtml + '</div>';
-            html+=   '<div class="coupon-meta" style="display: flex; gap: 1rem; font-size: 0.9rem; margin-bottom: 1rem; flex-wrap: wrap;">';
+            html +=   '<div class="coupon-sellers" data-s="s4d14">' + saticilarHtml + '</div>';
+            html+=   '<div class="coupon-meta" data-s="s2fc4">';
             html+=     '<span>Min. Tutar: ' + minTutar + ' TL</span>';
             html+=     '<span>•</span>';
             html+=     '<span>Kullanım: ' + kullanim + '</span>';
@@ -411,7 +411,7 @@ function kuponlariYukleVeListele(filter)
                 html+='<span>•</span><span>Geçerli: ' + gecerlilikTarihi + '</span>';
             }
             html+=   '</div>';
-            html +=   '<div class="coupon-actions" style="display: flex; justify-content: flex-end; gap: 0.5rem;">';
+            html +=   '<div class="coupon-actions" data-s="s4c07">';
             html +=     '<button type="button" class="btn btn-secondary btn-sm btn-edit-coupon" data-id="' + k.id + '" data-code="' + (k.code || '').replace(/"/g, '&quot;') + '" data-description="' + (k.description || '').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" data-discount-type="' + (k.discountType || k.discount_type || 'fixed') + '" data-discount-value="' + (k.discountValue != null ? k.discountValue : k.discount_value) + '" data-min-order="' + (k.minOrderAmount != null ? k.minOrderAmount : k.min_order_amount) + '" data-max-discount="' + (k.maxDiscountAmount != null ? k.maxDiscountAmount : k.max_discount_amount || '') + '" data-seller-ids="' + (Array.isArray(k.sellerIds) ? k.sellerIds.join(',') : (Array.isArray(k.applicable_seller_ids) ? k.applicable_seller_ids.join(',') : '')) + '">Düzenle</button>';
             html +=     '<button class="btn btn-danger btn-sm btn-delete-coupon" data-id="' + k.id + '">Sil</button>';
             html +=   '</div>';
@@ -420,7 +420,7 @@ function kuponlariYukleVeListele(filter)
         listeKonteyneri.innerHTML = html;
     }).catch(hata => {
         console.error(hata);
-        listeKonteyneri.innerHTML = "<p style='color:red;'>Kuponlar yüklenemedi. Veritabanı bağlantısını kontrol edin veya sayfayı yenileyin.</p>";
+        listeKonteyneri.innerHTML = "<p data-s='s43fe'>Kuponlar yüklenemedi. Veritabanı bağlantısını kontrol edin veya sayfayı yenileyin.</p>";
     });
 }
 
@@ -663,7 +663,7 @@ var adminOrdersCache = [];
 
 function adminOrderStatusBadge(status) {
     var s = ADMIN_ORDER_STATUS[status] || { label: status, color: '#374151', bg: '#f3f4f6' };
-    return '<span class="admin-order-badge" style="color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
+    return '<span class="admin-order-badge" data-tone="' + escHtml(s.bg.slice(1)) + '">' + escHtml(s.label) + '</span>';
 }
 
 function adminEscape(str) {
@@ -676,16 +676,16 @@ function adminOrdersYukle() {
     var listEl = document.getElementById('admin-orders-list');
     if (!listEl) return;
     if (typeof window.getAdminOrders !== 'function') {
-        listEl.innerHTML = '<p style="color:#b91c1c;">Sipariş API bulunamadı.</p>';
+        listEl.innerHTML = '<p data-s="s3bcd">Sipariş API bulunamadı.</p>';
         return;
     }
-    listEl.innerHTML = '<p style="color:var(--text-color-light);">Siparişler yükleniyor…</p>';
+    listEl.innerHTML = '<p data-s="sbe35">Siparişler yükleniyor…</p>';
     var opts = { limit: 100 };
     if (adminOrderCurrentGroup && adminOrderCurrentGroup !== 'all') opts.group = adminOrderCurrentGroup;
     if (adminOrderSearch) opts.search = adminOrderSearch;
     window.getAdminOrders(opts).then(function(res) {
         if (!res || !res.success) {
-            listEl.innerHTML = '<p style="color:#b91c1c;">Siparişler yüklenemedi.</p>';
+            listEl.innerHTML = '<p data-s="s3bcd">Siparişler yüklenemedi.</p>';
             return;
         }
         adminOrdersCache = res.data || [];
@@ -697,7 +697,7 @@ function adminOrdersCiz(list) {
     var listEl = document.getElementById('admin-orders-list');
     if (!listEl) return;
     if (!list || list.length === 0) {
-        listEl.innerHTML = '<p style="color:var(--text-color-light);">Bu filtrede sipariş bulunmuyor.</p>';
+        listEl.innerHTML = '<p data-s="sbe35">Bu filtrede sipariş bulunmuyor.</p>';
         return;
     }
     var fmt = window.formatTL || function(n){ return (n||0) + ' ₺'; };
@@ -734,19 +734,19 @@ function adminOrderModalAc(order) {
 
     var itemsHtml = '';
     if (order.items && order.items.length) {
-        itemsHtml = '<ul style="margin:0.4rem 0 0;padding-left:1.1rem;">' + order.items.map(function(it) {
+        itemsHtml = '<ul data-s="s3c46">' + order.items.map(function(it) {
             return '<li>' + adminEscape(it.name) + ' × ' + it.quantity + ' — ' + fmt(it.price * it.quantity) + '</li>';
         }).join('') + '</ul>';
     } else {
-        itemsHtml = '<span style="color:var(--text-color-light);">Kalem bilgisi yok</span>';
+        itemsHtml = '<span data-s="sbe35">Kalem bilgisi yok</span>';
     }
 
     var addrHtml = order.address
         ? adminEscape([order.address.title, order.address.fullAddress, [order.address.district, order.address.city].filter(Boolean).join(', ')].filter(Boolean).join(' — '))
-        : '<span style="color:var(--text-color-light);">Adres yok</span>';
+        : '<span data-s="sbe35">Adres yok</span>';
 
     body.innerHTML =
-        '<div class="admin-order-meta" style="margin-bottom:0.5rem;">Durum: ' + adminOrderStatusBadge(order.status) + '</div>'
+        '<div class="admin-order-meta" data-s="s4d14">Durum: ' + adminOrderStatusBadge(order.status) + '</div>'
         + '<div class="admin-order-meta"><strong>Müşteri:</strong> ' + (order.buyer ? adminEscape(order.buyer.fullname || '-') + (order.buyer.phone ? ' (' + adminEscape(order.buyer.phone) + ')' : '') : '-') + '</div>'
         + '<div class="admin-order-meta"><strong>Satıcı:</strong> ' + (order.seller ? adminEscape(order.seller.shopName || '-') : '-') + '</div>'
         + '<div class="admin-order-meta"><strong>Kurye:</strong> ' + (order.courier ? adminEscape(order.courier.fullname) + (order.courier.phone ? ' (' + adminEscape(order.courier.phone) + ')' : '') : 'Atanmadı') + '</div>'
@@ -908,7 +908,7 @@ var adminFbSelectedId = null;
 
 function adminFbChip(map, key) {
     var s = map[key] || { label: key, color: '#374151', bg: '#f3f4f6' };
-    return '<span class="admin-fb-chip" style="color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
+    return '<span class="admin-fb-chip" data-tone="' + escHtml(s.bg.slice(1)) + '">' + escHtml(s.label) + '</span>';
 }
 
 function adminFeedbackYukle() {
@@ -922,7 +922,7 @@ function adminFeedbackYukle() {
     if (adminFbSearch) opts.search = adminFbSearch;
     window.getAdminFeedback(opts).then(function(res) {
         if (!res || !res.success) {
-            listEl.innerHTML = '<p style="color:#b91c1c;">Talepler yüklenemedi.</p>';
+            listEl.innerHTML = '<p data-s="s3bcd">Talepler yüklenemedi.</p>';
             return;
         }
         adminFbCache = res.data || [];
@@ -974,7 +974,7 @@ function adminFbModalAc(fb) {
     var who = fb.user ? adminEscape(fb.user.fullname || '-') + (fb.user.email ? ' (' + adminEscape(fb.user.email) + ')' : '') : '-';
     body.innerHTML =
         '<div class="admin-fb-meta">' + adminFbChip(ADMIN_FB_TYPE, fb.type) + ' &nbsp; ' + adminFbChip(ADMIN_FB_STATUS, fb.status) + '</div>'
-        + '<div class="admin-fb-meta" style="margin-top:0.5rem;"><strong>Gönderen:</strong> ' + (ADMIN_FB_ROLE[fb.role] || fb.role) + ' — ' + who + '</div>'
+        + '<div class="admin-fb-meta" data-s="sfc21"><strong>Gönderen:</strong> ' + (ADMIN_FB_ROLE[fb.role] || fb.role) + ' — ' + who + '</div>'
         + '<div class="admin-fb-meta"><strong>Konu:</strong> ' + adminEscape(fb.subject) + '</div>'
         + '<div class="admin-fb-meta"><strong>Mesaj:</strong><br>' + adminEscape(fb.message).replace(/\n/g, '<br>') + '</div>';
     if (noteEl) noteEl.value = fb.adminNote || '';

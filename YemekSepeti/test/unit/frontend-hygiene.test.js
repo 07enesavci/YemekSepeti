@@ -22,6 +22,14 @@ test('console.log yok (sipariş/adres verisi tarayıcı konsoluna yazılıyordu)
     assert.deepEqual(matches([...scripts, ...views], /console\.(log|debug|info)\(/), []);
 });
 
+test('HTML içinde style="" yok (CSP style-src-attr none: tarayıcı uygulamaz)', () => {
+    assert.deepEqual(matches([...scripts, ...views], /(^|[^-\w])style=["'\\]/), []);
+});
+
+test('<style> blokları nonce taşır', () => {
+    assert.deepEqual(matches(views, /<style(?![^>]*nonce)/), []);
+});
+
 test('tüm tarayıcı betikleri sözdizimi olarak geçerli', () => {
     for (const f of scripts) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(f, 'utf8'), { filename: rel(f) }), rel(f));
 });

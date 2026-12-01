@@ -7,15 +7,15 @@
         <p>Güvenilir aşçılardan, taze ve sağlıklı ev yemeklerini keşfedin.</p>
         <div class="hero-search hero-search-with-history">
             <input type="text" id="hero-search-input" class="form-input" placeholder="Yemek veya mutfak arayın..." autocomplete="off" aria-label="Yemek veya mutfak ara">
-            <button type="button" id="hero-search-button" class="btn btn-primary" style="display: inline-flex; align-items: center; justify-content: center;" aria-label="Ara">Bul</button>
-            <div id="search-history-dropdown" class="search-history-dropdown" role="listbox" aria-label="Son aramalar" style="display: none;"></div>
+            <button type="button" id="hero-search-button" class="btn btn-primary" data-s="s0c84" aria-label="Ara">Bul</button>
+            <div id="search-history-dropdown" class="search-history-dropdown" role="listbox" aria-label="Son aramalar" data-hidden></div>
         </div>
     </div>
 </section>
 
-<section class="container section-padding" style="background: transparent;">
+<section class="container section-padding" data-s="s529a">
     <!-- Fırsatlar/Kuponlar Banner -->
-    <div class="promotions-banner" id="promotions-banner" title="Kuponlarımı gör" style="cursor: pointer;">
+    <div class="promotions-banner" id="promotions-banner" title="Kuponlarımı gör" data-s="s74fa">
         <div class="promotions-wrapper">
             <div class="promotions-track" id="promotions-track">
                 <!-- JS tarafından doldurulur (home.js initPromotionsBanner) -->
@@ -95,14 +95,14 @@
                     </div>
                     
                     <!-- Filtreleri Temizle -->
-                    <button type="button" id="clear-filters" class="btn btn-secondary btn-full" style="margin-top: 1rem;">Filtreleri Temizle</button>
+                    <button type="button" id="clear-filters" class="btn btn-secondary btn-full" data-s="sa6cb">Filtreleri Temizle</button>
                 </div>
             </div>
         </aside>
         
         <!-- Sağ Taraf: Restoranlar -->
         <div class="restaurants-content">
-            <div class="results-header" id="results-header" style="display: none;">
+            <div class="results-header" id="results-header" data-hidden>
                 <span><strong id="results-count">0</strong> restoran bulundu</span>
             </div>
             <div class="featured-grid" id="restaurants-container">

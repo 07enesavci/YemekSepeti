@@ -59,7 +59,7 @@
     display: flex;
     border-bottom: 2px solid var(--border-color);
     margin-bottom: 2.5rem;
-    
+
     /* Vitrinin altından başlasın */
     padding-top: 5rem; 
     position: relative;
@@ -112,7 +112,7 @@
     font-size: 1rem;
 }
 
-.review-rating span[style*="color: #FFA500"] {
+.review-rating span[data-s="sf22e"] {
     color: #FFA500 !important;
 }
 
@@ -144,37 +144,37 @@
     .seller-banner {
         height: 180px;
     }
-    
+
     .seller-info-container {
         margin-top: -40px;
     }
-    
+
     .seller-details {
         flex-direction: column;
         align-items: center;
         text-align: center;
         gap: 1rem;
     }
-    
+
     .seller-logo {
         width: 100px;
         height: 100px;
     }
-    
+
     .seller-info h1 {
         font-size: 2rem;
     }
-    
+
     .tabs {
         padding-top: 3rem;
         flex-wrap: wrap;
     }
-    
+
     .tab-link {
         font-size: 1.25rem;
         padding: 0.5rem 1rem;
     }
-    
+
     .menu-category-title {
         font-size: 1.75rem;
     }
@@ -184,25 +184,25 @@
     .seller-banner {
         height: 150px;
     }
-    
+
     .seller-logo {
         width: 80px;
         height: 80px;
     }
-    
+
     .seller-info h1 {
         font-size: 1.75rem;
     }
-    
+
     .seller-info p {
         font-size: 1rem;
     }
-    
+
     .tab-link {
         font-size: 1.1rem;
         padding: 0.5rem 0.75rem;
     }
-    
+
     .menu-category-title {
         font-size: 1.5rem;
     }

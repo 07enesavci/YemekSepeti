@@ -1,8 +1,8 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/courier-available.css">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
 <script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 
@@ -16,7 +16,7 @@
         <p class="panel-subtitle">Yakınındaki teslimat bekleyen siparişler.</p>
         
         <div class="available-orders-list">
-            <p class="text-muted" style="text-align: center; padding: 2rem;">Yükleniyor...</p>
+            <p class="text-muted" data-s="see32">Yükleniyor...</p>
         </div> 
     </main> 
 </div>

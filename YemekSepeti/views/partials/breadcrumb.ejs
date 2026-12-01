@@ -31,13 +31,13 @@
 %>
 
 <% if (breadcrumbs.length > 1) { %>
-    <nav class="breadcrumb-nav" style="margin-bottom: 1rem; font-size: 0.9rem; color: #888;">
+    <nav class="breadcrumb-nav" data-s="s23ff">
         <% breadcrumbs.forEach((crumb, index) => { %>
             <% if (index < breadcrumbs.length - 1) { %>
-                <a href="<%= crumb.url %>" style="color: #FF6B35; text-decoration: none;"><%= crumb.name %></a> 
-                <span style="margin: 0 5px;">/</span>
+                <a href="<%= crumb.url %>" data-s="s293a"><%= crumb.name %></a> 
+                <span data-s="sa16a">/</span>
             <% } else { %>
-                <span style="color: #333; font-weight: 500;"><%= crumb.name %></span>
+                <span data-s="s0618"><%= crumb.name %></span>
             <% } %>
         <% }); %>
     </nav>

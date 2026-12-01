@@ -6,7 +6,7 @@
     <h1 class="section-title">Cüzdan & Kuponlar</h1>
 
     <div class="profile-layout">
-        
+
         <aside class="profile-sidebar">
             <nav class="profile-nav">
                 <ul>
@@ -22,7 +22,7 @@
         </aside>
 
         <div class="profile-content">
-            
+
             <!-- Cüzdan Bölümü -->
             <section id="wallet-section" class="profile-section active">
                 <div class="card">
@@ -35,17 +35,17 @@
                             </div>
                             <button class="btn btn-primary" id="load-money-btn">+ Para Yükle</button>
                         </div>
-                        
-                        <h4 style="margin-bottom: 1rem;">Bakiye Geçmişi</h4>
-                        <div id="wallet-transactions" style="min-height: 200px;">
-                            <p class="text-muted" style="text-align: center; padding: 2rem;">Yükleniyor...</p>
+
+                        <h4 data-s="sc2c0">Bakiye Geçmişi</h4>
+                        <div id="wallet-transactions" data-s="sda30">
+                            <p class="text-muted" data-s="see32">Yükleniyor...</p>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- Para çekme -->
-            <section id="withdraw-section" class="profile-section active" style="margin-top: 1.5rem;">
+            <section id="withdraw-section" class="profile-section active" data-s="s1d30">
                 <div class="card">
                     <div class="card-content">
                         <h3 class="checkout-card-title">Para Çek</h3>
@@ -72,7 +72,7 @@
             </section>
 
             <!-- Kayıtlı kartlar -->
-            <section id="payment-cards-section" class="payment-cards-section" style="margin-top: 1.5rem;">
+            <section id="payment-cards-section" class="payment-cards-section" data-s="s1d30">
                 <div class="card payment-cards-card">
                     <div class="card-content">
                         <div class="payment-cards-header">
@@ -92,7 +92,7 @@
                                         <div class="cc-anim-highlight hl-hidden" id="wallet-cc-highlight"></div>
                                         <section class="cc-anim-front">
                                             <div class="cc-anim-header">
-                                                <span style="font-size:13px;opacity:.85;">Kredi Kartı</span>
+                                                <span data-s="sfe9f">Kredi Kartı</span>
                                                 <svg xmlns="http://www.w3.org/2000/svg" height="36" width="54" viewBox="-96 -98.908 832 593.448">
                                                     <path fill="#ff5f00" d="M224.833 42.298h190.416v311.005H224.833z"/>
                                                     <path d="M244.446 197.828a197.448 197.448 0 0175.54-155.475 197.777 197.777 0 100 311.004 197.448 197.448 0 01-75.54-155.53z" fill="#eb001b"/>
@@ -108,11 +108,11 @@
                                             <div class="cc-anim-footer">
                                                 <div>
                                                     <div class="cc-anim-section-title">Kart Sahibi</div>
-                                                    <div id="wallet-cc-holder" style="text-transform:uppercase;font-size:14px;">Ad Soyad</div>
+                                                    <div id="wallet-cc-holder" data-s="sc6cc">Ad Soyad</div>
                                                 </div>
                                                 <div>
                                                     <div class="cc-anim-section-title">SKT</div>
-                                                    <span id="wallet-cc-month" style="font-size:14px;">AA</span>/<span id="wallet-cc-year" style="font-size:14px;">YY</span>
+                                                    <span id="wallet-cc-month" data-s="s0585">AA</span>/<span id="wallet-cc-year" data-s="s0585">YY</span>
                                                 </div>
                                             </div>
                                         </section>
@@ -162,12 +162,12 @@
             </section>
 
             <!-- Kuponlar Bölümü -->
-            <section id="coupons-section" style="margin-top: 1.5rem;">
+            <section id="coupons-section" data-s="s1d30">
                 <div class="card">
                     <div class="card-content">
                         <h3 class="checkout-card-title">Kuponlarım</h3>
                         <div class="coupon-list" id="coupons-list">
-                            <p class="text-muted" style="text-align: center; padding: 2rem;">Yükleniyor...</p>
+                            <p class="text-muted" data-s="see32">Yükleniyor...</p>
                         </div>
                     </div>
                 </div>
@@ -178,7 +178,7 @@
 </div>
 
 <!-- Para Yükleme Modal -->
-<div id="topup-modal-overlay" class="topup-modal-overlay" style="display:none;">
+<div id="topup-modal-overlay" class="topup-modal-overlay" data-hidden>
     <div class="topup-modal">
         <div class="topup-modal-header">
             <h3>💳 Para Yükle</h3>
@@ -199,7 +199,7 @@
                     <label for="topup-custom-input" class="form-label">veya manuel tutar girin (₺)</label>
                     <input type="number" id="topup-custom-input" class="form-input" min="10" max="5000" step="0.01" placeholder="Tutar (min 10, max 5.000)" autocomplete="off">
                 </div>
-                <div class="topup-selected-amount" id="topup-selected-display" style="display:none;">
+                <div class="topup-selected-amount" id="topup-selected-display" hidden>
                     Yüklenecek: <strong id="topup-selected-value">0,00 ₺</strong>
                 </div>
             </div>
@@ -215,22 +215,22 @@
                 <!-- Kayıtlı Kart Seçimi -->
                 <div class="topup-tab-content active" id="topup-saved-tab">
                     <div id="topup-saved-cards-list" class="topup-saved-cards">
-                        <p class="text-muted" style="text-align:center;padding:1rem;">Yükleniyor…</p>
+                        <p class="text-muted" data-s="s8d27">Yükleniyor…</p>
                     </div>
-                    <div class="form-group" id="topup-saved-cvc-group" style="display:none;">
+                    <div class="form-group" id="topup-saved-cvc-group" hidden>
                         <label for="topup-saved-cvc" class="form-label">CVC</label>
-                        <input type="password" id="topup-saved-cvc" class="form-input" maxlength="4" placeholder="•••" autocomplete="off" inputmode="numeric" style="max-width:120px;">
+                        <input type="password" id="topup-saved-cvc" class="form-input" maxlength="4" placeholder="•••" autocomplete="off" inputmode="numeric" data-s="s376c">
                     </div>
                 </div>
 
                 <!-- Yeni Kart Girişi -->
-                <div class="topup-tab-content" id="topup-new-tab" style="display:none;">
-                    <div class="cc-anim-wrapper" style="margin-bottom: 1.5rem;">
+                <div class="topup-tab-content" id="topup-new-tab" hidden>
+                    <div class="cc-anim-wrapper" data-s="s92cb">
                         <section class="cc-anim-card" id="topup-cc-card">
                             <div class="cc-anim-highlight hl-hidden" id="topup-cc-highlight"></div>
                             <section class="cc-anim-front">
                                 <div class="cc-anim-header">
-                                    <span style="font-size:13px;opacity:.85;">Kredi Kartı</span>
+                                    <span data-s="sfe9f">Kredi Kartı</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" height="36" width="54" viewBox="-96 -98.908 832 593.448">
                                         <path fill="#ff5f00" d="M224.833 42.298h190.416v311.005H224.833z"/>
                                         <path d="M244.446 197.828a197.448 197.448 0 0175.54-155.475 197.777 197.777 0 100 311.004 197.448 197.448 0 01-75.54-155.53z" fill="#eb001b"/>
@@ -246,11 +246,11 @@
                                 <div class="cc-anim-footer">
                                     <div>
                                         <div class="cc-anim-section-title">Kart Sahibi</div>
-                                        <div id="topup-cc-holder" style="text-transform:uppercase;font-size:14px;">Ad Soyad</div>
+                                        <div id="topup-cc-holder" data-s="sc6cc">Ad Soyad</div>
                                     </div>
                                     <div>
                                         <div class="cc-anim-section-title">SKT</div>
-                                        <span id="topup-cc-month" style="font-size:14px;">AA</span>/<span id="topup-cc-year" style="font-size:14px;">YY</span>
+                                        <span id="topup-cc-month" data-s="s0585">AA</span>/<span id="topup-cc-year" data-s="s0585">YY</span>
                                     </div>
                                 </div>
                             </section>
@@ -287,13 +287,13 @@
         <div class="topup-modal-footer">
             <button type="button" class="btn btn-primary topup-submit-btn" id="topup-submit-btn" disabled>
                 <span class="topup-submit-text">Para Yükle</span>
-                <span class="topup-submit-spinner" style="display:none;">⏳ İşleniyor...</span>
+                <span class="topup-submit-spinner" hidden>⏳ İşleniyor...</span>
             </button>
         </div>
     </div>
 </div>
 
-<style>
+<style nonce="<%= cspNonce %>">
 /* Para Yükleme Modal Stilleri */
 .topup-modal-overlay {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;

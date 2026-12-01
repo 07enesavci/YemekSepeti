@@ -25,9 +25,9 @@ function createFloatingCartHTML() {
                     <div class="floating-cart-empty-icon">🛒</div>
                     <p>Sepetiniz boş</p>
                 </div>
-                <div class="floating-cart-items" id="floating-cart-items" style="display: none;"></div>
+                <div class="floating-cart-items" id="floating-cart-items" data-hidden></div>
             </div>
-            <div class="floating-cart-footer" id="floating-cart-footer" style="display: none;">
+            <div class="floating-cart-footer" id="floating-cart-footer" data-hidden>
                 <div class="floating-cart-summary">
                     <div class="floating-cart-summary-row">
                         <span>Ara Toplam</span>

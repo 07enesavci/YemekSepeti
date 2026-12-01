@@ -17,45 +17,45 @@
                     <div class="form-group profile-images">
                         <div class="image-uploader">
                             <label class="form-label">Dükkan Logosu</label>
-                            <div style="margin-bottom: 10px;">
-                                <label style="margin-right: 20px; cursor: pointer;">
+                            <div data-s="s39ae">
+                                <label data-s="s22b0">
                                     <input type="radio" name="logo-option" value="file" id="logo-option-file" checked> Dosya Seç
                                 </label>
-                                <label style="cursor: pointer;">
+                                <label data-s="s74fa">
                                     <input type="radio" name="logo-option" value="url" id="logo-option-url"> URL Gir
                                 </label>
                             </div>
                             <img src="" alt="Logo" id="logo-preview" class="logo-preview">
                             <div id="logo-file-container">
                                 <input type="file" id="logo-upload" class="file-input">
-                                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                <div data-s="sc791">
                                     <label for="logo-upload" class="btn btn-secondary btn-sm">Resim Seç</label>
-                                    <button type="button" id="remove-logo-btn" class="btn btn-secondary btn-sm" style="display: none;">Kaldır</button>
+                                    <button type="button" id="remove-logo-btn" class="btn btn-secondary btn-sm" data-hidden>Kaldır</button>
                                 </div>
                             </div>
-                            <div id="logo-url-container" style="display: none; margin-top: 10px;">
+                            <div id="logo-url-container" data-hidden data-s="se5a6">
                                 <input type="url" id="logo-url-input" class="form-input" placeholder="https://example.com/logo.jpg">
                             </div>
                         </div>
                         <div class="image-uploader">
                             <label class="form-label">Dükkan Banner (Kapak Resmi)</label>
-                            <div style="margin-bottom: 10px;">
-                                <label style="margin-right: 20px; cursor: pointer;">
+                            <div data-s="s39ae">
+                                <label data-s="s22b0">
                                     <input type="radio" name="banner-option" value="file" id="banner-option-file" checked> Dosya Seç
                                 </label>
-                                <label style="cursor: pointer;">
+                                <label data-s="s74fa">
                                     <input type="radio" name="banner-option" value="url" id="banner-option-url"> URL Gir
                                 </label>
                             </div>
                             <img src="" alt="Banner" id="banner-preview" class="banner-preview">
                             <div id="banner-file-container">
                                 <input type="file" id="banner-upload" class="file-input">
-                                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                <div data-s="sc791">
                                     <label for="banner-upload" class="btn btn-secondary btn-sm">Resim Seç</label>
-                                    <button type="button" id="remove-banner-btn" class="btn btn-secondary btn-sm" style="display: none;">Kaldır</button>
+                                    <button type="button" id="remove-banner-btn" class="btn btn-secondary btn-sm" data-hidden>Kaldır</button>
                                 </div>
                             </div>
-                            <div id="banner-url-container" style="display: none; margin-top: 10px;">
+                            <div id="banner-url-container" data-hidden data-s="se5a6">
                                 <input type="url" id="banner-url-input" class="form-input" placeholder="https://example.com/banner.jpg">
                             </div>
                         </div>
@@ -90,114 +90,114 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="display:flex; align-items:center; gap:0.5rem;">
+                        <label class="form-label" data-s="s6450">
                             🕒 Çalışma Saatleri
-                            <span class="text-muted" style="font-size:0.8rem; font-weight:normal;">(Otomatik aç/kapa)</span>
+                            <span class="text-muted" data-s="sd94e">(Otomatik aç/kapa)</span>
                         </label>
-                        <p class="text-muted" style="font-size:0.85rem; margin:0 0 0.75rem 0;">
+                        <p class="text-muted" data-s="sd289">
                             Açık günleri ve saatleri belirleyin. Sistem her dakika kontrol edip dükkanınızı otomatik açıp kapatır.
                         </p>
-                        <div id="schedule-editor" style="background:var(--bg-color, #f8fafc); border:1px solid var(--border-color, #e2e8f0); border-radius:10px; padding:1rem;">
-                            <p class="text-muted" style="margin:0; text-align:center; color:#94a3b8;">Yükleniyor...</p>
+                        <div id="schedule-editor" data-s="s2eea">
+                            <p class="text-muted" data-s="s07b7">Yükleniyor...</p>
                         </div>
-                        <label class="form-check" style="display:flex; align-items:center; gap:0.5rem; margin-top:0.75rem; cursor:pointer;">
+                        <label class="form-check" data-s="s9547">
                             <input type="checkbox" id="schedule-auto-toggle" checked>
                             <span>Saatlere göre otomatik açıp kapat (kapatırsanız manuel kontrol)</span>
                         </label>
                     </div>
 
                     <!-- Teslimat Yarıçapı -->
-                    <div class="form-group" style="margin-top: 0.5rem;">
-                        <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="form-group" data-s="sfc21">
+                        <label class="form-label" data-s="s6450">
                             📍 Teslimat Yarıçapı
                         </label>
-                        <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+                        <p class="text-muted" data-s="s2c01">
                             Müşterilerinizin sizi görebileceği maksimum mesafeyi belirleyin. <strong>0 = Sınırsız</strong> (Tüm Türkiye'ye açık)
                         </p>
-                        <div style="background: var(--bg-color, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 1.5rem; position: relative;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-                                <span id="radius-label" style="font-size: 1.5rem; font-weight: 800; color: var(--primary-color, #dc2626);">Sınırsız</span>
-                                <span id="radius-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 20px; letter-spacing: 0.3px;">TÜM TÜRKİYE</span>
+                        <div data-s="s9e23">
+                            <div data-s="s113e">
+                                <span id="radius-label" data-s="s7a65">Sınırsız</span>
+                                <span id="radius-badge" data-s="s1b43">TÜM TÜRKİYE</span>
                             </div>
-                            <input type="range" id="delivery-radius" min="0" max="500" step="10" value="0" style="width: 100%; accent-color: var(--primary-color, #dc2626); height: 8px; cursor: pointer;">
-                            <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
-                                <span style="font-size: 0.75rem; color: #94a3b8;">0 (Sınırsız)</span>
-                                <span style="font-size: 0.75rem; color: #94a3b8;">250 km</span>
-                                <span style="font-size: 0.75rem; color: #94a3b8;">500 km</span>
+                            <input type="range" id="delivery-radius" min="0" max="500" step="10" value="0" data-s="s0a76">
+                            <div data-s="sf1d3">
+                                <span data-s="sa37d">0 (Sınırsız)</span>
+                                <span data-s="sa37d">250 km</span>
+                                <span data-s="sa37d">500 km</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-group" style="margin-top: 1rem;">
-                        <label class="form-check" style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
-                            <input type="checkbox" id="pickup-enabled" checked style="margin-top: 0.2rem;">
+                    <div class="form-group" data-s="sa6cb">
+                        <label class="form-check" data-s="s7107">
+                            <input type="checkbox" id="pickup-enabled" checked data-s="s98bf">
                             <span><strong>Gel Al</strong> siparişlerini kabul et — müşteriler siparişi restorandan teslim alabilir (veritabanında saklanır).</span>
                         </label>
                     </div>
 
-                    <div class="form-group" style="margin-top: 0.75rem;">
-                        <label class="form-check" style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
-                            <input type="checkbox" id="uzak-mesafe-enabled" style="margin-top: 0.2rem;">
+                    <div class="form-group" data-s="s3666">
+                        <label class="form-check" data-s="s7107">
+                            <input type="checkbox" id="uzak-mesafe-enabled" data-s="s98bf">
                             <span><strong>Uzak Mesafe Kargo</strong> — zeytinyağı, kuruyemiş gibi ürünleri kargo ile Türkiye geneline gönder. Açıkken menüde "Uzak Mesafe" ürün ekleyebilirsin.</span>
                         </label>
                     </div>
 
                     <!-- Kargo Ücretlendirme Ayarları -->
-                    <div id="cargo-pricing-settings" class="form-group" style="margin-top: 0.75rem; padding: 1rem; border: 1px solid rgba(124,58,237,0.25); border-radius: 10px; background: rgba(124,58,237,0.05); display: none;">
-                        <h4 style="margin: 0 0 0.75rem; color: #7c3aed; font-size: 0.95rem;">📦 Kargo Ücretlendirmesi</h4>
+                    <div id="cargo-pricing-settings" class="form-group" data-hidden data-s="sdbe6">
+                        <h4 data-s="se87d">📦 Kargo Ücretlendirmesi</h4>
 
-                        <div style="margin-bottom: 0.75rem;">
-                            <label for="cargo-pricing-mode" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Ücret Modu</label>
-                            <select id="cargo-pricing-mode" class="form-input" style="width: 100%;">
+                        <div data-s="s9420">
+                            <label for="cargo-pricing-mode" data-s="s2d4f">Ücret Modu</label>
+                            <select id="cargo-pricing-mode" class="form-input" data-s="s1600">
                                 <option value="free">Ücretsiz Kargo</option>
                                 <option value="flat">Sabit Kargo Ücreti</option>
                                 <option value="by_region">Mesafe Bazlı Ücret</option>
                             </select>
                         </div>
 
-                        <div id="cargo-flat-fields" style="display: none;">
-                            <div style="margin-bottom: 0.75rem;">
-                                <label for="cargo-fee" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;" id="cargo-fee-label">Kargo Ücreti (₺)</label>
-                                <input type="number" id="cargo-fee" class="form-input" min="0" step="0.01" placeholder="Örn. 49.90" style="width: 100%;">
+                        <div id="cargo-flat-fields" data-hidden>
+                            <div data-s="s9420">
+                                <label for="cargo-fee" data-s="s2d4f" id="cargo-fee-label">Kargo Ücreti (₺)</label>
+                                <input type="number" id="cargo-fee" class="form-input" min="0" step="0.01" placeholder="Örn. 49.90" data-s="s1600">
                             </div>
-                            <div id="cargo-per-km-wrap" style="margin-bottom: 0.75rem; display: none;">
-                                <label for="cargo-fee-per-100km" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Her 100 km için ek ücret (₺)</label>
-                                <input type="number" id="cargo-fee-per-100km" class="form-input" min="0" step="0.01" placeholder="Örn. 10.00" style="width: 100%;">
-                                <small style="color: #64748b; font-size: 0.78rem;">Toplam = taban ücret + (mesafe / 100 km, yukarı yuvarlanır) × bu ücret.</small>
+                            <div id="cargo-per-km-wrap" data-hidden data-s="s9420">
+                                <label for="cargo-fee-per-100km" data-s="s2d4f">Her 100 km için ek ücret (₺)</label>
+                                <input type="number" id="cargo-fee-per-100km" class="form-input" min="0" step="0.01" placeholder="Örn. 10.00" data-s="s1600">
+                                <small data-s="sb368">Toplam = taban ücret + (mesafe / 100 km, yukarı yuvarlanır) × bu ücret.</small>
                             </div>
                             <div>
-                                <label for="cargo-free-threshold" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Ücretsiz Kargo Eşiği (₺)</label>
-                                <input type="number" id="cargo-free-threshold" class="form-input" min="0" step="0.01" placeholder="0 = kapalı" style="width: 100%;">
-                                <small style="color: #64748b; font-size: 0.78rem;">Bu tutar ve üzeri sepetlerde kargo ücretsiz olur. 0 girerseniz kapalı kalır.</small>
+                                <label for="cargo-free-threshold" data-s="s2d4f">Ücretsiz Kargo Eşiği (₺)</label>
+                                <input type="number" id="cargo-free-threshold" class="form-input" min="0" step="0.01" placeholder="0 = kapalı" data-s="s1600">
+                                <small data-s="sb368">Bu tutar ve üzeri sepetlerde kargo ücretsiz olur. 0 girerseniz kapalı kalır.</small>
                             </div>
                         </div>
 
-                        <hr style="border: none; border-top: 1px solid rgba(124,58,237,0.15); margin: 1rem 0;">
-                        <div style="margin-bottom: 0.75rem;">
-                            <label for="cargo-regions" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Gönderim Yapılan İller</label>
-                            <input type="text" id="cargo-regions" class="form-input" placeholder="Örn. İstanbul, Ankara, İzmir (boş = tüm Türkiye)" style="width: 100%;">
-                            <small style="color: #64748b; font-size: 0.78rem;">Virgülle ayırın. Boş bırakırsanız tüm Türkiye'ye gönderim yapılır.</small>
+                        <hr data-s="s40d3">
+                        <div data-s="s9420">
+                            <label for="cargo-regions" data-s="s2d4f">Gönderim Yapılan İller</label>
+                            <input type="text" id="cargo-regions" class="form-input" placeholder="Örn. İstanbul, Ankara, İzmir (boş = tüm Türkiye)" data-s="s1600">
+                            <small data-s="sb368">Virgülle ayırın. Boş bırakırsanız tüm Türkiye'ye gönderim yapılır.</small>
                         </div>
                         <div>
-                            <label for="cargo-max-distance" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Azami Kargo Mesafesi (km)</label>
-                            <input type="number" id="cargo-max-distance" class="form-input" min="0" step="1" placeholder="0 = sınırsız" style="width: 100%;">
-                            <small style="color: #64748b; font-size: 0.78rem;">Bu mesafeden uzak adreslere kargo gönderilmez. 0 = sınırsız.</small>
+                            <label for="cargo-max-distance" data-s="s2d4f">Azami Kargo Mesafesi (km)</label>
+                            <input type="number" id="cargo-max-distance" class="form-input" min="0" step="1" placeholder="0 = sınırsız" data-s="s1600">
+                            <small data-s="sb368">Bu mesafeden uzak adreslere kargo gönderilmez. 0 = sınırsız.</small>
                         </div>
                     </div>
 
-                    <div class="form-group" style="margin-top: 0.75rem;">
-                        <label class="form-check" style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
-                            <input type="checkbox" id="has-own-couriers-toggle" style="margin-top: 0.2rem;">
+                    <div class="form-group" data-s="s3666">
+                        <label class="form-check" data-s="s7107">
+                            <input type="checkbox" id="has-own-couriers-toggle" data-s="s98bf">
                             <span><strong>Kendi Kuryem Var</strong> — Zincir restoran gibi kendi kurye kadronuz varsa açın. Siparişlerde havuza göndermek yerine kendi kuryenizi seçebilirsiniz. Açıldığında sidebar'da "Kurye Yönetimi" sayfası görünür.</span>
                         </label>
                     </div>
                     
                     <button type="submit" class="btn btn-primary">Profili Güncelle</button>
                     
-                    <hr class="divider" style="margin: 2rem 0 1rem;">
+                    <hr class="divider" data-s="sd83a">
                     <div class="form-group">
-                        <h4 style="margin-bottom: 0.5rem; color: #c0392b;">Hesap ve Kişisel Veriler</h4>
-                            <p class="text-muted" style="margin-bottom: 0.75rem; font-size: 0.9rem;">
+                        <h4 data-s="s6139">Hesap ve Kişisel Veriler</h4>
+                            <p class="text-muted" data-s="s4330">
                                 KVKK kapsamında hakkınızda tuttuğumuz verileri indirebilir veya hesabınızı silebilirsiniz. Silme işlemi geri alınamaz; kişisel verileriniz anonimleştirilir.
                             </p>
                             <div class="account-privacy-actions">

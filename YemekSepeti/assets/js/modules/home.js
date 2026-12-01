@@ -57,7 +57,7 @@ async function loadRestaurants(append) {
     const featuredGrid = document.querySelector('#restaurants-container') || document.querySelector('.featured-grid');
     if (!featuredGrid) return;
     if (!append) {
-        featuredGrid.innerHTML = '<p style="text-align: center; padding: 2rem;">Yükleniyor...</p>';
+        featuredGrid.innerHTML = '<p data-s="see32">Yükleniyor...</p>';
         allRestaurants = [];
         homePageOffset = 0;
         homePageHasMore = true;
@@ -84,7 +84,7 @@ async function loadRestaurants(append) {
         let sellers = (data && data.sellers && Array.isArray(data.sellers)) ? data.sellers : (Array.isArray(data) ? data : (data && data.data && Array.isArray(data.data) ? data.data : []));
         homePageHasMore = !!(data && data.hasMore);
         if (!append && sellers.length === 0) {
-            featuredGrid.innerHTML = '<div style="text-align: center; padding: 3rem;"><p style="font-size: 1.2rem; color: #666;">Henüz restoran bulunmamaktadır.</p></div>';
+            featuredGrid.innerHTML = '<div data-s="s5a3c"><p data-s="s825e">Henüz restoran bulunmamaktadır.</p></div>';
             homePageLoading = false;
             return;
         }
@@ -111,7 +111,7 @@ async function loadRestaurants(append) {
     } catch (error) {
         if (!append) {
             var errMsg = (error && error.message) ? error.message : 'Restoranlar yüklenirken bir hata oluştu.';
-            featuredGrid.innerHTML = '<div style="text-align: center; padding: 2rem;"><p style="color: #c0392b; margin-bottom: 1rem;">' + escHtml(errMsg) + '</p><button type="button" class="btn-retry-restaurants" style="padding: 0.5rem 1rem; cursor: pointer;">Tekrar Dene</button></div>';
+            featuredGrid.innerHTML = '<div data-s="see32"><p data-s="s961b">' + escHtml(errMsg) + '</p><button type="button" class="btn-retry-restaurants" data-s="sd154">Tekrar Dene</button></div>';
             var btn = featuredGrid.querySelector('.btn-retry-restaurants');
             if (btn) btn.addEventListener('click', function() { loadRestaurants(false); });
         }
@@ -127,7 +127,7 @@ function setupLazyLoadSentinel() {
         sentinel = document.createElement('div');
         sentinel.id = 'home-lazy-sentinel';
         sentinel.style.cssText = 'height: 40px; display: flex; align-items: center; justify-content: center;';
-        sentinel.innerHTML = '<span style="color: #999;">Yükleniyor...</span>';
+        sentinel.innerHTML = '<span data-s="s900f">Yükleniyor...</span>';
         grid.parentElement && grid.parentElement.appendChild(sentinel);
     }
     if (!sentinel) return;
@@ -137,7 +137,7 @@ function setupLazyLoadSentinel() {
         return;
     }
     sentinel.style.display = 'flex';
-    sentinel.innerHTML = '<span style="color: #999;">Daha fazla yükleniyor...</span>';
+    sentinel.innerHTML = '<span data-s="s900f">Daha fazla yükleniyor...</span>';
     var io = window._homeLazyIO;
     if (io) io.disconnect();
     io = new IntersectionObserver(function(entries) {
@@ -450,7 +450,7 @@ function displayRestaurants(sellers, append) {
     var sentinel = document.getElementById('home-lazy-sentinel');
     if (sentinel && sentinel.parentNode) sentinel.parentNode.removeChild(sentinel);
     if (sellers.length === 0 && !append) {
-        featuredGrid.innerHTML = '<div style="text-align: center; padding: 3rem;"><p style="font-size: 1.2rem; color: #666;">Aradığınız kriterlere uygun restoran bulunamadı.</p></div>';
+        featuredGrid.innerHTML = '<div data-s="s5a3c"><p data-s="s825e">Aradığınız kriterlere uygun restoran bulunamadı.</p></div>';
         return;
     }
     var html = sellers.map(seller => {
@@ -509,61 +509,61 @@ function displayRestaurants(sellers, append) {
         
         let starsHTML = '';
         for (let i = 0; i < fullStars; i++) {
-            starsHTML += '<span style="color: #FFA500;">★</span>';
+            starsHTML += '<span data-s="sf22e">★</span>';
         }
         if (hasHalfStar) {
-            starsHTML += '<span style="color: #FFA500;">☆</span>';
+            starsHTML += '<span data-s="sf22e">☆</span>';
         }
         for (let i = 0; i < emptyStars; i++) {
-            starsHTML += '<span style="color: #ddd;">★</span>';
+            starsHTML += '<span data-s="s549f">★</span>';
         }
         
         const isFavorite = window.__userRole === 'buyer' && favoriteSellerIds.indexOf(seller.id) !== -1;
         const heartBtn = window.__userRole === 'buyer' ? `
-            <button type="button" class="favorite-heart-btn" data-seller-id="${seller.id}" style="position: absolute; top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,0.9); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; z-index: 2;">${isFavorite ? '❤️' : '🤍'}</button>
+            <button type="button" class="favorite-heart-btn" data-seller-id="${seller.id}" data-s="sdbe8">${isFavorite ? '❤️' : '🤍'}</button>
         ` : '';
         
         return `
-            <div class="restaurant-card" data-seller-id="${seller.id}" style="cursor: pointer;" role="article">
-                <div class="card-image-wrapper" style="position: relative; width: 100%; height: 220px; overflow: hidden; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="restaurant-card" data-seller-id="${seller.id}" data-s="s74fa" role="article">
+                <div class="card-image-wrapper" data-s="s2663">
                     ${heartBtn}
                     ${usePlaceholder ? `
-                        <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px; font-weight: bold; text-align: center; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div data-s="s9e77">
                             ${safeName}
                         </div>
                     ` : `
                         <img src="${escHtml(imageUrl)}" 
                              alt="${safeName.replace(/'/g, '&#39;')}" 
                              class="card-image"
-                             style="width: 100%; height: 100%; object-fit: cover;"
+                             data-s="sb19d"
                              loading="lazy"
                              data-fallback="alt">
                     `}
-                    <div class="rating-badge" style="position: absolute; top: 10px; right: 10px; background: rgba(255, 255, 255, 0.95); padding: 6px 12px; border-radius: 20px; font-weight: bold; color: #333; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 2;">
-                        <span style="color: #FFA500;">★</span>
+                    <div class="rating-badge" data-s="s32d1">
+                        <span data-s="sf22e">★</span>
                         <span>${rating.toFixed(1)}</span>
                     </div>
-                    ${seller.isOpen === false ? `<div style="position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.6); z-index: 10; display:flex; align-items:center; justify-content:center; color:white; font-size:24px; font-weight:bold;">KAPALI</div>` : ''}
-                    ${seller.uzakMesafeEnabled ? `<div style="position: absolute; bottom: 10px; left: 10px; background: linear-gradient(135deg, #FF9800, #F57C00); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; box-shadow: 0 2px 6px rgba(255,152,0,0.4); display: flex; align-items: center; gap: 4px; z-index: 2;">📦 Uzak Mesafe Kargo</div>` : ''}
+                    ${seller.isOpen === false ? `<div data-s="s6087">KAPALI</div>` : ''}
+                    ${seller.uzakMesafeEnabled ? `<div data-s="s223e">📦 Uzak Mesafe Kargo</div>` : ''}
                 </div>
-                <div class="card-content" style="padding: 1.5rem;">
-                    <h3 class="card-title" style="margin: 0 0 0.5rem 0; font-size: 1.4rem; color: var(--secondary-color); font-weight: 700;">${safeName}</h3>
-                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.75rem; flex-wrap: wrap;">
-                        <span style="font-size: 0.9rem; color: #666;">${starsHTML}</span>
+                <div class="card-content" data-s="sa973">
+                    <h3 class="card-title" data-s="s4151">${safeName}</h3>
+                    <div data-s="sb4c5">
+                        <span data-s="s6afa">${starsHTML}</span>
                         <a href="/buyer/seller-profile/${seller.id}?tab=reviews" 
                            class="rating-count" 
-                           style="font-size: 0.85rem;">
+                           data-s="sae1d">
                             (${seller.totalReviews || 0} değerlendirme)
                         </a>
                     </div>
-                    <p class="card-text" style="margin: 0 0 0.75rem 0; color: #666; font-size: 0.95rem; line-height: 1.5; min-height: 2.5rem;">${safeDescription}</p>
-                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; font-size: 0.85rem; color: #888;">
+                    <p class="card-text" data-s="sf3c8">${safeDescription}</p>
+                    <div data-s="s4e60">
                         <span>📍 ${escHtml(seller.location || 'Konum belirtilmemiş')}</span>
-                        ${seller.distance !== null && seller.distance !== undefined ? `<span style="background: rgba(59, 130, 246, 0.1); color: #2563eb; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 0.8rem;">📏 ${seller.distance < 1 ? (seller.distance * 1000).toFixed(0) + ' m' : seller.distance.toFixed(1) + ' km'}</span>` : ''}
+                        ${seller.distance !== null && seller.distance !== undefined ? `<span data-s="s6236">📏 ${seller.distance < 1 ? (seller.distance * 1000).toFixed(0) + ' m' : seller.distance.toFixed(1) + ' km'}</span>` : ''}
                     </div>
                     <a href="/buyer/seller-profile/${seller.id}${currentFilters.quickFilter === 'uzak_mesafe' ? '?mode=uzak_mesafe' : ''}"
                        class="btn btn-primary btn-full"
-                       style="text-decoration: none; display: block; text-align: center;">
+                       data-s="s7f5c">
                         Menüyü Gör
                     </a>
                 </div>
@@ -640,7 +640,7 @@ async function loadPromotions() {
             }
             
             return `
-                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" style="cursor: pointer;">
+                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" data-s="s74fa">
                     <span class="promo-badge">${badge}</span>
                     <span class="promo-text">${escHtml(description)}</span>
                 </div>
@@ -660,7 +660,7 @@ async function loadPromotions() {
             }
             
             return `
-                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" style="cursor: pointer;">
+                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" data-s="s74fa">
                     <span class="promo-badge">${badge}</span>
                     <span class="promo-text">${escHtml(description)}</span>
                 </div>

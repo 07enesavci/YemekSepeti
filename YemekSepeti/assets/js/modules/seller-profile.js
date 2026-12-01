@@ -14,7 +14,7 @@ async function loadSellerProfile() {
     
     if (!sellerId) {
         console.error('Satıcı ID bulunamadı');
-        document.querySelector('.seller-header').innerHTML = '<p style="padding: 2rem; text-align: center; color: red;">Satıcı bulunamadı.</p>';
+        document.querySelector('.seller-header').innerHTML = '<p data-s="sf9f0">Satıcı bulunamadı.</p>';
         return;
     }
 
@@ -68,7 +68,7 @@ async function loadSellerProfile() {
         if (sellerBannerEl) {
             // Skeleton arka planını temizle
             sellerBannerEl.innerHTML = '';
-            sellerBannerEl.style.background = '';
+            sellerBannerEl.removeAttribute('data-skeleton-bg');
 
             let bannerUrl = seller.bannerUrl;
             const isValidBanner = bannerUrl && bannerUrl.trim() !== '' &&
@@ -90,7 +90,7 @@ async function loadSellerProfile() {
         
     } catch (error) {
         console.error('Satıcı profili yüklenirken hata:', error);
-        document.querySelector('.seller-header').innerHTML = '<p style="padding: 2rem; text-align: center; color: red;">Satıcı bilgileri yüklenirken bir hata oluştu.</p>';
+        document.querySelector('.seller-header').innerHTML = '<p data-s="sf9f0">Satıcı bilgileri yüklenirken bir hata oluştu.</p>';
     }
 }
 
@@ -98,7 +98,7 @@ async function loadSellerReviews(sellerId) {
     const reviewsContent = document.getElementById('reviews-content');
     if (!reviewsContent) return;
     const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-    reviewsContent.innerHTML = '<p style="text-align: center; padding: 2rem;">Yorumlar yükleniyor...</p>';
+    reviewsContent.innerHTML = '<p data-s="see32">Yorumlar yükleniyor...</p>';
     try {
         const res = await fetch(baseUrl + '/api/reviews/seller/' + sellerId);
         const data = await res.json();
@@ -112,31 +112,31 @@ async function loadSellerReviews(sellerId) {
         } catch (e) {}
 
         let html = '<div class="card"><div class="card-content">';
-        html += '<p style="margin-bottom: 1rem;"><strong>Ortalama puan:</strong> ';
+        html += '<p data-s="sc2c0"><strong>Ortalama puan:</strong> ';
         for (let i = 1; i <= 5; i++) html += (i <= averageRating ? '★' : '☆');
         html += ' ' + averageRating.toFixed(1) + '</p>';
 
         if (reviewableOrders.length > 0) {
-            html += '<div class="review-form-card" style="margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-color); border-radius: 8px;">';
-            html += '<h4 style="margin: 0 0 0.75rem 0;">Değerlendir</h4>';
+            html += '<div class="review-form-card" data-s="s5f01">';
+            html += '<h4 data-s="s3475">Değerlendir</h4>';
             html += '<form id="review-form">';
             html += '<input type="hidden" name="seller_id" value="' + escHtml(sellerId) + '">';
-            html += '<div style="margin-bottom: 0.75rem;"><label>Sipariş seçin</label><select name="order_id" class="form-input" style="width: 100%;">';
+            html += '<div data-s="s9420"><label>Sipariş seçin</label><select name="order_id" class="form-input" data-s="s1600">';
             reviewableOrders.forEach(function(o) {
                 html += '<option value="' + o.order_id + '">#' + (o.order_number || o.order_id) + ' - ' + (o.date || '') + '</option>';
             });
             html += '</select></div>';
-            html += '<div style="margin-bottom: 0.75rem;"><label>Puan (1-5)</label><select name="rating" class="form-input" style="width: 100%;">';
+            html += '<div data-s="s9420"><label>Puan (1-5)</label><select name="rating" class="form-input" data-s="s1600">';
             for (let r = 1; r <= 5; r++) html += '<option value="' + r + '">' + r + ' yıldız</option>';
             html += '</select></div>';
-            html += '<div style="margin-bottom: 0.75rem;"><label>Yorum (isteğe bağlı)</label><textarea name="comment" class="form-input" rows="2" style="width: 100%;"></textarea></div>';
+            html += '<div data-s="s9420"><label>Yorum (isteğe bağlı)</label><textarea name="comment" class="form-input" rows="2" data-s="s1600"></textarea></div>';
             html += '<button type="submit" class="btn btn-primary">Gönder</button></form></div>';
         }
 
-        html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">';
-        html += '<h4 style="margin:0;">Yorumlar</h4>';
+        html += '<div data-s="s22bb">';
+        html += '<h4 data-s="s2a0c">Yorumlar</h4>';
         if (reviews.length > 1) {
-            html += '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">';
+            html += '<div data-s="scdb5">';
             html += '<button class="btn btn-sm btn-secondary sp-sort-btn sp-sort-active" data-sort="date-desc">📅 En Yeni</button>';
             html += '<button class="btn btn-sm btn-secondary sp-sort-btn" data-sort="date-asc">📅 En Eski</button>';
             html += '<button class="btn btn-sm btn-secondary sp-sort-btn" data-sort="rating-desc">⭐ Puan Yüksek</button>';
@@ -158,17 +158,17 @@ async function loadSellerReviews(sellerId) {
 
             const body = document.getElementById('sp-reviews-body');
             if (!body) return;
-            if (arr.length === 0) { body.innerHTML = '<p style="color:#666;">Henüz yorum yok.</p>'; return; }
+            if (arr.length === 0) { body.innerHTML = '<p data-s="s0ce4">Henüz yorum yok.</p>'; return; }
             body.innerHTML = arr.map(function(r) {
                 let stars = '';
                 for (let i = 1; i <= 5; i++) stars += (i <= r.rating ? '★' : '☆');
-                let out = '<div style="padding: 0.75rem 0; border-bottom: 1px solid var(--border-color);">';
-                out += '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">' + stars + ' <strong>' + escapeHtml(r.userName) + '</strong> <span style="font-size: 0.85rem; color: #888;">' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString('tr-TR') : '') + '</span></div>';
-                if (r.comment) out += '<p style="margin: 0; font-size: 0.95rem;">' + escapeHtml(r.comment) + '</p>';
+                let out = '<div data-s="sc910">';
+                out += '<div data-s="se23d">' + stars + ' <strong>' + escapeHtml(r.userName) + '</strong> <span data-s="sbcba">' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString('tr-TR') : '') + '</span></div>';
+                if (r.comment) out += '<p data-s="sb168">' + escapeHtml(r.comment) + '</p>';
                 if (r.sellerReply) {
-                    out += '<div style="margin-top: 0.6rem; padding: 0.6rem 0.8rem; background: var(--bg-color, #f8f9fa); border-left: 3px solid var(--primary-color, #e74c3c); border-radius: 4px;">';
-                    out += '<div style="font-size: 0.8rem; color: #666; margin-bottom: 0.25rem;"><strong>🏪 Satıcı yanıtı</strong>' + (r.sellerReplyAt ? ' · ' + new Date(r.sellerReplyAt).toLocaleDateString('tr-TR') : '') + '</div>';
-                    out += '<p style="margin: 0; font-size: 0.9rem;">' + escapeHtml(r.sellerReply) + '</p>';
+                    out += '<div data-s="sda15">';
+                    out += '<div data-s="s2570"><strong>🏪 Satıcı yanıtı</strong>' + (r.sellerReplyAt ? ' · ' + new Date(r.sellerReplyAt).toLocaleDateString('tr-TR') : '') + '</div>';
+                    out += '<p data-s="saacc">' + escapeHtml(r.sellerReply) + '</p>';
                     out += '</div>';
                 }
                 out += '</div>';
@@ -220,7 +220,7 @@ async function loadSellerReviews(sellerId) {
             });
         }
     } catch (e) {
-        reviewsContent.innerHTML = '<div class="card"><div class="card-content"><p style="color: #666;">Yorumlar yüklenemedi.</p></div></div>';
+        reviewsContent.innerHTML = '<div class="card"><div class="card-content"><p data-s="s0ce4">Yorumlar yüklenemedi.</p></div></div>';
     }
 }
 function escapeHtml(s) {
@@ -295,7 +295,7 @@ async function loadSellerMenu(sellerId, seller) {
         }
 
         if (menu.length === 0) {
-            menuContent.innerHTML = '<p style="text-align: center; padding: 2rem;">Henüz menü eklenmemiş.</p>';
+            menuContent.innerHTML = '<p data-s="see32">Henüz menü eklenmemiş.</p>';
             return;
         }
 
@@ -310,8 +310,8 @@ async function loadSellerMenu(sellerId, seller) {
         let menuHTML = '';
         for (const [category, items] of Object.entries(menuByCategory)) {
             menuHTML += `
-                <h3 class="category-title" style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1.5rem; color: var(--secondary-color);">${escHtml(category)}</h3>
-                <div class="menu-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <h3 class="category-title" data-s="s826d">${escHtml(category)}</h3>
+                <div class="menu-grid" data-s="s3031">
             `;
             
             items.forEach(item => {
@@ -349,27 +349,27 @@ async function loadSellerMenu(sellerId, seller) {
                 
                 let cartButtonHtml = '';
                 if (seller.isOpen === false) {
-                    cartButtonHtml = `<button class="btn btn-secondary btn-full" disabled style="margin-top: 0.5rem; opacity: 0.6; cursor: not-allowed;">Dükkan Kapalı</button>`;
+                    cartButtonHtml = `<button class="btn btn-secondary btn-full" disabled data-s="sa001">Dükkan Kapalı</button>`;
                 } else if (!item.isAvailable) {
-                    cartButtonHtml = `<button class="btn btn-secondary btn-full" disabled style="margin-top: 0.5rem; opacity: 0.6; cursor: not-allowed;">Tükendi</button>`;
+                    cartButtonHtml = `<button class="btn btn-secondary btn-full" disabled data-s="sa001">Tükendi</button>`;
                 } else {
-                    cartButtonHtml = `<button class="btn btn-primary btn-full sepete-ekle-btn" data-item-id="${item.id}" data-seller-id="${sellerId}" data-quantity="1" style="margin-top: 0.5rem; position: relative; overflow: hidden;"><span class="btn-label">Sepete Ekle</span><span class="food-anim" aria-hidden="true"><svg viewBox="0 0 24 20" width="24" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.5 8.5Q6.5 6.5 7.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M12 7.5Q11 5.5 12 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M16.5 8.5Q15.5 6.5 16.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M3 14Q3 9 12 9Q21 9 21 14Z" fill="currentColor"/><ellipse cx="12" cy="14.5" rx="9" ry="2.2" fill="currentColor"/></svg></span><span class="cart-anim" aria-hidden="true"><svg viewBox="0 0 36 26" width="30" height="22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 2.5H6L10 18.5H25.5L28.5 7.5L7.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.5" cy="23" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="23" r="2" stroke="currentColor" stroke-width="1.5"/><path class="cart-tick" d="M14.5 13.5L16.5 15.5L21.5 10.5" stroke="#FFD700" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:10;stroke-dashoffset:10"/></svg></span></button>`;
+                    cartButtonHtml = `<button class="btn btn-primary btn-full sepete-ekle-btn" data-item-id="${item.id}" data-seller-id="${sellerId}" data-quantity="1" data-s="s7154"><span class="btn-label">Sepete Ekle</span><span class="food-anim" aria-hidden="true"><svg viewBox="0 0 24 20" width="24" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.5 8.5Q6.5 6.5 7.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M12 7.5Q11 5.5 12 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M16.5 8.5Q15.5 6.5 16.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M3 14Q3 9 12 9Q21 9 21 14Z" fill="currentColor"/><ellipse cx="12" cy="14.5" rx="9" ry="2.2" fill="currentColor"/></svg></span><span class="cart-anim" aria-hidden="true"><svg viewBox="0 0 36 26" width="30" height="22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 2.5H6L10 18.5H25.5L28.5 7.5L7.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.5" cy="23" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="23" r="2" stroke="currentColor" stroke-width="1.5"/><path class="cart-tick" d="M14.5 13.5L16.5 15.5L21.5 10.5" stroke="#FFD700" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-s="s6bb8"/></svg></span></button>`;
                 }
 
                 menuHTML += `
-                    <div class="menu-item" style="background: var(--card-bg); border-radius: var(--border-radius); padding: 1rem; box-shadow: var(--card-shadow); ${item.isAvailable ? '' : 'opacity: 0.6;'}">
-                        <div style="position: relative; width: 100%; height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 0.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="menu-item" data-s="${item.isAvailable ? 's0a64' : 'sb3c4'}">
+                        <div data-s="sa3f2">
                             <img src="${escHtml(itemImageUrl)}" 
                                  alt="${safeItemName}" 
-                                 style="width: 100%; height: 100%; object-fit: cover; ${item.isAvailable ? '' : 'filter: grayscale(100%);'}"
+                                 data-s="${item.isAvailable ? 'sb19d' : 's7564'}"
                                  data-fallback="next">
-                            <div style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 10px;">${safeItemName}</div>
-                            ${item.isUzakMesafe ? '<div style="position: absolute; top: 8px; left: 8px; background: linear-gradient(135deg, #FF9800, #F57C00); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; box-shadow: 0 2px 6px rgba(255,152,0,0.4); display: flex; align-items: center; gap: 4px; z-index: 2;">📦 Uzak Mesafe</div>' : ''}
+                            <div data-hidden data-s="sf151">${safeItemName}</div>
+                            ${item.isUzakMesafe ? '<div data-s="s5938">📦 Uzak Mesafe</div>' : ''}
                         </div>
-                        <h4 style="margin: 0.5rem 0; font-size: 1.1rem; color: var(--secondary-color);">${safeItemName}</h4>
-                        <p style="margin: 0.5rem 0; color: var(--secondary-color-light); font-size: 0.9rem;">${escHtml(item.description)}</p>
-                        <p style="margin: 0.5rem 0; font-size: 1.2rem; font-weight: bold; color: var(--primary-color);">${parseFloat(item.price || 0).toFixed(2)} ₺</p>
-                        ${item.isUzakMesafe ? '<div style="display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: rgba(255, 152, 0, 0.08); border: 1px solid rgba(255, 152, 0, 0.25); border-radius: 8px; font-size: 0.8rem; color: #E65100; margin-bottom: 0.5rem;"><span>📦</span><span>Bu ürün <strong>uzak mesafe kargo</strong> ile gönderilir. Teslimat süresi farklılık gösterebilir.</span></div>' : ''}
+                        <h4 data-s="sa736">${safeItemName}</h4>
+                        <p data-s="s7786">${escHtml(item.description)}</p>
+                        <p data-s="sa0ba">${parseFloat(item.price || 0).toFixed(2)} ₺</p>
+                        ${item.isUzakMesafe ? '<div data-s="s3358"><span>📦</span><span>Bu ürün <strong>uzak mesafe kargo</strong> ile gönderilir. Teslimat süresi farklılık gösterebilir.</span></div>' : ''}
                         ${cartButtonHtml}
                     </div>
                 `;
@@ -493,7 +493,7 @@ async function loadSellerMenu(sellerId, seller) {
         console.error('Menü yüklenirken hata:', error);
         const menuContent = document.getElementById('menu-content');
         if (menuContent) {
-            menuContent.innerHTML = '<p style="text-align: center; padding: 2rem; color: red;">Menü yüklenirken bir hata oluştu.</p>';
+            menuContent.innerHTML = '<p data-s="sefb1">Menü yüklenirken bir hata oluştu.</p>';
         }
     }
 }

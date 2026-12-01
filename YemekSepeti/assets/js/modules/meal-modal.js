@@ -132,7 +132,7 @@ function openEditMealModalWithData(meal) {
 
 function createMealModal() {
     const modalHTML = `
-        <div id="meal-modal" class="modal-overlay" style="display: none;">
+        <div id="meal-modal" class="modal-overlay" data-hidden>
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 id="meal-modal-title">Yeni Yemek Ekle</h2>
@@ -166,23 +166,23 @@ function createMealModal() {
                     <div class="form-group">
                         <label for="meal-stock" class="form-label">Stok Adedi</label>
                         <input type="number" id="meal-stock" class="form-input" step="1" min="0" placeholder="Boş = sınırsız">
-                        <p style="font-size: 0.8rem; color: #888; margin: 0.25rem 0 0;">Boş bırakırsanız stok sınırsız kabul edilir. 0 girerseniz ürün tükendi olarak işaretlenir.</p>
+                        <p data-s="sb9ca">Boş bırakırsanız stok sınırsız kabul edilir. 0 girerseniz ürün tükendi olarak işaretlenir.</p>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Resim Seçeneği</label>
-                        <div style="margin-bottom: 10px;">
-                            <label style="margin-right: 20px; cursor: pointer;">
+                        <div data-s="s39ae">
+                            <label data-s="s22b0">
                                 <input type="radio" name="image-option" value="file" id="image-option-file" checked> Dosya Yükle
                             </label>
-                            <label style="cursor: pointer;">
+                            <label data-s="s74fa">
                                 <input type="radio" name="image-option" value="url" id="image-option-url"> URL Gir
                             </label>
                         </div>
-                        <div id="image-file-container" style="display: block;">
+                        <div id="image-file-container" data-s="sbd29">
                             <input type="file" id="meal-image-file" class="form-input" accept="image/*">
-                            <img id="meal-image-preview" src="" alt="Önizleme" style="max-width: 200px; max-height: 200px; margin-top: 10px; display: none; border-radius: 8px;">
+                            <img id="meal-image-preview" src="" alt="Önizleme" data-hidden data-s="s034e">
                         </div>
-                        <div id="image-url-container" style="display: none;">
+                        <div id="image-url-container" data-hidden>
                             <input type="url" id="meal-image-url" class="form-input" placeholder="https://example.com/image.jpg">
                         </div>
                     </div>
@@ -191,16 +191,16 @@ function createMealModal() {
                             <input type="checkbox" id="meal-available" checked> Satışta
                         </label>
                     </div>
-                    <div class="form-group" id="uzak-mesafe-group" style="display: none;">
-                        <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <div class="form-group" id="uzak-mesafe-group" data-hidden>
+                        <label class="form-label" data-s="s111f">
                             <input type="checkbox" id="meal-uzak-mesafe"> <strong>Uzak Mesafe Kargo</strong> ürünü
                         </label>
-                        <p style="font-size: 0.8rem; color: #888; margin: 0.25rem 0 0 1.5rem;">Bu ürün sadece Uzak Mesafe Kargo siparişlerinde görünür.</p>
+                        <p data-s="s6b24">Bu ürün sadece Uzak Mesafe Kargo siparişlerinde görünür.</p>
                     </div>
-                    <div class="form-group" id="cargo-weight-group" style="display: none;">
+                    <div class="form-group" id="cargo-weight-group" data-hidden>
                         <label for="meal-cargo-weight" class="form-label">Kargo Desi / Ağırlık</label>
                         <input type="number" id="meal-cargo-weight" class="form-input" step="0.01" min="0" placeholder="Örn. 2.5">
-                        <p style="font-size: 0.8rem; color: #888; margin: 0.25rem 0 0;">Yalnızca "Mesafe/Ağırlık bazlı" kargo ücretlendirmesinde kullanılır. Bilmiyorsanız 0 bırakın.</p>
+                        <p data-s="sb9ca">Yalnızca "Mesafe/Ağırlık bazlı" kargo ücretlendirmesinde kullanılır. Bilmiyorsanız 0 bırakın.</p>
                     </div>
                     <!-- Uzak mesafe sayfasında hidden olarak gönderilir -->
                     <input type="hidden" id="meal-uzak-mesafe-hidden" value="0">

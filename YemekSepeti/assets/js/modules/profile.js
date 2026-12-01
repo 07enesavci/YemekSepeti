@@ -234,10 +234,10 @@ function clearProfileLocationPreview() {
     }
 }
 const NEW_ADDRESS_FORM_HTML = `
-    <div id="new-address-form-container" style="display: none; margin-top: 2rem;">
+    <div id="new-address-form-container" data-hidden data-s="sdaaa">
         <div class="card">
             <div class="card-content">
-                <h4 style="margin-bottom: 1.5rem;">Yeni Adres Bilgileri</h4>
+                <h4 data-s="s92cb">Yeni Adres Bilgileri</h4>
                 <form id="new-address-form">
                     <div class="form-group">
                 <label for="address-title" class="form-label">Adres Başlığı (Ev/İş/Diğer)</label>
@@ -257,15 +257,15 @@ const NEW_ADDRESS_FORM_HTML = `
                 <label for="address-detail" class="form-label">Adres Detayı (Mahalle, Sokak, No...)</label>
                         <textarea class="form-input" id="address-detail" rows="3" placeholder="Mahalle, Sokak, Bina No, Daire No" required></textarea>
             </div>
-                    <div class="form-group" style="margin-top: -0.25rem;">
+                    <div class="form-group" data-s="sd52f">
                         <button type="button" class="btn btn-secondary" id="use-current-location-profile-btn">📍 Konumumu Kullan</button>
                     </div>
-                    <div id="profile-location-preview" style="display: none; margin-bottom: 1rem;">
-                        <div style="font-size: 0.9rem; color: var(--secondary-color); margin-bottom: 0.5rem;" id="profile-location-preview-coords"></div>
+                    <div id="profile-location-preview" data-hidden data-s="sc2c0">
+                        <div data-s="s4766" id="profile-location-preview-coords"></div>
                         <iframe
                             id="profile-location-preview-map"
                             title="Konum Önizleme"
-                            style="width: 100%; height: 220px; border: 1px solid var(--border-color); border-radius: 8px;"
+                            data-s="s59e5"
                             loading="lazy"
                             referrerpolicy="no-referrer-when-downgrade"
                             src="about:blank"></iframe>
@@ -280,7 +280,7 @@ const NEW_ADDRESS_FORM_HTML = `
             </div>
                     <div class="form-group">
                 <button type="submit" class="btn btn-primary" id="save-address-btn">Adresi Kaydet</button>
-                        <button type="button" class="btn btn-secondary" id="cancel-address-btn" style="margin-left: 1rem;">İptal</button>
+                        <button type="button" class="btn btn-secondary" id="cancel-address-btn" data-s="s8e2d">İptal</button>
                     </div>
                 </form>
             </div>
@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         } else {
             addressContainer.insertAdjacentHTML('beforeend', `
-                <p style="color: var(--secondary-color-light); padding: 1rem; text-align: center;">
+                <p data-s="sc17c">
                     Henüz adres eklenmemiş. Yeni adres ekleyerek başlayın.
                 </p>
             `);

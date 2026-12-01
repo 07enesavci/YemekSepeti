@@ -750,11 +750,11 @@ async function _sepetiYenileImpl()
    	 	            var couponRow = document.createElement('div');
    	 	            couponRow.className = 'summary-row';
    	 	            couponRow.id = 'summary-coupon-discount';
-        	            couponRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
+        	            couponRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span data-s="s6a52">-' + tl(kuponIndirimi) + '</span>';
    	 	            deliveryRow.insertAdjacentElement('afterend', couponRow);
    	 	        }
    	 	    } else {
-        	        couponDiscountRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
+        	        couponDiscountRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span data-s="s6a52">-' + tl(kuponIndirimi) + '</span>';
    	 	    }
    	 	} else if (couponDiscountRow) {
    	 	    couponDiscountRow.remove();
@@ -1185,14 +1185,14 @@ async function loadAvailableCoupons() {
                 };
             }
             couponCard.innerHTML =
-                '<div style="display: flex; justify-content: space-between; align-items: center;">' +
+                '<div data-s="sf120">' +
                     '<div>' +
-                        '<strong style="color: #4CAF50; font-size: 0.9rem;">' + escHtml(coupon.code) + '</strong>' +
-                        '<div style="font-size: 0.85rem; color: var(--text-color-light); margin-top: 0.25rem;">' + discountText +
+                        '<strong data-s="s2f90">' + escHtml(coupon.code) + '</strong>' +
+                        '<div data-s="sa12a">' + discountText +
                         (minOrderText ? ' • ' + minOrderText : '') + '</div>' +
-                        (coupon.description ? '<div style="font-size: 0.8rem; color: var(--text-color-light); opacity: 0.8; margin-top: 0.25rem;">' + escHtml(coupon.description) + '</div>' : '') +
+                        (coupon.description ? '<div data-s="s7a93">' + escHtml(coupon.description) + '</div>' : '') +
                     '</div>' +
-                    '<span style="font-size: 0.75rem; color: ' + (isApplied ? '#4CAF50' : 'var(--text-color-light)') + ';">' + (isApplied ? '✓ Uygulandı' : 'Kullan') + '</span>' +
+                    '<span data-s="' + (isApplied ? 's3652' : 'sdcda') + '">' + (isApplied ? '✓ Uygulandı' : 'Kullan') + '</span>' +
                 '</div>';
             couponsList.appendChild(couponCard);
         });

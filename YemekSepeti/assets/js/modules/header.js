@@ -50,7 +50,7 @@ function handleThemeToggle(e) {
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
-    
+
     const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
     applyTheme(nextTheme);
@@ -58,7 +58,7 @@ function handleThemeToggle(e) {
         localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch (error) {
     }
-    
+
     return false;
 }
 
@@ -70,20 +70,20 @@ async function getCurrentUser() {
     if (isAuthPage) {
         return null;
     }
-    
+
     try {
         const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
         const response = await fetch(`${baseUrl}/api/auth/me`, {
             credentials: 'include'
         }).catch(() => null);
-        
+
         if (response && response.ok) {
             const data = await response.json();
             if (data.success && data.user) {
                 return data.user;
             }
         }
-        
+
         return null;
     } catch (error) {
         return null;
@@ -94,7 +94,7 @@ async function logout() {
     try {
         const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
         const apiUrl = baseUrl || window.location.origin;
-        
+
         try {
             const response = await fetch(`${apiUrl}/api/auth/logout`, {
                 method: 'POST',
@@ -108,17 +108,17 @@ async function logout() {
             }
         } catch (fetchError) {
         }
-        
+
         try {
             localStorage.clear();
             sessionStorage.clear();
         } catch (storageError) {
         }
-        
+
         try {
             const cookies = document.cookie.split(";");
             const cookieNames = new Set();
-            
+
             // Cookie isimlerini topla
             cookies.forEach(function(cookie) {
                 const eqPos = cookie.indexOf("=");
@@ -127,14 +127,14 @@ async function logout() {
                     cookieNames.add(name);
                 }
             });
-            
+
             cookieNames.add('yemek-sepeti-session');
             cookieNames.add('connect.sid');
             cookieNames.add('session');
             cookieNames.add('sessionid');
             cookieNames.add('auth_token');
             cookieNames.add('token');
-            
+
             cookieNames.forEach(function(name) {
                 if (name) {
                     const paths = ['/', '/api', '/buyer', '/seller', '/courier', '/admin'];
@@ -144,7 +144,7 @@ async function logout() {
                         'localhost',
                         '.localhost'
                     ];
-                    
+
                     paths.forEach(path => {
                         domains.forEach(domain => {
                             document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=${path}`;
@@ -155,22 +155,22 @@ async function logout() {
                     });
                 }
             });
-            
+
         } catch (cookieError) {
         }
-        
+
         await new Promise(resolve => setTimeout(resolve, 300));
-        
+
         const redirectUrl = baseUrl ? `${baseUrl}/` : '/';
         window.location.href = redirectUrl;
     } catch (error) {
-        
+
         try {
             localStorage.clear();
             sessionStorage.clear();
         } catch (storageError) {
         }
-        
+
         const redirectUrl = window.getBaseUrl ? `${window.getBaseUrl()}/` : '/';
         window.location.replace(redirectUrl);
     }
@@ -181,16 +181,17 @@ async function logout() {
 async function updateHeader() {
     const user = await getCurrentUser();
     const header = document.querySelector('.site-header .main-nav ul');
-    
+
     if (!header) {
         return;
     }
-    
+
     const logoutBtn = header.querySelector('#header-logout-btn');
     const logoutBtnParent = logoutBtn ? logoutBtn.parentElement : null;
-    
+
     if (user) {
         if (logoutBtnParent) {
+            logoutBtnParent.removeAttribute('data-hidden');
             logoutBtnParent.style.display = '';
         }
         if (user.role === 'buyer' && user.id) {
@@ -204,6 +205,7 @@ async function updateHeader() {
                     if (data.success && data.data && data.data.length > 0) {
                         const first = data.data[0];
                         link.href = baseUrl + '/buyer/order-confirmation/' + first.id;
+                        wrap.removeAttribute('data-hidden');
                         wrap.style.display = '';
                     } else {
                         wrap.style.display = 'none';
@@ -226,7 +228,7 @@ function initMobileMenu() {
     const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
     const mainNav = document.getElementById('main-nav');
     const navOverlay = document.getElementById('nav-overlay');
-    
+
     if (mobileMenuToggle && mainNav) {
         mobileMenuToggle.addEventListener('click', () => {
             mainNav.classList.toggle('active');
@@ -244,7 +246,7 @@ function initMobileMenu() {
                 spans[2].style.transform = 'none';
             }
         });
-        
+
         if (navOverlay) {
             navOverlay.addEventListener('click', () => {
                 mainNav.classList.remove('active');
@@ -255,7 +257,7 @@ function initMobileMenu() {
                 spans[2].style.transform = 'none';
             });
         }
-        
+
         const navLinks = mainNav.querySelectorAll('a');
         navLinks.forEach(link => {
             link.addEventListener('click', () => {
@@ -310,14 +312,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                        window.location.pathname.includes('/register') ||
                        window.location.pathname.includes('/forgot-password') ||
                        window.location.pathname.includes('/reset-password');
-    
+
     if (!isAuthPage) {
         try {
             const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
             const response = await fetch(`${baseUrl}/api/auth/me`, {
                 credentials: 'include'
             }).catch(() => null);
-            
+
             if (!response || !response.ok) {
                 if (!response || response.status === 401 || response.status === 403) {
                     // Sessizce temizle, log yapma - bu normal bir durum
@@ -345,7 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_id');
     }
-    
+
     const sidebarLogoutBtn = document.getElementById('sidebar-logout-btn');
     if (sidebarLogoutBtn) {
         sidebarLogoutBtn.addEventListener('click', (e) => {
@@ -355,7 +357,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
     }
-    
+
     const isAuthPageForUpdate = window.location.pathname.includes('/login') || 
                                  window.location.pathname.includes('/register') ||
                                  window.location.pathname.includes('/forgot-password') ||
@@ -363,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!isAuthPageForUpdate) {
         updateHeader();
     }
-    
+
     document.addEventListener('click', function(e) {
         const target = e.target.closest('#header-logout-btn');
         if (target) {
@@ -374,7 +376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 localStorage.clear();
                 sessionStorage.clear();
-                
+
                 document.cookie.split(";").forEach(function(cookie) {
                     const eqPos = cookie.indexOf("=");
                     const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
@@ -382,13 +384,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
                     }
                 });
-                
+
                 const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
                 window.location.href = `${baseUrl}/`;
             }
         }
     });
-    
+
     const headerLogoutBtn = document.getElementById('header-logout-btn');
     if (headerLogoutBtn) {
         headerLogoutBtn.addEventListener('click', (e) => {

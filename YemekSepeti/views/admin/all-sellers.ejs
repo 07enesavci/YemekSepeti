@@ -1,7 +1,7 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/admin.css">
 
-<style>
+<style nonce="<%= cspNonce %>">
 .actions-bar {
     display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem;
     background: var(--card-bg, #fff); padding: 1.5rem; border-radius: 12px;
@@ -159,19 +159,19 @@
             <button type="button" id="modal-close" class="btn btn-secondary btn-sm">Kapat</button>
         </div>
         <div class="stats-modal-body">
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.5rem; padding: 1rem; background: rgba(0,0,0,0.02); border-radius: 10px; border: 1px solid var(--border-color, #eee);">
-                <div style="flex: 1; min-width: 150px;">
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.4rem; font-size: 0.85rem;">Başlangıç Tarihi</label>
-                    <input type="date" id="modal-start-date" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color, #ddd); border-radius: 8px;">
+            <div data-s="scdf8">
+                <div data-s="s37d9">
+                    <label data-s="s13af">Başlangıç Tarihi</label>
+                    <input type="date" id="modal-start-date" data-s="s8692">
                 </div>
-                <div style="flex: 1; min-width: 150px;">
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.4rem; font-size: 0.85rem;">Bitiş Tarihi</label>
-                    <input type="date" id="modal-end-date" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color, #ddd); border-radius: 8px;">
+                <div data-s="s37d9">
+                    <label data-s="s13af">Bitiş Tarihi</label>
+                    <input type="date" id="modal-end-date" data-s="s8692">
                 </div>
-                <button type="button" id="modal-filter-btn" class="btn btn-primary btn-sm" style="padding: 0.6rem 1.2rem; height: fit-content;">📊 Filtrele</button>
-                <button type="button" id="modal-clear-filter-btn" class="btn btn-secondary btn-sm" style="padding: 0.6rem 1.2rem; height: fit-content;">Tümü</button>
-                <button type="button" id="modal-export-btn" class="btn btn-secondary btn-sm" style="padding: 0.6rem 1.2rem; height: fit-content;">📥 Rapor İndir</button>
-                <span id="modal-export-status" style="font-size: 0.8rem; color: var(--text-color-light);"></span>
+                <button type="button" id="modal-filter-btn" class="btn btn-primary btn-sm" data-s="s2d4a">📊 Filtrele</button>
+                <button type="button" id="modal-clear-filter-btn" class="btn btn-secondary btn-sm" data-s="s2d4a">Tümü</button>
+                <button type="button" id="modal-export-btn" class="btn btn-secondary btn-sm" data-s="s2d4a">📥 Rapor İndir</button>
+                <span id="modal-export-status" data-s="s7429"></span>
             </div>
             <div class="stats-grid">
                 <div class="stat-box">
@@ -186,13 +186,13 @@
                     <h4>🚀 Teslimatta / Hazırlanıyor</h4>
                     <div class="value" id="modal-stat-active">0</div>
                 </div>
-                <div class="stat-box" style="background: rgba(16, 185, 129, 0.05);">
+                <div class="stat-box" data-s="sd73f">
                     <h4>💰 Toplam Satış Ciro</h4>
-                    <div class="value" id="modal-stat-revenue" style="color: #10B981;">0.00 TL</div>
+                    <div class="value" id="modal-stat-revenue" data-s="s7771">0.00 TL</div>
                 </div>
             </div>
             <div>
-                <h4 id="modal-orders-title" style="margin-bottom: 0.5rem; font-size: 1.1rem; border-bottom: 2px solid #eee; padding-bottom: 5px;">📜 Sipariş Geçmişi</h4>
+                <h4 id="modal-orders-title" data-s="s48c8">📜 Sipariş Geçmişi</h4>
                 <table class="recent-orders-table">
                     <thead>
                         <tr>
@@ -227,7 +227,7 @@
                     <div class="media-preview-box logo-box" id="logo-preview-box">
                         <div class="no-media">Logo Yok</div>
                     </div>
-                    <div style="flex:1;">
+                    <div data-s="s634a">
                         <div class="media-actions">
                             <label class="media-upload-label">
                                 Yeni Logo Yükle
@@ -297,8 +297,8 @@ async function loadSellers() {
             const isOpen = s.Seller.is_open;
             
             const approvalHtml = isApproved 
-                ? '<span style="color:#10B981; font-size:0.85rem; font-weight:bold;">✔ Onaylı Mağaza</span>' 
-                : '<span style="color:#E74C3C; font-size:0.85rem; font-weight:bold;">⏳ Onay Bekliyor / Pasif</span>';
+                ? '<span data-s="s187e">✔ Onaylı Mağaza</span>' 
+                : '<span data-s="sb605">⏳ Onay Bekliyor / Pasif</span>';
 
             const statusHtml = isOpen 
                 ? '<span class="status-badge status-open">Sipariş Alıyor (Açık)</span>' 
@@ -309,26 +309,26 @@ async function loadSellers() {
             html += `
                 <tr class="align-middle">
                     <td>
-                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${escHtml(s.Seller.shop_name)}</div>
-                        <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; align-items: center; gap: 4px;"><span style="color:#dc2626;">📍</span> ${s.Seller.location && s.Seller.location !== 'Belirtilmedi' ? escHtml(s.Seller.location) : 'Adres belirtilmedi'}</div>
-                        <div style="font-size: 0.85rem; color: #888; margin-top: 4px;">Katılım: ${new Date(s.created_at).toLocaleDateString('tr-TR')}</div>
+                        <div data-s="s8cf8">${escHtml(s.Seller.shop_name)}</div>
+                        <div data-s="sa7f0"><span data-s="s1280">📍</span> ${s.Seller.location && s.Seller.location !== 'Belirtilmedi' ? escHtml(s.Seller.location) : 'Adres belirtilmedi'}</div>
+                        <div data-s="s9202">Katılım: ${new Date(s.created_at).toLocaleDateString('tr-TR')}</div>
                     </td>
                     <td>
                         <div><strong>${escHtml(s.fullname)}</strong></div>
-                        <div style="color: #666; font-size: 0.85rem;">${escHtml(s.email)}</div>
-                        <div style="color: #666; font-size: 0.85rem;">${escHtml(s.phone || 'Telefon yok')}</div>
+                        <div data-s="s920e">${escHtml(s.email)}</div>
+                        <div data-s="s920e">${escHtml(s.phone || 'Telefon yok')}</div>
                     </td>
                     <td>
-                        <div style="font-weight: bold; color: #F59E0B;">${rating}</div>
+                        <div data-s="sa884">${rating}</div>
                     </td>
                     <td>
-                        <div style="margin-bottom: 4px;">${approvalHtml}</div>
+                        <div data-s="s7383">${approvalHtml}</div>
                         <div>${statusHtml}</div>
                     </td>
                     <td class="text-end">
-                        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
-                            <button class="btn btn-outline-primary btn-sm btn-details" style="min-width:160px;" data-id="${s.id}">Detay / İstatistikler</button>
-                            <button class="btn btn-sm btn-media" style="min-width:160px;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:0.82rem;font-weight:700;cursor:pointer;letter-spacing:0.3px;"
+                        <div data-s="s1887">
+                            <button class="btn btn-outline-primary btn-sm btn-details" data-s="s91cb" data-id="${s.id}">Detay / İstatistikler</button>
+                            <button class="btn btn-sm btn-media" data-s="s5a16"
                                 data-seller-id="${s.Seller.id}"
                                 data-shop-name="${escHtml(s.Seller.shop_name)}"
                                 data-logo="${escHtml(s.Seller.logo_url || '')}"
@@ -421,22 +421,22 @@ async function openDetailsModal(id, startDate, endDate, showAll) {
             data.recentOrders.forEach(o => {
                 let statusBadge = statusFormat[o.status] || o.status;
                 if (o.status === 'on_delivery' && o.courier_name) {
-                    statusBadge += `<div style="font-size:0.8rem;color:#666;margin-top:2px;">Kurye: ${escHtml(o.courier_name)}</div>`;
+                    statusBadge += `<div data-s="s0cdb">Kurye: ${escHtml(o.courier_name)}</div>`;
                 }
                 
                 ordersHtml += `
                     <tr>
                         <td>
                             <strong>#${o.order_number}</strong>
-                            <div style="font-size:0.8rem;color:#666;margin-top:2px;">${deliveryTypeMap[o.delivery_type] || o.delivery_type || '-'}</div>
+                            <div data-s="s0cdb">${deliveryTypeMap[o.delivery_type] || o.delivery_type || '-'}</div>
                         </td>
                         <td>
-                            <span style="font-weight:500;">${escHtml(o.customer_name || '-')}</span>
+                            <span data-s="s8159">${escHtml(o.customer_name || '-')}</span>
                         </td>
                         <td>${new Date(o.created_at).toLocaleString('tr-TR')}</td>
                         <td>
-                            <strong style="color:var(--primary-color);">${parseFloat(o.total_amount).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</strong>
-                            <div style="font-size:0.8rem;color:#666;margin-top:2px;">${paymentMethodMap[o.payment_method] || o.payment_method || '-'}</div>
+                            <strong data-s="s20be">${parseFloat(o.total_amount).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</strong>
+                            <div data-s="s0cdb">${paymentMethodMap[o.payment_method] || o.payment_method || '-'}</div>
                         </td>
                         <td>${statusBadge}</td>
                     </tr>

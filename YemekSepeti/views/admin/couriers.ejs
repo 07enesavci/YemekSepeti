@@ -1,6 +1,6 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/admin.css">
-<style>
+<style nonce="<%= cspNonce %>">
 .doc-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .doc-modal { background: var(--card-bg, #fff); border-radius: 12px; max-width: 700px; width: 100%; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
 .doc-modal-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color, #eee); display: flex; justify-content: space-between; align-items: center; }
@@ -19,8 +19,8 @@
         <div class="card">
             <div class="card-content">
                 <h3 class="checkout-card-title">Onay Bekleyen Kurye Başvuruları</h3>
-                <p class="text-muted" style="margin-bottom: 1rem;">Kuryeler kayıt sırasında yüklediği belgeler (Kimlik, Ehliyet) ile listelenir. Belgeleri inceleyip onaylayabilir veya reddedebilirsiniz.</p>
-                <div class="table-responsive" style="margin-top: 1rem;">
+                <p class="text-muted" data-s="sc2c0">Kuryeler kayıt sırasında yüklediği belgeler (Kimlik, Ehliyet) ile listelenir. Belgeleri inceleyip onaylayabilir veya reddedebilirsiniz.</p>
+                <div class="table-responsive" data-s="sa6cb">
                     <table class="panel-table">
                         <thead>
                             <tr>
@@ -40,10 +40,10 @@
     </main>
 </div>
 
-<div id="doc-modal-overlay" class="doc-modal-overlay" style="display: none;">
+<div id="doc-modal-overlay" class="doc-modal-overlay" data-hidden>
     <div class="doc-modal">
         <div class="doc-modal-header">
-            <h3 style="margin: 0;">Yüklenen Belgeler</h3>
+            <h3 data-s="s2a0c">Yüklenen Belgeler</h3>
             <button type="button" id="doc-modal-close" class="btn btn-secondary btn-sm">Kapat</button>
         </div>
         <div class="doc-modal-body" id="doc-modal-body"></div>
@@ -63,7 +63,7 @@ function openDocModal(id) {
     var body = document.getElementById('doc-modal-body');
     var user = c.user || c.User;
     var email = user ? user.email : '';
-    var html = '<p style="margin-bottom: 1rem;"><strong>' + escHtml(user ? user.fullname : '') + '</strong> – ' + escHtml(email) + '</p>';
+    var html = '<p data-s="sc2c0"><strong>' + escHtml(user ? user.fullname : '') + '</strong> – ' + escHtml(email) + '</p>';
     docsList.forEach(function(d) {
         var path = c[d.key];
         var url = path ? (path.indexOf('http') === 0 ? path : base + path) : null;
@@ -98,7 +98,7 @@ async function loadPendingCouriers() {
             var u = user(c);
             var hasDocs = !!(c.id_card || c.driver_license);
             return '<tr class="align-middle">' +
-                '<td><div style="font-weight: 600;">' + escHtml(u ? u.fullname : '-') + '</div><small style="color:#888">Başvuru Tarihi: ' + (c.created_at ? new Date(c.created_at).toLocaleDateString('tr-TR') : '-') + '</small></td>' +
+                '<td><div data-s="s21a1">' + escHtml(u ? u.fullname : '-') + '</div><small data-s="s9dae">Başvuru Tarihi: ' + (c.created_at ? new Date(c.created_at).toLocaleDateString('tr-TR') : '-') + '</small></td>' +
                 '<td>' + (u ? u.email : '-') + '</td>' +
                 '<td>' + (hasDocs ? '<button type="button" class="btn btn-secondary btn-sm btn-doc-view" data-courier-id="' + c.id + '">Belgeleri Görüntüle</button>' : '<span class="text-muted">Belge yok</span>') + '</td>' +
                 '<td class="text-end"><button type="button" class="btn btn-primary btn-sm btn-courier-approve" data-courier-id="' + c.id + '">Onayla</button> <button type="button" class="btn btn-outline-danger btn-sm btn-courier-reject" data-courier-id="' + c.id + '">Reddet</button></td></tr>';

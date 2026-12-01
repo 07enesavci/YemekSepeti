@@ -281,7 +281,7 @@ function ensureCheckoutEditModal() {
 <div id="checkout-pc-edit-overlay" class="pc-edit-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="checkout-pc-edit-title">
   <div class="pc-edit-modal">
     <h4 id="checkout-pc-edit-title">Kartı düzenle</h4>
-    <p class="text-muted" style="font-size:0.88rem;margin:0 0 1rem;">Kart numarası güvenlik nedeniyle saklanmaz; sadece isim ve son kullanma güncellenir.</p>
+    <p class="text-muted" data-s="s94aa">Kart numarası güvenlik nedeniyle saklanmaz; sadece isim ve son kullanma güncellenir.</p>
     <form id="checkout-pc-edit-form">
       <input type="hidden" id="checkout-pc-edit-id" value="">
       <div class="form-group">
@@ -681,10 +681,10 @@ function renderPaymentCards(cards) {
 }
 
 const NEW_ADDRESS_FORM_CHECKOUT = `
-    <div id="new-address-form-checkout" style="display: none; margin-top: 1.5rem;">
-        <div class="card" style="background: var(--bg-color);">
+    <div id="new-address-form-checkout" data-hidden data-s="s1d30">
+        <div class="card" data-s="sb7e3">
             <div class="card-content">
-                <h4 style="margin-bottom: 1rem; font-size: 1.1rem;">Yeni Adres Bilgileri</h4>
+                <h4 data-s="se126">Yeni Adres Bilgileri</h4>
                 <form id="new-address-form-checkout-form">
                     <div class="form-group">
                         <label for="checkout-address-title" class="form-label">Adres Başlığı</label>
@@ -704,22 +704,22 @@ const NEW_ADDRESS_FORM_CHECKOUT = `
                         <label for="checkout-address-detail" class="form-label">Adres Detayı</label>
                         <textarea class="form-input" id="checkout-address-detail" rows="2" placeholder="Mahalle, Sokak, No" required></textarea>
                     </div>
-                    <div class="form-group" style="margin-top: -0.25rem;">
+                    <div class="form-group" data-s="sd52f">
                         <button type="button" class="btn btn-secondary btn-sm" id="use-current-location-btn">📍 Konumumu Kullan</button>
                     </div>
-                    <div id="checkout-location-preview" style="display: none; margin-bottom: 1rem;">
-                        <div style="font-size: 0.9rem; color: var(--secondary-color); margin-bottom: 0.5rem;" id="checkout-location-preview-coords"></div>
+                    <div id="checkout-location-preview" data-hidden data-s="sc2c0">
+                        <div data-s="s4766" id="checkout-location-preview-coords"></div>
                         <iframe
                             id="checkout-location-preview-map"
                             title="Checkout Konum Önizleme"
-                            style="width: 100%; height: 220px; border: 1px solid var(--border-color); border-radius: 8px;"
+                            data-s="s59e5"
                             loading="lazy"
                             referrerpolicy="no-referrer-when-downgrade"
                             src="about:blank"></iframe>
                     </div>
                     <div class="form-group">
                         <button type="submit" class="btn btn-primary btn-sm">Kaydet ve Kullan</button>
-                        <button type="button" class="btn btn-secondary btn-sm" id="cancel-address-checkout" style="margin-left: 0.5rem;">İptal</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="cancel-address-checkout" data-s="sb87a">İptal</button>
                     </div>
                 </form>
             </div>
@@ -893,8 +893,8 @@ async function cizOdemeSayfasi()
             if (couponDiscountRow) {
                 var couponCode = (window.appliedCoupon && window.appliedCoupon.code) ? window.appliedCoupon.code : '';
                 couponDiscountRow.innerHTML = '<span>Kupon İndirimi' + (couponCode ? ' (' + escHtml(couponCode) + ')' : '')
-                    + ' <a href="#" id="checkout-coupon-remove" style="color:#E74C3C;font-size:0.8rem;margin-left:4px;">Vazgeç</a></span>'
-                    + '<span style="color: #27AE60;">-' + tl(tutarlar.kuponIndirimi) + '</span>';
+                    + ' <a href="#" id="checkout-coupon-remove" data-s="s8f60">Vazgeç</a></span>'
+                    + '<span data-s="s6a52">-' + tl(tutarlar.kuponIndirimi) + '</span>';
                 var removeLink = document.getElementById('checkout-coupon-remove');
                 if (removeLink) {
                     removeLink.addEventListener('click', async function(e) {

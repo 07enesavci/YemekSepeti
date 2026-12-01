@@ -224,14 +224,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadAddresses() {
         if (!addressesList) return;
         
-        addressesList.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Yükleniyor...</p>';
+        addressesList.innerHTML = '<p data-s="s5e91">Yükleniyor...</p>';
         
         try {
             const addresses = await BUYER_API.getAddresses();
             renderAddresses(addresses);
         } catch (error) {
             console.error('Adresler yüklenirken hata:', error);
-            addressesList.innerHTML = '<p style="text-align: center; padding: 2rem; color: red;">Adresler yüklenirken bir hata oluştu.</p>';
+            addressesList.innerHTML = '<p data-s="sefb1">Adresler yüklenirken bir hata oluştu.</p>';
         }
     }
 
@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         if (addresses.length === 0) {
             addressesList.innerHTML = `
-                <p style="color: var(--secondary-color-light); padding: 1rem; text-align: center;">
+                <p data-s="sc17c">
                     Henüz adres eklenmemiş. Yeni adres ekleyerek başlayın.
                 </p>
             `;
@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         addresses.forEach((address) => {
-            const isDefault = address.isDefault ? '<span style="color: #FF6B35; font-size: 0.85rem; margin-left: 0.5rem;">(Varsayılan)</span>' : '';
+            const isDefault = address.isDefault ? '<span data-s="se2a9">(Varsayılan)</span>' : '';
             const addressDetail = address.detail || address.fullDetail || '';
             const shortDetail = addressDetail.length > 50 ? addressDetail.substring(0, 50) + '...' : addressDetail;
             const safeId = parseInt(address.id, 10);
@@ -258,12 +258,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const addressHtml = `
                 <div class="form-check form-check-radio" data-address-id="${safeId}">
                     <input type="radio" id="address-${safeId}" name="address" value="${safeId}" ${address.isDefault ? 'checked' : ''}>
-                    <label for="address-${safeId}" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <label for="address-${safeId}" data-s="s18e8">
                         <div>
                             <strong>${escapeHtml(address.title) || 'Adres'}</strong>${isDefault}
-                            <span style="display: block; color: #666; font-size: 0.9rem; margin-top: 0.25rem;">${escapeHtml(shortDetail)}</span>
+                            <span data-s="s6996">${escapeHtml(shortDetail)}</span>
                         </div>
-                        <a href="#" class="btn-edit" data-address-id="${safeId}" style="margin-left: 1rem;">Düzenle</a>
+                        <a href="#" class="btn-edit" data-address-id="${safeId}" data-s="s8e2d">Düzenle</a>
                     </label>
                 </div>
             `;

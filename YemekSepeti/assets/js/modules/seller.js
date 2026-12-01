@@ -150,9 +150,9 @@ function createMealCardHTML(meal) {
                      alt="${safeName}" 
                      class="menu-item-image" 
                      data-fallback="next">
-                <div class="menu-item-image" style="background: #f0f0f0; display: none; align-items: center; justify-content: center; color: #999; font-size: 0.75rem;">Resim Yok</div>
+                <div class="menu-item-image" data-hidden data-s="s196d">Resim Yok</div>
             ` : `
-                <div class="menu-item-image" style="background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.75rem;">Resim Yok</div>
+                <div class="menu-item-image" data-s="s536a">Resim Yok</div>
             `}
             <div class="menu-item-info">
                 <strong>${escHtml(meal.name)}</strong>
@@ -163,12 +163,12 @@ function createMealCardHTML(meal) {
                     '<span class="status-dot admin-pending">Admin Onayı Bekliyor</span>' :
                     `<span class="status-dot ${statusClass}">${statusText}</span>`
                 }
-                ${meal.isUzakMesafe ? '<span class="status-dot uzak-mesafe" style="margin-left: 4px;">📦 Uzak Mesafe</span>' : ''}
+                ${meal.isUzakMesafe ? '<span class="status-dot uzak-mesafe" data-s="s6413">📦 Uzak Mesafe</span>' : ''}
                 ${(function(){
                     var s = (meal.stockQuantity != null) ? parseInt(meal.stockQuantity) : -1;
-                    if (isNaN(s) || s < 0) return '<span class="status-dot stock-infinite" style="margin-left:4px;">Stok: ∞</span>';
-                    if (s === 0) return '<span class="status-dot stock-out" style="margin-left:4px;">Stok Tükendi</span>';
-                    return '<span class="status-dot stock-ok" style="margin-left:4px;">Stok: ' + s + '</span>';
+                    if (isNaN(s) || s < 0) return '<span class="status-dot stock-infinite" data-s="s6413">Stok: ∞</span>';
+                    if (s === 0) return '<span class="status-dot stock-out" data-s="s6413">Stok Tükendi</span>';
+                    return '<span class="status-dot stock-ok" data-s="s6413">Stok: ' + s + '</span>';
                 })()}
             </div>
             <div class="menu-item-price">
@@ -203,7 +203,7 @@ async function loadMenuPage() {
             const emptyMsg = isUzakMesafePage
                 ? 'Henüz Uzak Mesafe ürünü eklenmemiş. Yukarıdaki butona tıklayın.'
                 : 'Henüz menü eklenmemiş. Yeni yemek eklemek için yukarıdaki butona tıklayın.';
-            menuListContainer.innerHTML = `<p style="text-align: center; padding: 2rem; color: #666;">${emptyMsg}</p>`;
+            menuListContainer.innerHTML = `<p data-s="s5e91">${emptyMsg}</p>`;
         } else {
             menu.forEach(meal => {
                 menuListContainer.insertAdjacentHTML('beforeend', createMealCardHTML(meal));
@@ -211,7 +211,7 @@ async function loadMenuPage() {
         }
         attachMenuEventListeners();
     } catch (error) {
-        menuListContainer.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Menü yüklenirken hata oluştu.</p>';
+        menuListContainer.innerHTML = '<p data-s="sd751">Menü yüklenirken hata oluştu.</p>';
     }
 }
 
@@ -319,7 +319,7 @@ async function updateEarningsStats(period = 'month') {
         if (!earnings || !earnings.stats) {
             const transactionList = document.querySelector('.transaction-list');
             if (transactionList) {
-                transactionList.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Veri yüklenemedi.</p>';
+                transactionList.innerHTML = '<p data-s="s5e91">Veri yüklenemedi.</p>';
             }
             return;
         }
@@ -359,7 +359,7 @@ async function updateEarningsStats(period = 'month') {
         const transactionList = document.querySelector('.transaction-list');
         if (transactionList) {
             if (stats.completedOrders === 0) {
-                transactionList.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Henüz işlem kaydı bulunmuyor.</p>';
+                transactionList.innerHTML = '<p data-s="s5e91">Henüz işlem kaydı bulunmuyor.</p>';
             } else {
                 const periodText = period === 'day' ? 'Bugün' : period === 'week' ? 'Bu Hafta' : 'Bu Ay';
                 transactionList.innerHTML = `
@@ -407,7 +407,7 @@ async function updateEarningsStats(period = 'month') {
     } catch (error) {
         const transactionList = document.querySelector('.transaction-list');
         if (transactionList) {
-            transactionList.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Veri yüklenirken hata oluştu.</p>';
+            transactionList.innerHTML = '<p data-s="sd751">Veri yüklenirken hata oluştu.</p>';
         }
     }
 }
@@ -416,7 +416,7 @@ async function loadRecentOrdersForPanel() {
     const ids = ['recent-orders-list', 'recent-orders-list-earnings'];
     ids.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Yükleniyor...</p>';
+        if (el) el.innerHTML = '<p data-s="s5e91">Yükleniyor...</p>';
     });
     try {
         const data = await fetchDashboardData();
@@ -425,7 +425,7 @@ async function loadRecentOrdersForPanel() {
     } catch (e) {
         ids.forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Siparişler yüklenirken hata oluştu.</p>';
+            if (el) el.innerHTML = '<p data-s="sd751">Siparişler yüklenirken hata oluştu.</p>';
         });
     }
 }
@@ -513,17 +513,17 @@ function createOrderCardHTML(order) {
     } else if (order.status === 'ready' && !order.courierId) {
         if (order.deliveryType === 'pickup') {
             actionButtons = `
-                <button class="btn btn-success custom-delivered-btn" style="background-color: #27AE60; border-color: #27AE60;" data-order-id="${order.id}">Teslim Edildi</button>
+                <button class="btn btn-success custom-delivered-btn" data-s="sa6b5" data-order-id="${order.id}">Teslim Edildi</button>
             `;
         } else if (order.deliveryType === 'cargo') {
             actionButtons = `
-                <button class="btn btn-primary cargo-ship-btn" data-order-id="${order.id}" style="background:#8e44ad;border-color:#8e44ad;">📦 Kargoya Verildi</button>
+                <button class="btn btn-primary cargo-ship-btn" data-order-id="${order.id}" data-s="sa644">📦 Kargoya Verildi</button>
             `;
         } else if (window.__sellerHasOwnCouriers) {
             // Kendi kuryesi olan restoran: kendi kuryesini seç + havuza da gönderebilir
             actionButtons = `
-                <button class="btn btn-primary assign-own-courier-btn" data-order-id="${order.id}" style="background:#1565C0;border-color:#1565C0;">🏍️ Kendi Kuryemi Ata</button>
-                <button class="btn btn-secondary assign-courier-btn" data-order-id="${order.id}" style="margin-left:6px; font-size:0.8rem;">Havuza Gönder</button>
+                <button class="btn btn-primary assign-own-courier-btn" data-order-id="${order.id}" data-s="s8d65">🏍️ Kendi Kuryemi Ata</button>
+                <button class="btn btn-secondary assign-courier-btn" data-order-id="${order.id}" data-s="sa388">Havuza Gönder</button>
             `;
         } else {
             actionButtons = `
@@ -532,7 +532,7 @@ function createOrderCardHTML(order) {
         }
     } else if (order.status === 'on_delivery' && order.deliveryType === 'cargo') {
         actionButtons = `
-            <button class="btn btn-success custom-delivered-btn" style="background-color: #27AE60; border-color: #27AE60;" data-order-id="${order.id}">Teslim Edildi</button>
+            <button class="btn btn-success custom-delivered-btn" data-s="sa6b5" data-order-id="${order.id}">Teslim Edildi</button>
         `;
     }
     
@@ -548,7 +548,7 @@ function createOrderCardHTML(order) {
             <div class="order-card-body">
                 <p><strong>Ürünler:</strong> ${escHtml(order.items || 'Belirtilmemiş')}</p>
                 ${order.address ? `<p><strong>Adres:</strong> ${escHtml(order.address)}</p>` : ''}
-                ${discount > 0 ? `<p><strong>Kupon:</strong> ${escHtml(couponCode || 'Uygulandı')} • <span style="color:#27AE60;">-${discount.toFixed(2)} TL</span></p>` : ''}
+                ${discount > 0 ? `<p><strong>Kupon:</strong> ${escHtml(couponCode || 'Uygulandı')} • <span data-s="s6a52">-${discount.toFixed(2)} TL</span></p>` : ''}
                 ${discount > 0 ? `<p><strong>Tutar:</strong> ${subtotal.toFixed(2)} + ${deliveryFee.toFixed(2)} - ${discount.toFixed(2)} = <strong>${(parseFloat(order.total) || 0).toFixed(2)} TL</strong></p>` : ''}
                 ${order.statusText ? `<p><strong>Durum:</strong> ${order.statusText}</p>` : ''}
                 <p><strong>Ödeme:</strong> ${paymentInfo}</p>
@@ -602,7 +602,7 @@ async function loadOrdersForTab(tab, isSilent = false) {
     const tabContent = document.getElementById(tab);
     if (!tabContent) return;
     
-    if (!isSilent) tabContent.innerHTML = '<p style="text-align: center; padding: 2rem;">Yükleniyor...</p>';
+    if (!isSilent) tabContent.innerHTML = '<p data-s="see32">Yükleniyor...</p>';
     
     try {
         const orders = await fetchSellerOrders(tab);
@@ -616,7 +616,7 @@ async function loadOrdersForTab(tab, isSilent = false) {
                 'shipped': 'Yolda/kargodaki sipariş',
                 'history': 'Geçmiş sipariş'
             };
-            newHtml = `<p style="text-align: center; padding: 2rem; color: #666;">${tabNames[tab] || 'Sipariş'} bulunmuyor.</p>`;
+            newHtml = `<p data-s="s5e91">${tabNames[tab] || 'Sipariş'} bulunmuyor.</p>`;
         } else {
             newHtml = orders.map(order => createOrderCardHTML(order)).join('');
         }
@@ -638,7 +638,7 @@ async function loadOrdersForTab(tab, isSilent = false) {
         }
         
     } catch (error) {
-        if (!isSilent) tabContent.innerHTML = '<p style="text-align: center; padding: 2rem; color: #E74C3C;">Siparişler yüklenirken hata oluştu.</p>';
+        if (!isSilent) tabContent.innerHTML = '<p data-s="sd751">Siparişler yüklenirken hata oluştu.</p>';
     }
 }
 
@@ -776,11 +776,11 @@ function showCargoShipModal(orderId) {
     modal.id = 'cargo-ship-modal';
     modal.style.cssText = 'position:fixed;inset:0;z-index:10100;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;';
     modal.innerHTML = `
-        <div style="background:#fff;border-radius:12px;padding:2rem;min-width:320px;max-width:460px;width:90%;">
-            <h3 style="margin:0 0 1rem 0;">📦 Kargoya Ver</h3>
-            <div style="margin-bottom:1rem;">
-                <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:0.4rem;">Kargo Firması *</label>
-                <select id="cargo-company-select" style="width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:8px;font-size:0.95rem;box-sizing:border-box;">
+        <div data-s="sd11a">
+            <h3 data-s="sdc65">📦 Kargoya Ver</h3>
+            <div data-s="sc2c0">
+                <label data-s="sdc47">Kargo Firması *</label>
+                <select id="cargo-company-select" data-s="sf700">
                     <option value="yurtici">Yurtiçi Kargo</option>
                     <option value="aras">Aras Kargo</option>
                     <option value="mng">MNG Kargo</option>
@@ -791,16 +791,16 @@ function showCargoShipModal(orderId) {
                     <option value="hepsijet">HepsiJET</option>
                     <option value="__other">Diğer (elle yaz)</option>
                 </select>
-                <input id="cargo-company-input" type="text" autocomplete="off" placeholder="Kargo firması adı" style="display:none;margin-top:0.5rem;width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:8px;font-size:0.95rem;box-sizing:border-box;">
-                <small style="color:#64748b;font-size:0.78rem;">Listedeki firmalar için müşteriye tıklanabilir takip linki otomatik oluşturulur.</small>
+                <input id="cargo-company-input" type="text" autocomplete="off" placeholder="Kargo firması adı" data-hidden data-s="sc3be">
+                <small data-s="sb368">Listedeki firmalar için müşteriye tıklanabilir takip linki otomatik oluşturulur.</small>
             </div>
-            <div style="margin-bottom:1.5rem;">
-                <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:0.4rem;">Takip Numarası (opsiyonel)</label>
-                <input id="cargo-tracking-input" type="text" autocomplete="off" placeholder="Takip numarası" style="width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:8px;font-size:0.95rem;box-sizing:border-box;">
+            <div data-s="s92cb">
+                <label data-s="sdc47">Takip Numarası (opsiyonel)</label>
+                <input id="cargo-tracking-input" type="text" autocomplete="off" placeholder="Takip numarası" data-s="sf700">
             </div>
-            <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+            <div data-s="sb29d">
                 <button id="cargo-ship-cancel" class="btn btn-secondary">İptal</button>
-                <button id="cargo-ship-confirm" class="btn btn-primary" style="background:#8e44ad;border-color:#8e44ad;">Kargoya Ver</button>
+                <button id="cargo-ship-confirm" class="btn btn-primary" data-s="sa644">Kargoya Ver</button>
             </div>
         </div>
     `;
@@ -873,10 +873,10 @@ function showSellerActionNotification(type, title, message) {
         'font-weight:500',
         'animation:slideIn 0.25s ease-out'
     ].join(';');
-    toast.innerHTML = '<div style="display:flex; gap:10px; align-items:flex-start;">' +
-        '<span style="font-size:18px; line-height:1;">' + icon + '</span>' +
-        '<div><strong style="display:block; margin-bottom:2px;">' + escHtml(title || 'Bildirim') + '</strong>' +
-        '<span style="font-size:13px;">' + escHtml(message || '') + '</span></div>' +
+    toast.innerHTML = '<div data-s="s8525">' +
+        '<span data-s="s4966">' + icon + '</span>' +
+        '<div><strong data-s="s2376">' + escHtml(title || 'Bildirim') + '</strong>' +
+        '<span data-s="sa541">' + escHtml(message || '') + '</span></div>' +
         '</div>';
     document.body.appendChild(toast);
 
@@ -911,7 +911,7 @@ function renderRecentOrdersList(orders, containerId) {
     const ordersList = document.getElementById(containerId);
     if (!ordersList) return;
     if (orders.length === 0) {
-        ordersList.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Henüz sipariş bulunmuyor.</p>';
+        ordersList.innerHTML = '<p data-s="s5e91">Henüz sipariş bulunmuyor.</p>';
         return;
     }
     // Detay modalı için sipariş verisini sakla (sayfadan ayrılmadan gösterilir)
@@ -933,7 +933,7 @@ function renderRecentOrdersList(orders, containerId) {
                 <div class="order-info">
                     <strong>#${order.orderNumber || order.id} - ${escHtml(order.customer || 'Müşteri')}</strong>
                     <span>${escHtml(order.items || 'Belirtilmemiş')}</span>
-                    ${discount > 0 ? `<span style="color:#27AE60;">Kupon: ${escHtml(couponCode || 'Uygulandı')} (-${discount.toFixed(2)} TL)</span>` : ''}
+                    ${discount > 0 ? `<span data-s="s6a52">Kupon: ${escHtml(couponCode || 'Uygulandı')} (-${discount.toFixed(2)} TL)</span>` : ''}
                 </div>
                 <div class="order-status ${statusClass}">
                     ${statusText}
@@ -1637,7 +1637,7 @@ async function loadSellerCoupons() {
         const coupons = data.success ? data.coupons : [];
         
         if (coupons.length === 0) {
-            container.innerHTML = '<p style="text-align: center; padding: 2rem; color: #666;">Henüz kupon oluşturmadınız.</p>';
+            container.innerHTML = '<p data-s="s5e91">Henüz kupon oluşturmadınız.</p>';
             return;
         }
         
@@ -1653,32 +1653,32 @@ async function loadSellerCoupons() {
             const statusText = !coupon.isActive ? 'Pasif' : isExpired ? 'Süresi Doldu' : 'Aktif';
             
             return `
-                <div class="coupon-list-item" style="padding: 1.5rem; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; margin-bottom: 1rem;">
-                    <div class="coupon-info" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                <div class="coupon-list-item" data-s="s7a1f">
+                    <div class="coupon-info" data-s="s6e3b">
                         <div>
-                            <strong style="font-size: 1.2rem; color: var(--primary-color);">${escHtml(coupon.code)}</strong>
-                            <span class="order-status ${statusClass}" style="margin-left: 1rem;">${statusText}</span>
+                            <strong data-s="s3ec6">${escHtml(coupon.code)}</strong>
+                            <span class="order-status ${statusClass}" data-s="s8e2d">${statusText}</span>
                         </div>
-                        <div style="text-align: right;">
-                            <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary-color);">${discountText}</div>
-                            <div style="font-size: 0.85rem; color: #666;">İndirim</div>
+                        <div data-s="s3048">
+                            <div data-s="s58f7">${discountText}</div>
+                            <div data-s="s003a">İndirim</div>
                         </div>
                     </div>
-                    ${coupon.description ? `<p style="color: #666; margin: 0.5rem 0;">${escHtml(coupon.description)}</p>` : ''}
-                    <div style="display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.9rem; color: #666; align-items: center; justify-content: space-between;">
-                        <div style="display: flex; gap: 1rem;">
+                    ${coupon.description ? `<p data-s="sac01">${escHtml(coupon.description)}</p>` : ''}
+                    <div data-s="s8e80">
+                        <div data-s="se3a0">
                             <span>Min. Tutar: ${coupon.minOrderAmount || 0} TL</span>
                             <span>•</span>
                             <span>Kullanım: ${coupon.usedCount || 0}${coupon.usageLimit && coupon.usageLimit > 0 ? ` / ${coupon.usageLimit}` : ' / Sınırsız'}</span>
                             <span>•</span>
                             <span>Geçerli: ${validFrom} - ${validUntil}</span>
                         </div>
-                        <div style="display: flex; gap: 0.5rem;">
+                        <div data-s="sb378">
                             ${coupon.canEdit ? `
-                            <button class="btn btn-sm edit-coupon-btn" data-id="${coupon.id}" data-code="${escHtml(coupon.code)}" data-description="${escHtml(coupon.description || '')}" data-discount-type="${escHtml(coupon.discountType)}" data-discount-value="${escHtml(coupon.discountValue)}" data-min-order="${coupon.minOrderAmount || 0}" data-max-discount="${escHtml(coupon.maxDiscountAmount || '')}" data-is-active="${coupon.isActive ? '1' : '0'}" style="padding: 0.35rem 0.85rem; font-size: 0.85rem; background-color: #3498DB !important; color: white !important; border: none; border-radius: 4px; cursor: pointer;">DÜZENLE</button>
-                            <button class="btn btn-sm delete-coupon-btn" data-id="${coupon.id}" ${!coupon.isActive ? 'disabled title="Pasif kupon silinemez"' : ''} style="padding: 0.35rem 0.85rem; font-size: 0.85rem; background-color: #E74C3C !important; color: white !important; border: none; border-radius: 4px; ${!coupon.isActive ? 'opacity:0.5; cursor:not-allowed;' : 'cursor: pointer; transition: background-color 0.2s;'}">SİL</button>
+                            <button class="btn btn-sm edit-coupon-btn" data-id="${coupon.id}" data-code="${escHtml(coupon.code)}" data-description="${escHtml(coupon.description || '')}" data-discount-type="${escHtml(coupon.discountType)}" data-discount-value="${escHtml(coupon.discountValue)}" data-min-order="${coupon.minOrderAmount || 0}" data-max-discount="${escHtml(coupon.maxDiscountAmount || '')}" data-is-active="${coupon.isActive ? '1' : '0'}" data-s="s3e63">DÜZENLE</button>
+                            <button class="btn btn-sm delete-coupon-btn" data-id="${coupon.id}" ${!coupon.isActive ? 'disabled title="Pasif kupon silinemez"' : ''} data-s="${!coupon.isActive ? 's7ebc' : 's8d19'}">SİL</button>
                             ` : `
-                            <span style="font-size: 0.8rem; color: #7c3aed; background: rgba(124, 58, 237, 0.1); padding: 4px 8px; border-radius: 4px;">Platform Kuponu</span>
+                            <span data-s="s2b2e">Platform Kuponu</span>
                             `}
                         </div>
                     </div>
@@ -1687,7 +1687,7 @@ async function loadSellerCoupons() {
         }).join('');
         
     } catch (error) {
-        container.innerHTML = '<p style="color: red;">Kuponlar yüklenirken bir hata oluştu.</p>';
+        container.innerHTML = '<p data-s="s43fe">Kuponlar yüklenirken bir hata oluştu.</p>';
     }
 }
 
@@ -1771,49 +1771,49 @@ function initializeCouponsPage() {
         modal.id = 'coupon-edit-modal';
         modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;';
         modal.innerHTML = `
-            <div style="background:#fff; border-radius:12px; padding:2rem; width:90%; max-width:500px; max-height:90vh; overflow-y:auto;">
-                <h3 style="margin-bottom:1.5rem;">Kuponu Düzenle</h3>
+            <div data-s="sc588">
+                <h3 data-s="s92cb">Kuponu Düzenle</h3>
                 <form id="coupon-edit-form">
                     <input type="hidden" id="edit-coupon-id">
-                    <div class="form-group" style="margin-bottom:1rem;">
+                    <div class="form-group" data-s="sc2c0">
                         <label class="form-label">Kupon Kodu *</label>
                         <input type="text" id="edit-coupon-code" class="form-input" required>
                     </div>
-                    <div class="form-group" style="margin-bottom:1rem;">
+                    <div class="form-group" data-s="sc2c0">
                         <label class="form-label">Açıklama</label>
                         <textarea id="edit-coupon-description" class="form-input" rows="2"></textarea>
                     </div>
-                    <div style="display:flex; gap:1rem; margin-bottom:1rem;">
-                        <div class="form-group" style="flex:1;">
+                    <div data-s="sb684">
+                        <div class="form-group" data-s="s634a">
                             <label class="form-label">İndirim Türü *</label>
                             <select id="edit-discount-type" class="form-input">
                                 <option value="fixed">Sabit Tutar (TL)</option>
                                 <option value="percentage">Yüzde (%)</option>
                             </select>
                         </div>
-                        <div class="form-group" style="flex:1;">
+                        <div class="form-group" data-s="s634a">
                             <label class="form-label">İndirim Değeri *</label>
                             <input type="number" id="edit-discount-value" class="form-input" step="0.01" min="0" required>
                         </div>
                     </div>
-                    <div class="form-group" style="margin-bottom:1rem;">
+                    <div class="form-group" data-s="sc2c0">
                         <label class="form-label">Minimum Sipariş Tutarı (TL)</label>
                         <input type="number" id="edit-min-order-amount" class="form-input" step="0.01" min="0" value="0">
                     </div>
-                    <div class="form-group" id="edit-max-discount-group" style="margin-bottom:1rem; display:none;">
+                    <div class="form-group" id="edit-max-discount-group" data-hidden data-s="sc2c0">
                         <label class="form-label">Maksimum İndirim Tutarı (TL)</label>
                         <input type="number" id="edit-max-discount-amount" class="form-input" step="0.01" min="0">
                     </div>
-                    <div class="form-group" style="margin-bottom:1rem;">
+                    <div class="form-group" data-s="sc2c0">
                         <label class="form-label">Yeni Geçerlilik Süresi (Gün) — boş bırakılırsa değişmez</label>
                         <input type="number" id="edit-valid-days" class="form-input" min="1" placeholder="Örn: 30">
                     </div>
-                    <div class="form-group" style="margin-bottom:1.5rem;">
-                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                    <div class="form-group" data-s="s92cb">
+                        <label data-s="s111f">
                             <input type="checkbox" id="edit-is-active"> Aktif
                         </label>
                     </div>
-                    <div style="display:flex; gap:1rem; justify-content:flex-end;">
+                    <div data-s="sc1ab">
                         <button type="button" id="coupon-edit-cancel" class="btn btn-secondary">İptal</button>
                         <button type="submit" class="btn btn-primary">Kaydet</button>
                     </div>
@@ -2286,19 +2286,19 @@ function renderScheduleEditor(rawHours) {
     container.innerHTML = SCHEDULE_DAYS.map(d => {
         const v = data.days[d.key];
         return `
-            <div class="schedule-day-row" data-day="${d.key}" style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid var(--border-color, #e2e8f0);">
-                <label style="flex:0 0 130px; display:flex; align-items:center; gap:0.4rem; cursor:pointer; margin:0;">
+            <div class="schedule-day-row" data-day="${d.key}" data-s="sfeea">
+                <label data-s="sa91b">
                     <input type="checkbox" class="day-enabled" ${v.enabled ? 'checked' : ''}>
                     <span>${escHtml(d.label)}</span>
                 </label>
-                <div style="flex:1; max-width:120px;">
-                    <select class="day-open form-control" style="width:100%;">
+                <div data-s="s6b81">
+                    <select class="day-open form-control" data-s="s1600">
                         ${generateTimeOptions(v.open)}
                     </select>
                 </div>
-                <span style="color:#94a3b8;">—</span>
-                <div style="flex:1; max-width:120px;">
-                    <select class="day-close form-control" style="width:100%;">
+                <span data-s="sc0e8">—</span>
+                <div data-s="s6b81">
+                    <select class="day-close form-control" data-s="s1600">
                         ${generateTimeOptions(v.close)}
                     </select>
                 </div>
@@ -2378,9 +2378,9 @@ async function showOwnCourierAssignModal(orderId) {
 
     let courierOptions = '';
     if (couriers.length === 0) {
-        courierOptions = '<p style="color:#E74C3C; font-size:0.9rem;">Henüz kadronuzda kurye bulunmuyor. Kurye Yönetimi sayfasından kurye ekleyin.</p>';
+        courierOptions = '<p data-s="s8c8c">Henüz kadronuzda kurye bulunmuyor. Kurye Yönetimi sayfasından kurye ekleyin.</p>';
     } else {
-        courierOptions = '<select id="own-courier-select" style="width:100%;padding:0.6rem 0.75rem;border:1px solid #ddd;border-radius:8px;font-size:0.95rem;box-sizing:border-box;">';
+        courierOptions = '<select id="own-courier-select" data-s="s3e5f">';
         if (onlineCouriers.length > 0) {
             courierOptions += '<optgroup label="🟢 Çevrimiçi">';
             onlineCouriers.forEach(c => {
@@ -2399,15 +2399,15 @@ async function showOwnCourierAssignModal(orderId) {
     }
 
     modal.innerHTML = `
-        <div style="background:#fff;border-radius:12px;padding:2rem;min-width:320px;max-width:460px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-            <h3 style="margin:0 0 1rem 0;font-size:1.15rem;">🏍️ Kendi Kuryeni Seç</h3>
-            <p style="font-size:0.9rem;color:#666;margin-bottom:1rem;">Sipariş <strong>#${orderId}</strong> için kurye seçin:</p>
-            <div style="margin-bottom:1.5rem;">
+        <div data-s="s7d2f">
+            <h3 data-s="s1e99">🏍️ Kendi Kuryeni Seç</h3>
+            <p data-s="saacb">Sipariş <strong>#${orderId}</strong> için kurye seçin:</p>
+            <div data-s="s92cb">
                 ${courierOptions}
             </div>
-            <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+            <div data-s="sb29d">
                 <button id="own-courier-cancel" class="btn btn-secondary">İptal</button>
-                ${couriers.length > 0 ? '<button id="own-courier-confirm" class="btn btn-primary" style="background:#1565C0;border-color:#1565C0;">Kuryeyi Ata</button>' : ''}
+                ${couriers.length > 0 ? '<button id="own-courier-confirm" class="btn btn-primary" data-s="s8d65">Kuryeyi Ata</button>' : ''}
             </div>
         </div>
     `;
@@ -2473,17 +2473,17 @@ async function initializeOwnCouriersPage() {
 
     async function loadCouriers(silent = false) {
         if (!silent) {
-            listEl.innerHTML = '<p style="text-align:center;padding:1rem;color:#666;">Yükleniyor...</p>';
+            listEl.innerHTML = '<p data-s="s52b1">Yükleniyor...</p>';
         }
         try {
             const res = await fetch(`${baseUrl}/api/seller/own-couriers`, { credentials: 'include' });
             const data = await res.json();
             if (!data.success || !data.hasOwnCouriers) {
-                listEl.innerHTML = '<p style="text-align:center;padding:2rem;color:#999;">Önce profil sayfasından "Kendi Kuryem Var" seçeneğini aktifleştirin.</p>';
+                listEl.innerHTML = '<p data-s="sb33b">Önce profil sayfasından "Kendi Kuryem Var" seçeneğini aktifleştirin.</p>';
                 return;
             }
             if (data.couriers.length === 0) {
-                listEl.innerHTML = '<p style="text-align:center;padding:2rem;color:#999;">Henüz kadronuzda kurye yok. Aşağıdan e-posta ile kurye ekleyin.</p>';
+                listEl.innerHTML = '<p data-s="sb33b">Henüz kadronuzda kurye yok. Aşağıdan e-posta ile kurye ekleyin.</p>';
                 return;
             }
             listEl.innerHTML = data.couriers.map(c => {
@@ -2491,14 +2491,14 @@ async function initializeOwnCouriersPage() {
                 const safeEmail = escapeOwnCourierField(c.email);
                 const safePhone = escapeOwnCourierField(c.phone);
                 return `
-                <div class="card" style="padding:1rem;margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between;border-radius:10px;">
+                <div class="card" data-s="s2961">
                     <div>
                         <strong>${safeFullname}</strong>
-                        <span style="color:#888;font-size:0.85rem;margin-left:6px;">${safeEmail}</span>
-                        ${c.phone ? `<span style="color:#888;font-size:0.85rem;margin-left:6px;">📞 ${safePhone}</span>` : ''}
-                        <span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:12px;font-size:0.8rem;font-weight:600;${c.status === 'online' ? 'background:#e8f5e9;color:#2e7d32;' : 'background:#fafafa;color:#999;'}">${c.status === 'online' ? '🟢 Aktif' : '⚫ Çevrimdışı'}</span>
+                        <span data-s="sa210">${safeEmail}</span>
+                        ${c.phone ? `<span data-s="sa210">📞 ${safePhone}</span>` : ''}
+                        <span data-s="${c.status === 'online' ? 's5dd5' : 's2b5c'}">${c.status === 'online' ? '🟢 Aktif' : '⚫ Çevrimdışı'}</span>
                     </div>
-                    <button class="btn btn-danger btn-sm remove-own-courier-btn" data-courier-id="${c.id}" data-courier-name="${safeFullname}" style="white-space:nowrap;">Çıkar</button>
+                    <button class="btn btn-danger btn-sm remove-own-courier-btn" data-courier-id="${c.id}" data-courier-name="${safeFullname}" data-s="s1cd2">Çıkar</button>
                 </div>
             `;
             }).join('');
@@ -2522,7 +2522,7 @@ async function initializeOwnCouriersPage() {
                 });
             });
         } catch (err) {
-            listEl.innerHTML = '<p style="text-align:center;padding:2rem;color:#E74C3C;">Kurye listesi yüklenemedi.</p>';
+            listEl.innerHTML = '<p data-s="sd751">Kurye listesi yüklenemedi.</p>';
         }
     }
     

@@ -8,9 +8,9 @@
         <h1 class="panel-title">Ayarlar</h1>
 
         <!-- Profil Güncelle -->
-        <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card" data-s="s92cb">
             <div class="card-content">
-                <h3 class="checkout-card-title" style="margin-bottom:1.25rem;">Profil Bilgileri</h3>
+                <h3 class="checkout-card-title" data-s="sc33b">Profil Bilgileri</h3>
                 <form id="profile-form">
                     <div class="form-group">
                         <label class="form-label">Ad Soyad</label>
@@ -20,7 +20,7 @@
                         <label class="form-label">E-posta</label>
                         <input type="email" id="s-email" class="form-input" value="<%= user.email %>" maxlength="150" required>
                     </div>
-                    <div id="profile-msg" style="display:none;margin-bottom:0.75rem;padding:0.6rem 0.8rem;border-radius:6px;font-size:0.9rem;"></div>
+                    <div id="profile-msg" data-hidden data-s="sb183"></div>
                     <button type="submit" class="btn btn-primary">Kaydet</button>
                 </form>
             </div>
@@ -29,7 +29,7 @@
         <!-- Şifre Değiştir -->
         <div class="card">
             <div class="card-content">
-                <h3 class="checkout-card-title" style="margin-bottom:1.25rem;">Şifre Değiştir</h3>
+                <h3 class="checkout-card-title" data-s="sc33b">Şifre Değiştir</h3>
                 <form id="password-form">
                     <div class="form-group">
                         <label class="form-label">Mevcut Şifre</label>
@@ -43,7 +43,7 @@
                         <label class="form-label">Yeni Şifre (Tekrar)</label>
                         <input type="password" id="s-confirm-pw" class="form-input" maxlength="128" minlength="8" required autocomplete="new-password">
                     </div>
-                    <div id="pw-msg" style="display:none;margin-bottom:0.75rem;padding:0.6rem 0.8rem;border-radius:6px;font-size:0.9rem;"></div>
+                    <div id="pw-msg" data-hidden data-s="sb183"></div>
                     <button type="submit" class="btn btn-primary">Şifreyi Güncelle</button>
                 </form>
             </div>

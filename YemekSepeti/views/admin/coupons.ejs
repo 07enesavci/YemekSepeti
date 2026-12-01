@@ -23,14 +23,14 @@
                         <textarea id="coupon-description" class="form-input" rows="2" placeholder="Kupon açıklaması (opsiyonel)"></textarea>
                     </div>
                     <div class="form-group-inline">
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="discount-type" class="form-label">İndirim Türü *</label>
                             <select id="discount-type" class="form-input" required>
                                 <option value="fixed">Sabit Tutar (TL)</option>
                                 <option value="percentage">Yüzde (%)</option>
                             </select>
                         </div>
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="coupon-amount" class="form-label">İndirim Değeri *</label>
                             <input type="number" id="coupon-amount" class="form-input" step="0.01" min="0" placeholder="100" required>
                         </div>
@@ -39,7 +39,7 @@
                         <label for="min-order-amount" class="form-label">Minimum Sipariş Tutarı (TL)</label>
                         <input type="number" id="min-order-amount" class="form-input" step="0.01" min="0" placeholder="0" value="0">
                     </div>
-                    <div class="form-group" id="max-discount-group" style="display: none;">
+                    <div class="form-group" id="max-discount-group" data-hidden>
                         <label for="max-discount-amount" class="form-label">Maksimum İndirim Tutarı (TL) - Yüzde indirimlerde</label>
                         <input type="number" id="max-discount-amount" class="form-input" step="0.01" min="0" placeholder="Opsiyonel">
                     </div>
@@ -58,25 +58,25 @@
                     </div>
 
                     <input type="text" id="seller-search" class="form-input" placeholder="Dükkan ara..." autocomplete="off"
-                        style="margin:0.5rem 0 0.4rem;max-width:320px;">
-                    <small id="seller-search-count" style="display:none;color:#888;font-size:0.82rem;margin-bottom:0.4rem;display:block;"></small>
+                        data-s="sc29d">
+                    <small id="seller-search-count" data-s="s5b69"></small>
 
                     <div id="seller-checkbox-list" class="seller-checkbox-list">
                     </div>
 
-                    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Kuponları Tanımla</button>
+                    <button type="submit" class="btn btn-primary" data-s="sa6cb">Kuponları Tanımla</button>
                 </form>
             </div>
         </div>
 
-        <div class="card" style="margin-top: 2rem;">
+        <div class="card" data-s="sdaaa">
             <div class="card-content">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
-                    <h3 class="checkout-card-title" style="margin:0;">Tanımlı Kuponlar</h3>
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                <div data-s="s66cf">
+                    <h3 class="checkout-card-title" data-s="s2a0c">Tanımlı Kuponlar</h3>
+                    <div data-s="s6450">
                         <input type="text" id="coupon-list-search" class="form-input" placeholder="Kupon kodu veya açıklama ara..." autocomplete="off"
-                            style="width:260px;max-width:100%;">
-                        <small id="coupon-list-count" style="white-space:nowrap;color:#888;font-size:0.82rem;display:none;"></small>
+                            data-s="s1796">
+                        <small id="coupon-list-count" data-hidden data-s="s6850"></small>
                     </div>
                 </div>
                 <div id="coupon-list-container"></div>
@@ -87,8 +87,8 @@
 </div>
 
 <!-- Kupon düzenleme modal -->
-<div id="coupon-edit-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-content" style="max-width: 560px;">
+<div id="coupon-edit-modal" class="modal-overlay" data-hidden>
+    <div class="modal-content" data-s="s6a9c">
         <div class="card">
             <div class="card-content">
                 <h3 class="checkout-card-title">Kuponu Düzenle</h3>
@@ -103,14 +103,14 @@
                         <textarea id="edit-coupon-description" class="form-input" rows="2"></textarea>
                     </div>
                     <div class="form-group-inline">
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="edit-coupon-discount-type" class="form-label">İndirim Türü</label>
                             <select id="edit-coupon-discount-type" class="form-input">
                                 <option value="fixed">Sabit Tutar (TL)</option>
                                 <option value="percentage">Yüzde (%)</option>
                             </select>
                         </div>
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group" data-s="s634a">
                             <label for="edit-coupon-amount" class="form-label">İndirim Değeri *</label>
                             <input type="number" id="edit-coupon-amount" class="form-input" step="0.01" min="0" required>
                         </div>
@@ -125,10 +125,10 @@
                     </div>
                     <h4 class="form-label">Uygulanacak Satıcılar</h4>
                     <input type="text" id="edit-seller-search" class="form-input" placeholder="Dükkan ara..." autocomplete="off"
-                        style="margin-bottom:0.4rem;max-width:100%;">
-                    <div id="edit-coupon-seller-list" class="seller-checkbox-list" style="max-height: 200px; overflow-y: auto;">
+                        data-s="s84d1">
+                    <div id="edit-coupon-seller-list" class="seller-checkbox-list" data-s="s1fd3">
                     </div>
-                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <div data-s="s8037">
                         <button type="submit" class="btn btn-primary">Kaydet</button>
                         <button type="button" class="btn btn-secondary" id="coupon-edit-cancel">İptal</button>
                     </div>
@@ -137,7 +137,7 @@
         </div>
     </div>
 </div>
-<style>
+<style nonce="<%= cspNonce %>">
 .modal-overlay { position: fixed; inset: 0; left: 0; right: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .modal-overlay .modal-content { width: 100%; max-width: 560px; max-height: calc(100vh - 2rem); margin: 0 auto; position: relative; left: 0; right: 0; transform: none; overflow-y: auto; }
 .modal-overlay .card { margin: 0; }

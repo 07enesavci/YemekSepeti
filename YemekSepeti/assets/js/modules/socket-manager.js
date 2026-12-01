@@ -311,24 +311,6 @@ window.__socketManager = (function () {
         el.appendChild(textWrap);
         el.appendChild(closeBtn);
 
-        // CSS inject (bir kez)
-        if (!document.getElementById('sm-toast-styles')) {
-            const s = document.createElement('style');
-            s.id = 'sm-toast-styles';
-            s.textContent = `
-                @keyframes smSlideIn {
-                    from { transform: translateX(420px); opacity: 0; }
-                    to   { transform: translateX(0);     opacity: 1; }
-                }
-                @keyframes smSlideOut {
-                    from { transform: translateX(0);     opacity: 1; }
-                    to   { transform: translateX(420px); opacity: 0; }
-                }
-                .sm-toast { transition: top 0.2s ease; }
-            `;
-            document.head.appendChild(s);
-        }
-
         document.body.appendChild(el);
 
         // Tıklayınca da kapat

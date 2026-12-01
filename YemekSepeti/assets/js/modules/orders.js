@@ -32,7 +32,7 @@ async function showOrderDetail(orderId) {
         : (orderDetail.address?.full || orderDetail.address?.addressLine || 'Adres bilgisi yok');
 
     const modalHTML = `
-        <div id="order-detail-modal" class="order-detail-modal" style="display: flex;">
+        <div id="order-detail-modal" class="order-detail-modal" data-s="sc40d">
             <div class="order-detail-modal-content">
                 <div class="order-detail-modal-header">
                     <h2>Sipariş Detayı - #${orderDetail.orderNumber || orderDetail.id}</h2>
@@ -168,7 +168,7 @@ async function showReviewModal(orderId) {
         }
         
         const modalHTML = `
-            <div id="review-modal" class="order-detail-modal" style="display: flex;">
+            <div id="review-modal" class="order-detail-modal" data-s="sc40d">
                 <div class="order-detail-modal-content">
                     <div class="order-detail-modal-header">
                         <h2>Siparişi Değerlendir - #${orderId}</h2>
@@ -186,7 +186,7 @@ async function showReviewModal(orderId) {
                                     <span class="star" data-rating="5">☆</span>
                                 </div>
                                 <input type="hidden" id="rating-value" name="rating" required>
-                                <p class="rating-text" id="rating-text" style="margin-top: 0.5rem; color: #666; font-size: 0.9rem;">Yıldız seçiniz</p>
+                                <p class="rating-text" id="rating-text" data-s="sc29c">Yıldız seçiniz</p>
                             </div>
                             
                             <div class="form-group">
@@ -199,7 +199,7 @@ async function showReviewModal(orderId) {
                                     placeholder="Siparişiniz hakkında görüşlerinizi paylaşın..."></textarea>
                             </div>
                             
-                            <div class="order-detail-modal-footer" style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                            <div class="order-detail-modal-footer" data-s="sf634">
                                 <button type="button" class="btn btn-secondary" id="review-cancel-btn">İptal</button>
                                 <button type="submit" class="btn btn-primary">Yorumu Gönder</button>
                             </div>
@@ -677,10 +677,10 @@ async function renderOrders() {
     }
     if (!userId) {
         if (activeSection) {
-            activeSection.innerHTML = '<p style="text-align: center; padding: 1rem; color: var(--text-color-light);">Siparişlerinizi görmek için lütfen <a href="/login">giriş yapın</a>.</p>';
+            activeSection.innerHTML = '<p data-s="s2e31">Siparişlerinizi görmek için lütfen <a href="/login">giriş yapın</a>.</p>';
         }
         if (pastSection) {
-            pastSection.innerHTML = '<p style="text-align: center; padding: 1rem; color: var(--text-color-light);">Siparişlerinizi görmek için lütfen <a href="/login">giriş yapın</a>.</p>';
+            pastSection.innerHTML = '<p data-s="s2e31">Siparişlerinizi görmek için lütfen <a href="/login">giriş yapın</a>.</p>';
         }
         return;
     }
@@ -803,7 +803,7 @@ function initBuyerSocket() {
             if (typeof renderOrders === 'function') renderOrders();
             // Detay modalı açıksa güncelle
             const detailModal = document.getElementById('order-detail-modal');
-            if (detailModal && detailModal.style.display !== 'none' && orderId) {
+            if (detailModal && getComputedStyle(detailModal).display !== 'none' && orderId) {
                 closeOrderDetailModal();
                 setTimeout(() => showOrderDetail(orderId), 300);
             }

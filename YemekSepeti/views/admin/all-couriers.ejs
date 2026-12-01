@@ -1,8 +1,8 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/admin.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link nonce="<%= cspNonce %>" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-<style>
+<style nonce="<%= cspNonce %>">
 .actions-bar {
     display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem;
     background: var(--card-bg, #fff); padding: 1.5rem; border-radius: 12px;
@@ -144,13 +144,13 @@
     <div class="stats-modal">
         <div class="stats-modal-header">
             <h3 id="modal-courier-name">Kurye Detayları</h3>
-            <div style="display:flex; gap:0.5rem; align-items:center;">
+            <div data-s="s522b">
                 <button type="button" id="modal-export-btn" class="btn btn-secondary btn-sm">📥 Rapor İndir (Son 30 Gün)</button>
                 <button type="button" id="modal-close" class="btn btn-secondary btn-sm">Kapat</button>
             </div>
         </div>
         <div class="stats-modal-body">
-            <span id="modal-export-status" style="font-size: 0.8rem; color: var(--text-color-light);"></span>
+            <span id="modal-export-status" data-s="s7429"></span>
             <div class="stats-grid">
                 <div class="stat-box">
                     <h4>✅ Tamamlanan Siparişler</h4>
@@ -166,9 +166,9 @@
                 </div>
             </div>
             <div>
-                <h4 style="margin-bottom: 0.5rem;">📍 Son Bilinen Konum</h4>
+                <h4 data-s="s4d14">📍 Son Bilinen Konum</h4>
                 <div id="courier-map" class="map-container"></div>
-                <p id="map-fallback-text" style="color: #666; font-size: 0.9rem; text-align: center; margin-top: 2rem; display: none;">Kurye henüz herhangi bir konum bildirisi yapmamış.</p>
+                <p id="map-fallback-text" data-hidden data-s="sc7a8">Kurye henüz herhangi bir konum bildirisi yapmamış.</p>
             </div>
         </div>
     </div>
@@ -216,8 +216,8 @@ async function loadCouriers() {
                 : '<span class="status-badge status-offline">🔴 Offline</span>';
 
             const approvalHtml = isApproved 
-                ? '<span style="color:#10B981; font-size:0.85rem; font-weight:bold;">✔ Onaylanmış</span>' 
-                : '<span style="color:#E74C3C; font-size:0.85rem; font-weight:bold;">⏳ Onay Bekliyor</span>';
+                ? '<span data-s="s187e">✔ Onaylanmış</span>' 
+                : '<span data-s="sb605">⏳ Onay Bekliyor</span>';
 
             const plate = c.courier && c.courier.plate_number ? c.courier.plate_number : 'Plaka Girilmemiş';
             const vehicleText = vehicleTitles[c.vehicle_type] || c.vehicle_type || 'Belirtilmemiş';
@@ -225,19 +225,19 @@ async function loadCouriers() {
             html += `
                 <tr class="align-middle">
                     <td>
-                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${escHtml(c.fullname)}</div>
-                        <div style="font-size: 0.85rem; color: #888;">Katılım: ${new Date(c.created_at).toLocaleDateString('tr-TR')}</div>
+                        <div data-s="s8cf8">${escHtml(c.fullname)}</div>
+                        <div data-s="sbcba">Katılım: ${new Date(c.created_at).toLocaleDateString('tr-TR')}</div>
                     </td>
                     <td>
                         <div>${escHtml(c.phone || 'Telefon yok')}</div>
-                        <div style="color: #666; font-size: 0.85rem;">${escHtml(c.email)}</div>
+                        <div data-s="s920e">${escHtml(c.email)}</div>
                     </td>
                     <td>
                         <div><strong>${escHtml(vehicleText)}</strong></div>
-                        <div style="font-size: 0.85rem; color: #666;">${escHtml(plate)}</div>
+                        <div data-s="s003a">${escHtml(plate)}</div>
                     </td>
                     <td>
-                        <div style="margin-bottom: 4px;">${approvalHtml}</div>
+                        <div data-s="s7383">${approvalHtml}</div>
                         <div>${statusHtml}</div>
                     </td>
                     <td class="text-end">
@@ -303,7 +303,7 @@ async function openDetailsModal(id) {
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
                 
                 const icon = L.divIcon({
-                    html: '<div style="font-size:24px; background:white; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(0,0,0,0.3);">🛵</div>',
+                    html: '<div data-s="se81a">🛵</div>',
                     className: '',
                     iconSize: [32, 32],
                     iconAnchor: [16, 16]

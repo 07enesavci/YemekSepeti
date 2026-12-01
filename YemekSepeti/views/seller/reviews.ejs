@@ -9,25 +9,25 @@
         <div class="card">
             <div class="card-content">
                 <!-- Sıralama kontrolleri -->
-                <div id="reviews-sort-bar" style="display:none;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:nowrap;align-items:center;overflow-x:auto;padding-bottom:5px;white-space:nowrap;-webkit-overflow-scrolling: touch;">
-                    <span style="font-size:0.88rem;color:#666;margin-right:0.2rem;flex-shrink:0;">Sırala:</span>
-                    <button class="btn btn-sm btn-secondary sort-btn active-sort" data-sort="date-desc" style="flex-shrink:0;">📅 En Yeni</button>
-                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="date-asc" style="flex-shrink:0;">📅 En Eski</button>
-                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="rating-desc" style="flex-shrink:0;">⭐ Puan Yüksek</button>
-                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="rating-asc" style="flex-shrink:0;">⭐ Puan Düşük</button>
+                <div id="reviews-sort-bar" data-s="s4f0d">
+                    <span data-s="sb06f">Sırala:</span>
+                    <button class="btn btn-sm btn-secondary sort-btn active-sort" data-sort="date-desc" data-s="sb628">📅 En Yeni</button>
+                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="date-asc" data-s="sb628">📅 En Eski</button>
+                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="rating-desc" data-s="sb628">⭐ Puan Yüksek</button>
+                    <button class="btn btn-sm btn-secondary sort-btn" data-sort="rating-asc" data-s="sb628">⭐ Puan Düşük</button>
                 </div>
 
-                <div id="seller-reviews-loading" style="text-align:center; padding:2rem; color:#666;">Yorumlar yükleniyor...</div>
-                <div id="seller-reviews-empty" style="display:none; text-align:center; padding:2rem; color:#666;">
+                <div id="seller-reviews-loading" data-s="s5e91">Yorumlar yükleniyor...</div>
+                <div id="seller-reviews-empty" data-hidden data-s="s5e91">
                     <p>Henüz müşteri yorumu yok.</p>
                 </div>
-                <div id="seller-reviews-list" style="display:none;"></div>
+                <div id="seller-reviews-list" data-hidden></div>
             </div>
         </div>
     </main>
 </div>
 
-<style>
+<style nonce="<%= cspNonce %>">
 .review-item.deletion-pending {
     opacity: 0.55;
 }
@@ -93,12 +93,12 @@
         const itemClass = isPending ? 'review-item deletion-pending' : 'review-item';
 
         const replyHtml = r.sellerReply ? `
-            <div class="existing-reply" style="margin-top:0.6rem; padding:0.6rem 0.8rem; background:var(--bg-color, #f8f9fa); border-left:3px solid var(--primary-color, #e74c3c); border-radius:4px;">
-                <div style="font-size:0.85rem; color:#666; margin-bottom:0.3rem;">
+            <div class="existing-reply" data-s="sda15">
+                <div data-s="s7f57">
                     <strong>Yanıtınız</strong> · ${formatDate(r.sellerReplyAt)}
                 </div>
-                <p style="margin:0 0 0.5rem 0;">${escapeHtml(r.sellerReply)}</p>
-                <div style="display:flex; gap:0.4rem;">
+                <p data-s="s954d">${escapeHtml(r.sellerReply)}</p>
+                <div data-s="s8692c">
                     <button class="btn btn-sm btn-secondary" data-action="edit">Düzenle</button>
                     <button class="btn btn-sm btn-outline-danger" data-action="delete-reply">Yanıtı Sil</button>
                 </div>
@@ -107,9 +107,9 @@
 
         let deleteBtn = '';
         if (isPending) {
-            deleteBtn = `<button class="btn btn-sm btn-secondary" disabled style="opacity:0.6;cursor:not-allowed;">Silme İsteği Bekliyor</button>`;
+            deleteBtn = `<button class="btn btn-sm btn-secondary" disabled data-s="s4152">Silme İsteği Bekliyor</button>`;
         } else if (isRejected) {
-            deleteBtn = `<button class="btn btn-sm btn-secondary" disabled style="opacity:0.5;cursor:not-allowed;" title="Admin bu silme isteğini reddetti.">Yorumu Sil</button>`;
+            deleteBtn = `<button class="btn btn-sm btn-secondary" disabled data-s="s185f" title="Admin bu silme isteğini reddetti.">Yorumu Sil</button>`;
         } else {
             deleteBtn = `<button class="btn btn-sm btn-outline-danger" data-action="request-delete">Yorumu Sil</button>`;
         }
@@ -117,21 +117,21 @@
         const pendingBadge = isPending ? '<span class="deletion-badge">Admine Silme İsteği İletildi</span>' : '';
 
         return `
-            <div class="${itemClass}" data-review-id="${r.id}" style="padding:1rem 0; border-bottom:1px solid var(--border-color, #eee);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem; flex-wrap:wrap; gap:0.4rem;">
+            <div class="${itemClass}" data-review-id="${r.id}" data-s="sc806">
+                <div data-s="s8fad">
                     <div>
-                        <span style="color:#f5a623; font-size:1.1rem;">${renderStars(r.rating)}</span>
-                        <strong style="margin-left:0.5rem;">${escapeHtml(r.userName)}</strong>
+                        <span data-s="s59fc">${renderStars(r.rating)}</span>
+                        <strong data-s="sb87a">${escapeHtml(r.userName)}</strong>
                         ${pendingBadge}
                     </div>
-                    <span style="font-size:0.85rem; color:#888;">${formatDate(r.createdAt)}</span>
+                    <span data-s="sbcba">${formatDate(r.createdAt)}</span>
                 </div>
-                ${r.comment ? `<p class="review-comment" style="margin:0 0 0.6rem 0;">${escapeHtml(r.comment)}</p>` : '<p class="review-comment" style="margin:0 0 0.6rem 0; color:#999; font-style:italic;">(Yorum yok)</p>'}
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-start;">
-                    <div class="reply-area" data-id="${r.id}" style="flex:1; min-width:200px;">
+                ${r.comment ? `<p class="review-comment" data-s="s35e5">${escapeHtml(r.comment)}</p>` : '<p class="review-comment" data-s="sd95c">(Yorum yok)</p>'}
+                <div data-s="s8a22">
+                    <div class="reply-area" data-id="${r.id}" data-s="sdf3b">
                         ${replyHtml}
                     </div>
-                    <div class="delete-area" style="flex-shrink:0;">
+                    <div class="delete-area" data-s="sb628">
                         ${deleteBtn}
                     </div>
                 </div>
@@ -223,9 +223,9 @@
 
     function showReplyForm(area, reviewId, existingText) {
         area.innerHTML = `
-            <div style="margin-top:0.6rem;">
-                <textarea class="form-input reply-textarea" rows="3" maxlength="1000" style="width:100%;" placeholder="Yanıtınızı yazın...">${escapeHtml(existingText)}</textarea>
-                <div style="display:flex; gap:0.4rem; margin-top:0.4rem;">
+            <div data-s="s7f03">
+                <textarea class="form-input reply-textarea" rows="3" maxlength="1000" data-s="s1600" placeholder="Yanıtınızı yazın...">${escapeHtml(existingText)}</textarea>
+                <div data-s="s236b">
                     <button class="btn btn-sm btn-primary" data-action="save">Kaydet</button>
                     <button class="btn btn-sm btn-secondary" data-action="cancel">İptal</button>
                 </div>

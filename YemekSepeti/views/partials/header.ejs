@@ -39,18 +39,18 @@
                     <% } else { %>
                     <li><a href="/seller/pending-approval" class="btn btn-primary">Başvuru Durumu</a></li>
                     <% } %>
-                    <li class="header-notifications-wrap" style="position: relative;">
-                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" style="position: relative;">
+                    <li class="header-notifications-wrap" data-s="sa8a9">
+                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" data-s="sa8a9">
                             <span aria-hidden="true">🔔</span>
-                            <span id="header-notifications-badge" class="notifications-badge" style="display: none;">0</span>
+                            <span id="header-notifications-badge" class="notifications-badge" data-hidden>0</span>
                         </button>
-                        <div id="header-notifications-dropdown" class="notifications-dropdown" style="display: none;">
+                        <div id="header-notifications-dropdown" class="notifications-dropdown" data-hidden>
                             <div class="notifications-dropdown-header">
                                 <span>Bildirimler</span>
                                 <button type="button" id="notifications-mark-all-read" class="btn btn-sm">Hepsini oku</button>
                             </div>
                             <div id="notifications-list" class="notifications-list"></div>
-                            <div id="notifications-empty" class="notifications-empty" style="display: none;">Bildirim yok.</div>
+                            <div id="notifications-empty" class="notifications-empty" data-hidden>Bildirim yok.</div>
                         </div>
                     </li>
                     <li class="header-user-menu-wrap">
@@ -58,11 +58,11 @@
                             <span class="header-user-avatar" data-has-initial="<%= userInitial ? '1' : '0' %>"><span class="header-user-avatar-initial"><%= userInitial || '' %></span><span class="header-user-avatar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/></svg></span></span>
                             <span class="header-user-caret">▾</span>
                         </button>
-                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" style="display:none;">
+                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" data-hidden>
                             <a href="<%= user.sellerId ? `/seller/${user.sellerId}/dashboard` : '/seller/dashboard' %>" class="header-user-menu-item">📊 Panelim</a>
                             <a href="<%= user.sellerId ? `/seller/${user.sellerId}/orders` : '/seller/orders' %>" class="header-user-menu-item">📋 Siparişler</a>
                             <a href="<%= user.sellerId ? `/seller/${user.sellerId}/menu` : '/seller/menu' %>" class="header-user-menu-item">🍲 Menü Yönetimi</a>
-                            <a href="/seller/uzak-mesafe" class="header-user-menu-item" id="header-uzak-mesafe-link" style="display: none;">📦 Uzak Mesafe Kargo</a>
+                            <a href="/seller/uzak-mesafe" class="header-user-menu-item" id="header-uzak-mesafe-link" data-hidden>📦 Uzak Mesafe Kargo</a>
                             <a href="<%= user.sellerId ? `/seller/${user.sellerId}/earnings` : '/seller/earnings' %>" class="header-user-menu-item">💰 Kazançlar</a>
 
                             <a href="<%= user.sellerId ? `/seller/${user.sellerId}/coupons` : '/seller/coupons' %>" class="header-user-menu-item">🎫 Kuponlar</a>
@@ -79,18 +79,18 @@
                     <% } else { %>
                     <li><a href="/courier/pending-approval" class="btn btn-primary">Başvuru Durumu</a></li>
                     <% } %>
-                    <li class="header-notifications-wrap" style="position: relative;">
-                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" style="position: relative;">
+                    <li class="header-notifications-wrap" data-s="sa8a9">
+                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" data-s="sa8a9">
                             <span aria-hidden="true">🔔</span>
-                            <span id="header-notifications-badge" class="notifications-badge" style="display: none;">0</span>
+                            <span id="header-notifications-badge" class="notifications-badge" data-hidden>0</span>
                         </button>
-                        <div id="header-notifications-dropdown" class="notifications-dropdown" style="display: none;">
+                        <div id="header-notifications-dropdown" class="notifications-dropdown" data-hidden>
                             <div class="notifications-dropdown-header">
                                 <span>Bildirimler</span>
                                 <button type="button" id="notifications-mark-all-read" class="btn btn-sm">Hepsini oku</button>
                             </div>
                             <div id="notifications-list" class="notifications-list"></div>
-                            <div id="notifications-empty" class="notifications-empty" style="display: none;">Bildirim yok.</div>
+                            <div id="notifications-empty" class="notifications-empty" data-hidden>Bildirim yok.</div>
                         </div>
                     </li>
                     <li class="header-user-menu-wrap">
@@ -98,7 +98,7 @@
                             <span class="header-user-avatar" data-has-initial="<%= userInitial ? '1' : '0' %>"><span class="header-user-avatar-initial"><%= userInitial || '' %></span><span class="header-user-avatar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/></svg></span></span>
                             <span class="header-user-caret">▾</span>
                         </button>
-                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" style="display:none;">
+                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" data-hidden>
                             <a href="<%= courierBase %>/dashboard" class="header-user-menu-item">📊 Dashboard</a>
                             <a href="<%= courierBase %>/available" class="header-user-menu-item">🛵 Uygun Siparişler</a>
                             <a href="<%= courierBase %>/history" class="header-user-menu-item">🕒 Geçmiş Siparişler</a>
@@ -110,18 +110,18 @@
                     </li>
                 <% } else if (user && (user.role === 'admin' || user.role === 'super_admin' || user.role === 'support')) { %>
                     <li><a href="/admin/users" class="btn btn-primary">Admin Paneli</a></li>
-                    <li class="header-notifications-wrap" style="position: relative;">
-                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" style="position: relative;">
+                    <li class="header-notifications-wrap" data-s="sa8a9">
+                        <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" data-s="sa8a9">
                             <span aria-hidden="true">🔔</span>
-                            <span id="header-notifications-badge" class="notifications-badge" style="display: none;">0</span>
+                            <span id="header-notifications-badge" class="notifications-badge" data-hidden>0</span>
                         </button>
-                        <div id="header-notifications-dropdown" class="notifications-dropdown" style="display: none;">
+                        <div id="header-notifications-dropdown" class="notifications-dropdown" data-hidden>
                             <div class="notifications-dropdown-header">
                                 <span>Bildirimler</span>
                                 <button type="button" id="notifications-mark-all-read" class="btn btn-sm">Hepsini oku</button>
                             </div>
                             <div id="notifications-list" class="notifications-list"></div>
-                            <div id="notifications-empty" class="notifications-empty" style="display: none;">Bildirim yok.</div>
+                            <div id="notifications-empty" class="notifications-empty" data-hidden>Bildirim yok.</div>
                         </div>
                     </li>
                     <li class="header-user-menu-wrap">
@@ -129,92 +129,92 @@
                             <span class="header-user-avatar" data-has-initial="<%= userInitial ? '1' : '0' %>"><span class="header-user-avatar-initial"><%= userInitial || '' %></span><span class="header-user-avatar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/></svg></span></span>
                             <span class="header-user-caret">▾</span>
                         </button>
-                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" style="display:none; min-width: 260px; padding: 1rem; border-radius: 16px;">
+                        <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" data-hidden data-s="s9fa6">
                             <!-- Profil Başlığı -->
-                            <div style="padding: 0 0.5rem 0.75rem; border-bottom: 1px solid var(--border-color); margin-bottom: 1rem;">
-                                <div style="font-weight: 700; color: var(--text-color); font-size: 1rem;">Yönetici Paneli</div>
-                                <div style="font-size: 0.85rem; color: var(--text-color-light);">Hızlı Erişim Menüsü</div>
+                            <div data-s="s3f64">
+                                <div data-s="s59c6">Yönetici Paneli</div>
+                                <div data-s="s79ac">Hızlı Erişim Menüsü</div>
                             </div>
                             
-                            <div style="max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1rem; padding-right: 6px;">
-                                <a href="/admin/users" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">👥</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Kullanıcı Yönetimi</span>
+                            <div data-s="s8fdf">
+                                <a href="/admin/users" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">👥</span>
+                                    <span data-s="sc56b">Kullanıcı Yönetimi</span>
                                 </a>
-                                <a href="/admin/orders" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🧾</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Siparişler</span>
+                                <a href="/admin/orders" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🧾</span>
+                                    <span data-s="sc56b">Siparişler</span>
                                 </a>
-                                <a href="/admin/menu-control" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🍽️</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Menü Kontrol</span>
-                                </a>
-                                
-                                <a href="/admin/sellers" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🏪</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Satıcı Onayları</span>
-                                </a>
-                                <a href="/admin/couriers" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🛵</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Kurye Onayları</span>
+                                <a href="/admin/menu-control" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🍽️</span>
+                                    <span data-s="sc56b">Menü Kontrol</span>
                                 </a>
                                 
-                                <a href="/admin/all-sellers" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🛍️</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Tüm Satıcılar</span>
+                                <a href="/admin/sellers" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🏪</span>
+                                    <span data-s="sc56b">Satıcı Onayları</span>
                                 </a>
-                                <a href="/admin/all-couriers" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">📦</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Tüm Kuryeler</span>
+                                <a href="/admin/couriers" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🛵</span>
+                                    <span data-s="sc56b">Kurye Onayları</span>
                                 </a>
                                 
-                                <a href="/admin/coupons" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">🎟️</span> 
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Kuponlar</span>
+                                <a href="/admin/all-sellers" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🛍️</span>
+                                    <span data-s="sc56b">Tüm Satıcılar</span>
                                 </a>
-                                <a href="/admin/review-requests" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">⭐</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Dükkan Yorumları</span>
+                                <a href="/admin/all-couriers" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">📦</span>
+                                    <span data-s="sc56b">Tüm Kuryeler</span>
                                 </a>
-                                <a href="/admin/reports" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">📊</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Raporlar</span>
+                                
+                                <a href="/admin/coupons" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">🎟️</span> 
+                                    <span data-s="sc56b">Kuponlar</span>
+                                </a>
+                                <a href="/admin/review-requests" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">⭐</span>
+                                    <span data-s="sc56b">Dükkan Yorumları</span>
+                                </a>
+                                <a href="/admin/reports" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">📊</span>
+                                    <span data-s="sc56b">Raporlar</span>
                                 </a>
                                 <% if (user.role === 'admin' || user.role === 'super_admin') { %>
-                                <a href="/admin/settings" class="header-user-menu-item" style="padding: 8px 10px;">
-                                    <span style="font-size: 1.25rem; width: 28px; text-align: center;">⚙️</span>
-                                    <span style="font-size: 0.9rem; font-weight: 500;">Ayarlar</span>
+                                <a href="/admin/settings" class="header-user-menu-item" data-s="se8c1">
+                                    <span data-s="s02fa">⚙️</span>
+                                    <span data-s="sc56b">Ayarlar</span>
                                 </a>
                                 <% } %>
                             </div>
                             
-                            <div style="height: 1px; background: var(--border-color); margin: 0 0.5rem 0.75rem; opacity: 0.6;"></div>
+                            <div data-s="s950c"></div>
                             
-                            <button type="button" class="header-user-menu-item danger" id="header-logout-btn" style="width: calc(100% - 1rem); margin: 0 auto; justify-content: center; padding: 10px; font-size: 0.95rem;">
-                                <span style="font-size: 1.1rem; margin-right: 4px;">🚪</span> Çıkış Yap
+                            <button type="button" class="header-user-menu-item danger" id="header-logout-btn" data-s="s12b8">
+                                <span data-s="s8635">🚪</span> Çıkış Yap
                             </button>
                         </div>
                     </li>
                 <% } else { %>
                     <% if (user) { %>
                         <% if(user.role === 'buyer') { %>
-                            <li id="header-active-order-wrap" style="display: none;"><a href="#" id="header-active-order-link" class="btn btn-primary" style="position: relative;"><span aria-hidden="true">📦</span> Aktif siparişiniz var</a></li>
+                            <li id="header-active-order-wrap" data-hidden><a href="#" id="header-active-order-link" class="btn btn-primary" data-s="sa8a9"><span aria-hidden="true">📦</span> Aktif siparişiniz var</a></li>
                         <% } %>
-                        <li class="header-notifications-wrap" style="position: relative;">
-                            <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" style="position: relative;">
+                        <li class="header-notifications-wrap" data-s="sa8a9">
+                            <button type="button" id="header-notifications-btn" class="btn btn-secondary" aria-label="Bildirimler" data-s="sa8a9">
                                 <span aria-hidden="true">🔔</span>
-                                <span id="header-notifications-badge" class="notifications-badge" style="display: none;">0</span>
+                                <span id="header-notifications-badge" class="notifications-badge" data-hidden>0</span>
                             </button>
-                            <div id="header-notifications-dropdown" class="notifications-dropdown" style="display: none;">
+                            <div id="header-notifications-dropdown" class="notifications-dropdown" data-hidden>
                                 <div class="notifications-dropdown-header">
                                     <span>Bildirimler</span>
                                     <button type="button" id="notifications-mark-all-read" class="btn btn-sm">Hepsini oku</button>
                                 </div>
                                 <div id="notifications-list" class="notifications-list"></div>
-                                <div id="notifications-empty" class="notifications-empty" style="display: none;">Bildirim yok.</div>
+                                <div id="notifications-empty" class="notifications-empty" data-hidden>Bildirim yok.</div>
                             </div>
                         </li>
-                        <li id="cart-button-li" style="position: relative; display: none;"> 
+                        <li id="cart-button-li" data-hidden data-s="sa8a9"> 
                             <a href="/buyer/cart" class="btn btn-primary" id="cart-button">
                                 Sepet (<span id="cart-count">0</span>) 
                             </a>
@@ -224,7 +224,7 @@
                                 <span class="header-user-avatar" data-has-initial="<%= userInitial ? '1' : '0' %>"><span class="header-user-avatar-initial"><%= userInitial || '' %></span><span class="header-user-avatar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/></svg></span></span>
                                 <span class="header-user-caret">▾</span>
                             </button>
-                            <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" style="display:none;">
+                            <div class="header-user-menu-dropdown" id="header-user-menu-dropdown" data-hidden>
                                 <a href="/buyer/profile" class="header-user-menu-item">👤 Profilim</a>
                                 <a href="/buyer/favorites" class="header-user-menu-item">❤️ Favori Satıcılar</a>
                                 <a href="/buyer/orders" class="header-user-menu-item">📋 Siparişlerim</a>

@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadWalletData() {
         try {
             const data = await BUYER_API.getWalletAndCoupons();
-            
+
             if (balanceElement) {
                 balanceElement.textContent = (window.formatTL || ((amt) => (amt || 0).toLocaleString('tr-TR', { 
                     style: 'currency', 
@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const txList = data.transactions || [];
                 if (txList.length === 0) {
                     walletTransactions.innerHTML = `
-                        <p style="text-align: center; padding: 2rem; color: #666;">
+                        <p data-s="s5e91">
                             Henüz işlem geçmişiniz bulunmamaktadır.
                         </p>
                     `;
@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (couponsList) {
                 couponsList.innerHTML = '';
-                
+
                 if (data.coupons && data.coupons.length > 0) {
                     data.coupons.forEach((coupon, index) => {
                         let discountText = '';
@@ -270,28 +270,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 discountText += ` (Max: ${(window.formatTL || ((amt) => (amt || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })))(coupon.maxDiscountAmount)})`;
                             }
                         }
-                        
-                        let restaurantInfo = '<span style="color: #2563EB; font-size: 0.85rem; cursor: pointer; text-decoration: underline;" class="show-coupon-details" data-coupon-index="' + index + '">Kupon detayları (detaylar için tıklayın)</span>';
+
+                        let restaurantInfo = '<span data-s="s2885" class="show-coupon-details" data-coupon-index="' + index + '">Kupon detayları (detaylar için tıklayın)</span>';
                         let couponClickable = true;
                         let couponData = { coupon: coupon, sellers: coupon.applicableSellers };
-                        
+
                         const couponHtml = `
-                            <div class="coupon-item" data-coupon-id="${coupon.id}" data-coupon-index="${index}" style="padding: 1.25rem; margin-bottom: 1rem; background: var(--card-bg); border-radius: 8px; border-left: 4px solid var(--primary-color); ${couponClickable ? 'cursor: pointer;' : ''} transition: all 0.3s;">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                                    <div style="flex: 1;">
-                                        <span class="coupon-code" style="font-weight: 700; font-size: 1.2rem; color: var(--primary-color); display: block; margin-bottom: 0.5rem;">${escHtml(coupon.code || 'KUPON')}</span>
-                                        <p style="margin: 0 0 0.5rem 0; color: var(--text-color-light); font-size: 0.95rem;">${escHtml(coupon.description || 'Açıklama yok')}</p>
+                            <div class="coupon-item" data-coupon-id="${coupon.id}" data-coupon-index="${index}" data-s="${couponClickable ? 'sf68d' : 's3c99'}">
+                                <div data-s="s6e3b">
+                                    <div data-s="s634a">
+                                        <span class="coupon-code" data-s="sabed">${escHtml(coupon.code || 'KUPON')}</span>
+                                        <p data-s="sf3f5">${escHtml(coupon.description || 'Açıklama yok')}</p>
                                         ${restaurantInfo}
-                                        ${coupon.minOrderAmount > 0 ? `<p style="margin: 0.5rem 0 0 0; color: var(--text-color-light); font-size: 0.85rem;">Min. sipariş: ${(window.formatTL || ((amt) => (amt || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })))(coupon.minOrderAmount)}</p>` : ''}
+                                        ${coupon.minOrderAmount > 0 ? `<p data-s="se9b7">Min. sipariş: ${(window.formatTL || ((amt) => (amt || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })))(coupon.minOrderAmount)}</p>` : ''}
                                     </div>
-                                    <div style="text-align: right; margin-left: 1rem;">
-                                        <strong style="color: var(--primary-color); font-size: 1.5rem; display: block;">${discountText}</strong>
+                                    <div data-s="sc217">
+                                        <strong data-s="s4f81">${discountText}</strong>
                                     </div>
                                 </div>
                             </div>
                         `;
                         couponsList.insertAdjacentHTML('beforeend', couponHtml);
-                        
+
                         if (couponClickable && couponData) {
                             if (!window.couponModalData) {
                                 window.couponModalData = {};
@@ -299,35 +299,35 @@ document.addEventListener('DOMContentLoaded', async () => {
                             window.couponModalData[index] = couponData;
                         }
                     });
-                    
+
                     if (!document.getElementById('coupon-restaurants-modal')) {
                         const modalHtml = `
-                            <div id="coupon-restaurants-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
-                                <div style="background: var(--card-bg); border-radius: 12px; padding: 2rem; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative; border: 1px solid var(--border-color);">
-                                    <button id="close-coupon-modal" style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-color-light);">&times;</button>
-                                    <h3 style="margin: 0 0 1.5rem 0; color: var(--text-color); font-size: 1.5rem;">Kupon Detayları</h3>
+                            <div id="coupon-restaurants-modal" data-hidden data-s="s1ef5">
+                                <div data-s="s95fe">
+                                    <button id="close-coupon-modal" data-s="s4827">&times;</button>
+                                    <h3 data-s="sea06">Kupon Detayları</h3>
                                     <div id="coupon-modal-content"></div>
                                 </div>
                             </div>
                         `;
                         document.body.insertAdjacentHTML('beforeend', modalHtml);
-                        
+
                         document.getElementById('close-coupon-modal').addEventListener('click', () => {
                             document.getElementById('coupon-restaurants-modal').style.display = 'none';
                         });
-                        
+
                         document.getElementById('coupon-restaurants-modal').addEventListener('click', (e) => {
                             if (e.target.id === 'coupon-restaurants-modal') {
                                 document.getElementById('coupon-restaurants-modal').style.display = 'none';
                             }
                         });
                     }
-                    
+
                     window.showCouponRestaurantsModal = function(index) {
                         const modal = document.getElementById('coupon-restaurants-modal');
                         const content = document.getElementById('coupon-modal-content');
                         const couponData = window.couponModalData && window.couponModalData[index];
-                        
+
                         if (!modal || !content || !couponData) return;
 
                         const coupon = couponData.coupon || {};
@@ -350,14 +350,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             discountInfo = formatTL(coupon.discountValue || 0) + ' indirim';
                         }
 
-                        let restaurantsHtml = '<p style="color: var(--text-color-light); margin: 0;">Geçerlilik bilgisi bulunamadı.</p>';
+                        let restaurantsHtml = '<p data-s="se743">Geçerlilik bilgisi bulunamadı.</p>';
                         if (sellers === null) {
-                            restaurantsHtml = '<p style="color: var(--text-color-light); margin: 0;">Tüm restoranlarda geçerli.</p>';
+                            restaurantsHtml = '<p data-s="se743">Tüm restoranlarda geçerli.</p>';
                         } else if (Array.isArray(sellers) && sellers.length > 0) {
                             restaurantsHtml = `
-                                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                <div data-s="s5e4c">
                                     ${sellers.map(seller => `
-                                        <a href="/buyer/seller-profile/${seller.id}" style="display: inline-block; padding: 0.75rem 1.25rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; color: var(--primary-color); text-decoration: none; font-size: 0.95rem; transition: all 0.2s;" class="restaurant-chip">
+                                        <a href="/buyer/seller-profile/${seller.id}" data-s="s04cd" class="restaurant-chip">
                                             ${escHtml(seller.name)}
                                         </a>
                                     `).join('')}
@@ -366,19 +366,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                         }
 
                         content.innerHTML = `
-                            <div style="display: grid; gap: 0.75rem;">
-                                <p style="margin: 0;"><strong>Kod:</strong> ${escHtml(coupon.code || '-')}</p>
-                                <p style="margin: 0;"><strong>Açıklama:</strong> ${escHtml(coupon.description || '-')}</p>
-                                <p style="margin: 0;"><strong>İndirim:</strong> ${discountInfo}</p>
-                                <p style="margin: 0;"><strong>Minimum sipariş:</strong> ${formatTL(coupon.minOrderAmount || 0)}</p>
-                                <p style="margin: 0;"><strong>Geçerlilik tarihi:</strong> ${formatDate(coupon.validFrom)} - ${formatDate(coupon.validUntil)}</p>
-                                <div style="margin-top: 0.5rem;">
-                                    <p style="margin: 0 0 0.5rem 0;"><strong>Geçerli restoranlar:</strong></p>
+                            <div data-s="s0edd">
+                                <p data-s="s2a0c"><strong>Kod:</strong> ${escHtml(coupon.code || '-')}</p>
+                                <p data-s="s2a0c"><strong>Açıklama:</strong> ${escHtml(coupon.description || '-')}</p>
+                                <p data-s="s2a0c"><strong>İndirim:</strong> ${discountInfo}</p>
+                                <p data-s="s2a0c"><strong>Minimum sipariş:</strong> ${formatTL(coupon.minOrderAmount || 0)}</p>
+                                <p data-s="s2a0c"><strong>Geçerlilik tarihi:</strong> ${formatDate(coupon.validFrom)} - ${formatDate(coupon.validUntil)}</p>
+                                <div data-s="sfc21">
+                                    <p data-s="s954d"><strong>Geçerli restoranlar:</strong></p>
                                     ${restaurantsHtml}
                                 </div>
                             </div>
                         `;
-                        
+
                         modal.style.display = 'flex';
                     };
 
@@ -416,7 +416,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 } else {
                     couponsList.innerHTML = `
-                        <div class="coupon-item" style="text-align: center; padding: 2rem; color: var(--text-color-light); background: var(--card-bg);">
+                        <div class="coupon-item" data-s="sf1a8">
                             <p>Henüz aktif kupon bulunmamaktadır.</p>
                         </div>
                     `;
@@ -425,10 +425,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (error) {
             console.error('Cüzdan verisi yüklenirken hata:', error);
             if (walletTransactions) {
-                walletTransactions.innerHTML = '<p style="text-align: center; padding: 2rem; color: red;">Cüzdan bilgileri yüklenirken bir hata oluştu.</p>';
+                walletTransactions.innerHTML = '<p data-s="sefb1">Cüzdan bilgileri yüklenirken bir hata oluştu.</p>';
             }
             if (couponsList) {
-                couponsList.innerHTML = '<p style="text-align: center; padding: 2rem; color: red;">Kuponlar yüklenirken bir hata oluştu.</p>';
+                couponsList.innerHTML = '<p data-s="sefb1">Kuponlar yüklenirken bir hata oluştu.</p>';
             }
         }
     }
@@ -482,14 +482,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Reset UI
         topupAmountBtns.forEach(b => b.classList.remove('selected'));
         if (topupCustomInput) topupCustomInput.value = '';
-        if (topupSelectedDisplay) topupSelectedDisplay.style.display = 'none';
+        if (topupSelectedDisplay) topupSelectedDisplay.hidden = true;
         if (topupSubmitBtn) topupSubmitBtn.disabled = true;
         // Reset tabs
         topupTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'saved'));
-        if (topupSavedTab) topupSavedTab.style.display = '';
-        if (topupNewTab) topupNewTab.style.display = 'none';
+        if (topupSavedTab) topupSavedTab.hidden = false;
+        if (topupNewTab) topupNewTab.hidden = true;
         // Reset CVC
-        if (topupSavedCvcGroup) topupSavedCvcGroup.style.display = 'none';
+        if (topupSavedCvcGroup) topupSavedCvcGroup.hidden = true;
         const savedCvc = document.getElementById('topup-saved-cvc');
         if (savedCvc) savedCvc.value = '';
         // Reset new card fields
@@ -518,9 +518,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (topupSelectedDisplay && topupSelectedValue) {
             if (amount > 0) {
                 topupSelectedValue.textContent = amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
-                topupSelectedDisplay.style.display = '';
+                topupSelectedDisplay.hidden = false;
             } else {
-                topupSelectedDisplay.style.display = 'none';
+                topupSelectedDisplay.hidden = true;
             }
         }
         validateTopupForm();
@@ -550,8 +550,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         tab.addEventListener('click', () => {
             topupPaymentTab = tab.dataset.tab;
             topupTabs.forEach(t => t.classList.toggle('active', t === tab));
-            if (topupSavedTab) topupSavedTab.style.display = topupPaymentTab === 'saved' ? '' : 'none';
-            if (topupNewTab) topupNewTab.style.display = topupPaymentTab === 'new' ? '' : 'none';
+            if (topupSavedTab) topupSavedTab.hidden = topupPaymentTab !== 'saved';
+            if (topupNewTab) topupNewTab.hidden = topupPaymentTab !== 'new';
             validateTopupForm();
         });
     });
@@ -560,11 +560,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadTopupSavedCards() {
         const container = document.getElementById('topup-saved-cards-list');
         if (!container) return;
-        container.innerHTML = '<p class="text-muted" style="text-align:center;padding:1rem;">Yükleniyor…</p>';
+        container.innerHTML = '<p class="text-muted" data-s="s8d27">Yükleniyor…</p>';
         const cards = await BUYER_API.getPaymentCards();
         if (!cards.length) {
-            container.innerHTML = '<p class="text-muted" style="text-align:center;padding:0.75rem;">Kayıtlı kart yok. "Yeni Kart" sekmesinden ödeme yapabilirsiniz.</p>';
-            if (topupSavedCvcGroup) topupSavedCvcGroup.style.display = 'none';
+            container.innerHTML = '<p class="text-muted" data-s="scd5e">Kayıtlı kart yok. "Yeni Kart" sekmesinden ödeme yapabilirsiniz.</p>';
+            if (topupSavedCvcGroup) topupSavedCvcGroup.hidden = true;
             return;
         }
         container.innerHTML = '';
@@ -585,7 +585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 item.classList.add('selected');
                 topupSelectedCardId = c.id;
                 topupSelectedNeedsCvc = !c.isTokenized;
-                if (topupSavedCvcGroup) topupSavedCvcGroup.style.display = topupSelectedNeedsCvc ? '' : 'none';
+                if (topupSavedCvcGroup) topupSavedCvcGroup.hidden = !topupSelectedNeedsCvc;
                 const savedCvc = document.getElementById('topup-saved-cvc');
                 if (savedCvc) { savedCvc.value = ''; if (topupSelectedNeedsCvc) savedCvc.focus(); }
                 validateTopupForm();
@@ -638,8 +638,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const textSpan = topupSubmitBtn.querySelector('.topup-submit-text');
             const spinnerSpan = topupSubmitBtn.querySelector('.topup-submit-spinner');
             topupSubmitBtn.disabled = true;
-            if (textSpan) textSpan.style.display = 'none';
-            if (spinnerSpan) spinnerSpan.style.display = '';
+            if (textSpan) textSpan.hidden = true;
+            if (spinnerSpan) spinnerSpan.hidden = false;
 
             try {
                 const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
@@ -705,8 +705,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             } finally {
                 topupSubmitBtn.disabled = false;
-                if (textSpan) textSpan.style.display = '';
-                if (spinnerSpan) spinnerSpan.style.display = 'none';
+                if (textSpan) textSpan.hidden = false;
+                if (spinnerSpan) spinnerSpan.hidden = true;
                 validateTopupForm();
             }
         });
@@ -740,7 +740,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <div id="pc-edit-modal-overlay" class="pc-edit-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pc-edit-title">
   <div class="pc-edit-modal">
     <h4 id="pc-edit-title">Kartı düzenle</h4>
-    <p class="text-muted" style="font-size:0.88rem;margin:0 0 1rem;">Kart numarası güvenlik nedeniyle saklanmaz; sadece isim ve son kullanma güncellenir.</p>
+    <p class="text-muted" data-s="s94aa">Kart numarası güvenlik nedeniyle saklanmaz; sadece isim ve son kullanma güncellenir.</p>
     <form id="pc-edit-form">
       <input type="hidden" id="pc-edit-id" value="">
       <div class="form-group">
@@ -790,7 +790,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             savedCardsList.innerHTML = `
                 <div class="payment-cards-empty">
                     <p>Henüz kayıtlı kartınız yok.</p>
-                    <p style="font-size:0.9rem;margin-top:0.5rem;">Aşağıdan yeni kart ekleyebilirsiniz.</p>
+                    <p data-s="sd9eb">Aşağıdan yeni kart ekleyebilirsiniz.</p>
                 </div>`;
             return;
         }

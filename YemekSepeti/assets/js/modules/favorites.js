@@ -25,15 +25,15 @@
             }
             list.style.display = 'grid';
             list.innerHTML = data.favorites.map(s => `
-                <div class="card" data-seller-id="${s.id}" style="overflow: hidden;">
-                    <div style="position: relative; height: 160px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; font-weight: bold;">
+                <div class="card" data-seller-id="${s.id}" data-s="s0da0">
+                    <div data-s="s70ff">
                         ${escapeHtml((s.name || 'Restoran').substring(0, 2))}
-                        <span class="seller-status-badge" style="display:none; position:absolute; top:8px; right:8px; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; color:#fff;"></span>
+                        <span class="seller-status-badge" data-hidden data-s="s0766"></span>
                     </div>
                     <div class="card-content">
-                        <h3 style="margin: 0 0 0.5rem 0;">${escapeHtml(s.name)}</h3>
-                        <p style="margin: 0 0 0.5rem 0; color: #666; font-size: 0.9rem;">⭐ ${(s.rating || 0).toFixed(1)} · ${s.totalReviews || 0} değerlendirme</p>
-                        <p style="margin: 0 0 1rem 0; font-size: 0.85rem; color: #888;">📍 ${escapeHtml(s.location)}</p>
+                        <h3 data-s="s954d">${escapeHtml(s.name)}</h3>
+                        <p data-s="sec5d">⭐ ${(s.rating || 0).toFixed(1)} · ${s.totalReviews || 0} değerlendirme</p>
+                        <p data-s="s0e13">📍 ${escapeHtml(s.location)}</p>
                         <a href="/buyer/seller-profile/${s.id}" class="btn btn-primary btn-full">Menüyü Gör</a>
                     </div>
                 </div>

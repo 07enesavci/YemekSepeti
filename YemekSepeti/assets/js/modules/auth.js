@@ -495,14 +495,6 @@ document.addEventListener("DOMContentLoaded", function ()
         });
     }
 
-    // Yanıp sönme animasyonu için dinamik stil ekle
-    if (!document.getElementById('countdown-blink-style')) {
-        var style = document.createElement('style');
-        style.id = 'countdown-blink-style';
-        style.textContent = '@keyframes countdown-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }';
-        document.head.appendChild(style);
-    }
-
     var verify2FAForm=document.getElementById("verify-2fa-form");
     if (verify2FAForm) 
         {

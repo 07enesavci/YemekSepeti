@@ -12,9 +12,9 @@
     </div>
     
     <% if (user && user.role === 'seller') { %>
-        <div class="panel-user-info" id="seller-sidebar-user-info" style="padding: 1rem; border-bottom: 1px solid rgba(0,0,0,0.1);">
-            <p style="margin: 0; font-size: 0.9rem; color: #666;">Dükkan Sahibi:</p>
-            <p style="margin: 0.25rem 0 0 0; font-weight: 600; color: var(--primary-color);" id="seller-owner-name">
+        <div class="panel-user-info" id="seller-sidebar-user-info" data-s="s7a00">
+            <p data-s="s757f">Dükkan Sahibi:</p>
+            <p data-s="s8800" id="seller-owner-name">
                 <%= user.fullname || 'Yükleniyor...' %>
             </p>
         </div>
@@ -38,7 +38,7 @@
                         <span>🍲</span> Menü Yönetimi
                     </a>
                 </li>
-                <li id="sidebar-uzak-mesafe-li" style="display: none;">
+                <li id="sidebar-uzak-mesafe-li" data-hidden>
                     <a href="/seller/uzak-mesafe" class="<%= title === 'Uzak Mesafe Kargo Menüsü' ? 'active' : '' %>" id="sidebar-uzak-mesafe-link">
                         <span>📦</span> Uzak Mesafe Kargo
                     </a>
@@ -69,7 +69,7 @@
                         <span>🏪</span> Dükkan Profili
                     </a>
                 </li>
-                <li id="sidebar-own-couriers-li" style="display: none;">
+                <li id="sidebar-own-couriers-li" data-hidden>
                     <a href="/seller/own-couriers" class="<%= title === 'Kurye Yönetimi' ? 'active' : '' %>" id="sidebar-own-couriers-link">
                         <span>🏍️</span> Kurye Yönetimi
                     </a>

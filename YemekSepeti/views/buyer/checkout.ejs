@@ -7,7 +7,7 @@
         
         <div class="checkout-details">
             
-            <div class="card checkout-card" id="delivery-type-card" style="margin-bottom: 1.5rem;">
+            <div class="card checkout-card" id="delivery-type-card" data-s="s92cb">
                 <h3 class="checkout-card-title">1. Teslimat Türü</h3>
                 <div class="role-selector">
                     <div class="form-check form-check-radio">
@@ -23,7 +23,7 @@
                             <span>(Mağazadan teslim alın)</span>
                         </label>
                     </div>
-                    <div class="form-check form-check-radio" id="delivery-type-cargo-row" style="display:none;">
+                    <div class="form-check form-check-radio" id="delivery-type-cargo-row" data-hidden>
                         <input type="radio" id="delivery-type-cargo" name="deliveryType" value="cargo">
                         <label for="delivery-type-cargo">
                             <strong>📦 Uzak Mesafe Kargo</strong>
@@ -37,8 +37,8 @@
                 <h3 class="checkout-card-title">2. Teslimat Adresi</h3>
                 <div class="role-selector" id="address-list">
                     <!-- Adresler JS ile yüklenir — placeholder gösterilmez -->
-                    <div class="ys-skeleton ys-skeleton-text medium" style="margin-bottom:0.75rem;height:2rem;border-radius:8px;" id="address-loading-skeleton"></div>
-                    <div class="form-check form-check-radio" style="display:none;">
+                    <div class="ys-skeleton ys-skeleton-text medium" data-s="s718e" id="address-loading-skeleton"></div>
+                    <div class="form-check form-check-radio" data-hidden>
                         <input type="radio" id="address-new" name="address" value="new">
                         <label for="address-new">
                             <strong>Yeni Adres Ekle</strong>
@@ -51,7 +51,7 @@
                 <h3 class="checkout-card-title">3. Ödeme Yöntemi</h3>
                 <div class="role-selector" id="card-list">
                     <!-- Kartlar JS ile yüklenir — placeholder gösterilmez -->
-                    <div class="ys-skeleton ys-skeleton-text medium" style="margin-bottom:0.75rem;height:2rem;border-radius:8px;" id="card-loading-skeleton"></div>
+                    <div class="ys-skeleton ys-skeleton-text medium" data-s="s718e" id="card-loading-skeleton"></div>
                     <div class="form-check form-check-radio">
                         <input type="radio" id="card-new" name="payment-card" value="new">
                         <label for="card-new">
@@ -60,13 +60,13 @@
                     </div>
                 </div>
 
-                <form id="new-card-form" class="checkout-new-card-form" style="display: none; margin-top: 1.5rem;" autocomplete="off">
+                <form id="new-card-form" class="checkout-new-card-form" data-hidden data-s="s1d30" autocomplete="off">
                     <div class="cc-anim-wrapper">
                         <section class="cc-anim-card" id="checkout-cc-card">
                             <div class="cc-anim-highlight hl-hidden" id="checkout-cc-highlight"></div>
                             <section class="cc-anim-front">
                                 <div class="cc-anim-header">
-                                    <span style="font-size:13px;opacity:.85;">Kredi Kartı</span>
+                                    <span data-s="sfe9f">Kredi Kartı</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" height="36" width="54" viewBox="-96 -98.908 832 593.448">
                                         <path fill="#ff5f00" d="M224.833 42.298h190.416v311.005H224.833z"/>
                                         <path d="M244.446 197.828a197.448 197.448 0 0175.54-155.475 197.777 197.777 0 100 311.004 197.448 197.448 0 01-75.54-155.53z" fill="#eb001b"/>
@@ -82,11 +82,11 @@
                                 <div class="cc-anim-footer">
                                     <div>
                                         <div class="cc-anim-section-title">Kart Sahibi</div>
-                                        <div id="checkout-cc-holder" style="text-transform:uppercase;font-size:14px;">Ad Soyad</div>
+                                        <div id="checkout-cc-holder" data-s="sc6cc">Ad Soyad</div>
                                     </div>
                                     <div>
                                         <div class="cc-anim-section-title">SKT</div>
-                                        <span id="checkout-cc-month" style="font-size:14px;">AA</span>/<span id="checkout-cc-year" style="font-size:14px;">YY</span>
+                                        <span id="checkout-cc-month" data-s="s0585">AA</span>/<span id="checkout-cc-year" data-s="s0585">YY</span>
                                     </div>
                                 </div>
                             </section>
@@ -117,7 +117,7 @@
                             <input type="text" id="card-cvc" class="form-input" placeholder="123" maxlength="3" autocomplete="off">
                         </div>
                     </div>
-                    <div class="checkout-card-info-notice" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(39, 174, 96, 0.08); border: 1px solid rgba(39, 174, 96, 0.2); border-radius: 8px; font-size: 0.85rem; color: #27ae60; margin-top: 0.5rem;">
+                    <div class="checkout-card-info-notice" data-s="sfb19">
                         <span>🔒</span>
                         <span>Kart bilgileriniz kaydedilmez, sadece bu sipariş için iyzico üzerinden güvenle işlenir.</span>
                     </div>
@@ -139,8 +139,8 @@
                         <span>Teslimat Ücreti</span>
                         <span id="summary-delivery">29.99 TL</span>
                     </div>
-                    <div id="pickup-discount-message" style="display: none; background: rgba(39, 174, 96, 0.1); border: 1px solid rgba(39, 174, 96, 0.2); color: #27ae60; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; text-align: center; margin-top: 10px; margin-bottom: 15px;">
-                        <i class="fas fa-gift" style="margin-right: 5px;"></i> Gel al ile teslimat ücretsiz!
+                    <div id="pickup-discount-message" data-hidden data-s="sf5cb">
+                        <i class="fas fa-gift" data-s="s2f17"></i> Gel al ile teslimat ücretsiz!
                     </div>
                     
                     <hr class="divider">

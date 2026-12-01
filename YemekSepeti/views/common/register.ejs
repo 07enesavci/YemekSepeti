@@ -3,7 +3,7 @@
         
         <div class="card auth-card">
             <div class="card-content">
-                <h1 class="card-title" style="text-align: center;">
+                <h1 class="card-title" data-s="s65f9">
                     <%= authType === 'admin' ? 'Admin Kayıt Kapalı' : (authType === 'partner' ? 'Partner Hesabı Oluştur' : 'Hesap Oluştur') %>
                 </h1>
                 <p class="text-center auth-subtext">Aramıza katılmak için bilgilerinizi girin.</p>
@@ -86,28 +86,28 @@
                 </form>
 
                 <!-- Email Doğrulama Ekranı -->
-                <div id="verification-section" style="display: none;">
+                <div id="verification-section" data-hidden>
                     <h2 class="card-title text-center">Email Doğrulama</h2>
                     <p class="text-center auth-subtext">Email adresinize gönderilen 6 haneli kodu girin.</p>
                     
                     <!-- Geri Sayım Sayacı -->
-                    <div id="countdown-container" style="display: flex; flex-direction: column; align-items: center; margin: 18px 0 10px;">
-                        <div style="position: relative; width: 80px; height: 80px;">
-                            <svg width="80" height="80" viewBox="0 0 80 80" style="transform: rotate(-90deg);">
+                    <div id="countdown-container" data-s="s3c75">
+                        <div data-s="sb65c">
+                            <svg width="80" height="80" viewBox="0 0 80 80" data-s="sd5a3">
                                 <circle cx="40" cy="40" r="34" fill="none" stroke="#f0f0f0" stroke-width="6"/>
                                 <circle id="countdown-ring" cx="40" cy="40" r="34" fill="none" stroke="#e63946" stroke-width="6"
                                     stroke-dasharray="213.628" stroke-dashoffset="0"
-                                    stroke-linecap="round" style="transition: stroke-dashoffset 1s linear, stroke 0.3s;"/>
+                                    stroke-linecap="round" data-s="sfe1a"/>
                             </svg>
-                            <div id="countdown-text" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 1.15rem; font-weight: 700; color: #e63946; font-family: 'Inter', monospace;">
+                            <div id="countdown-text" data-s="sd005">
                                 5:00
                             </div>
                         </div>
-                        <p id="countdown-label" style="margin-top: 8px; font-size: 0.85rem; color: #888;">Kodun geçerlilik süresi</p>
+                        <p id="countdown-label" data-s="s6452">Kodun geçerlilik süresi</p>
                     </div>
                     
                     <!-- Süre Doldu Mesajı -->
-                    <div id="code-expired-msg" style="display: none; text-align: center; padding: 12px; background: #FEE2E2; color: #DC2626; border-radius: 8px; margin-bottom: 12px; font-weight: 600; font-size: 0.95rem;">
+                    <div id="code-expired-msg" data-hidden data-s="sdffc">
                         ⏰ Kodun süresi doldu! Lütfen yeni kod isteyin.
                     </div>
 
@@ -117,7 +117,7 @@
                             <input type="text" id="verification-code" class="form-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
                         </div>
                         <button type="submit" class="btn btn-primary btn-full" id="verify-submit-btn">Doğrula</button>
-                        <button type="button" id="resend-code" class="btn btn-secondary btn-full" style="margin-top: 10px;">Kodu Tekrar Gönder</button>
+                        <button type="button" id="resend-code" class="btn btn-secondary btn-full" data-s="se5a6">Kodu Tekrar Gönder</button>
                     </form>
                 </div>
 

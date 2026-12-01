@@ -5,21 +5,21 @@
     <%- include('../partials/sidebar') %>
     <main class="panel-content">
         <h1 class="panel-title">Raporlar</h1>
-        <div class="card reports-card" style="margin-bottom: 1.5rem;">
+        <div class="card reports-card" data-s="s92cb">
             <div class="card-content">
                 <h3 class="checkout-card-title">📊 Rapor İndir</h3>
-                <p style="font-size:0.85rem; color: var(--text-color-light); margin: 0 0 1rem;">Seçtiğiniz tarih aralığı için tüm platformun (satıcı + kurye + sipariş) detaylı raporunu indirin. Tarih boş bırakılırsa son 30 gün alınır.</p>
-                <div style="display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap;">
+                <p data-s="s0a55">Seçtiğiniz tarih aralığı için tüm platformun (satıcı + kurye + sipariş) detaylı raporunu indirin. Tarih boş bırakılırsa son 30 gün alınır.</p>
+                <div data-s="sfc4f">
                     <div>
-                        <label for="export-start-date" style="display:block; font-size:0.85rem; margin-bottom:0.3rem;">Başlangıç</label>
-                        <input type="date" id="export-start-date" style="padding:0.5rem; border:1px solid var(--border-color,#ddd); border-radius:8px;">
+                        <label for="export-start-date" data-s="s4131">Başlangıç</label>
+                        <input type="date" id="export-start-date" data-s="s9f51">
                     </div>
                     <div>
-                        <label for="export-end-date" style="display:block; font-size:0.85rem; margin-bottom:0.3rem;">Bitiş</label>
-                        <input type="date" id="export-end-date" style="padding:0.5rem; border:1px solid var(--border-color,#ddd); border-radius:8px;">
+                        <label for="export-end-date" data-s="s4131">Bitiş</label>
+                        <input type="date" id="export-end-date" data-s="s9f51">
                     </div>
                     <button type="button" id="export-excel-btn" class="btn btn-primary">📥 Rapor İndir</button>
-                    <span id="export-status" style="font-size:0.85rem; color: var(--text-color-light);"></span>
+                    <span id="export-status" data-s="s79ac"></span>
                 </div>
             </div>
         </div>
@@ -27,8 +27,8 @@
             <div class="card-content">
                 <h3 class="checkout-card-title">Özet İstatistikler</h3>
                 <div id="reports-loading" class="reports-loading">Yükleniyor...</div>
-                <div id="reports-error" class="reports-error" style="display: none;"></div>
-                <div id="reports-summary" class="reports-stats-grid" style="display: none;">
+                <div id="reports-error" class="reports-error" data-hidden></div>
+                <div id="reports-summary" class="reports-stats-grid" data-hidden>
                     <div class="reports-stat-card">
                         <span class="reports-stat-label">Toplam Sipariş</span>
                         <span id="stat-total-orders" class="reports-stat-value">0</span>
@@ -64,10 +64,10 @@
                 </div>
             </div>
         </div>
-        <div class="card reports-card" style="margin-top: 1.5rem;">
+        <div class="card reports-card" data-s="s1d30">
             <div class="card-content">
                 <h3 class="checkout-card-title">Son 7 Gün – Sipariş & Ciro</h3>
-                <div style="position: relative; height: 280px;">
+                <div data-s="sc037">
                     <canvas id="reports-chart"></canvas>
                 </div>
             </div>

@@ -26,7 +26,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link nonce="<%= cspNonce %>" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="/assets/css/main.css">
     <link rel="stylesheet" href="/assets/css/layout.css?v=20260410-overlayfix">
@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="/assets/css/responsive.css?v=20260629-mobilefix1">
     <link rel="stylesheet" href="/assets/css/pages/floating-cart.css">
     <link rel="stylesheet" href="/assets/css/pages/loading.css">
+    <link rel="stylesheet" href="/assets/css/inline-styles.css?v=1">
     <link rel="manifest" href="/manifest.json" id="app-manifest">
     
     <% if (typeof pageCss !== 'undefined' && pageCss) { %>

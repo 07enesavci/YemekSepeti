@@ -6,8 +6,8 @@
         resolved:  { label: 'Çözüldü',     color: '#065f46', bg: '#d1fae5' }
     };
     var TYPE_LABELS = { 
-        suggestion: '<span style="display:inline-flex;align-items:center;gap:0.25rem;"><span>💡</span> <span style="position:relative;top:1px;">Öneri</span></span>', 
-        complaint: '<span style="display:inline-flex;align-items:center;gap:0.25rem;"><span>⚠️</span> <span style="position:relative;top:1px;">Şikayet</span></span>' 
+        suggestion: '<span data-s="s748f"><span>💡</span> <span data-s="sf6eb">Öneri</span></span>', 
+        complaint: '<span data-s="s748f"><span>⚠️</span> <span data-s="sf6eb">Şikayet</span></span>' 
     };
 
     function esc(s) {
@@ -26,7 +26,7 @@
 
     function statusBadge(status) {
         var s = STATUS_LABELS[status] || { label: status, color: '#374151', bg: '#f3f4f6' };
-        return '<span style="display:inline-block;padding:0.12rem 0.55rem;border-radius:999px;font-size:0.75rem;font-weight:600;color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
+        return '<span data-s="s2544" data-tone="' + escHtml(s.bg.slice(1)) + '">' + escHtml(s.label) + '</span>';
     }
 
     function loadMine() {
@@ -34,25 +34,25 @@
         if (!listEl || typeof window.getMyFeedback !== 'function') return;
         window.getMyFeedback().then(function (res) {
             if (!res || !res.success) {
-                listEl.innerHTML = '<p style="color:var(--text-color-light);">Talepler yüklenemedi.</p>';
+                listEl.innerHTML = '<p data-s="sbe35">Talepler yüklenemedi.</p>';
                 return;
             }
             var list = res.data || [];
             if (list.length === 0) {
-                listEl.innerHTML = '<p style="color:var(--text-color-light);">Henüz bir talebiniz yok.</p>';
+                listEl.innerHTML = '<p data-s="sbe35">Henüz bir talebiniz yok.</p>';
                 return;
             }
             var html = '';
             list.forEach(function (f) {
                 var dateTxt = f.createdAt ? new Date(f.createdAt).toLocaleString('tr-TR') : '';
-                html += '<div style="border:1px solid var(--border-color);border-radius:10px;padding:0.75rem 0.9rem;margin-bottom:0.6rem;background:var(--card-bg);">'
-                    + '<div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;align-items:center;">'
-                    + '<strong style="display:flex;align-items:center;gap:0.3rem;">' + (TYPE_LABELS[f.type] || '') + ' — ' + esc(f.subject) + '</strong>'
+                html += '<div data-s="s705e">'
+                    + '<div data-s="sc8d4">'
+                    + '<strong data-s="s1611">' + (TYPE_LABELS[f.type] || '') + ' — ' + esc(f.subject) + '</strong>'
                     + statusBadge(f.status)
                     + '</div>'
-                    + '<div style="color:var(--text-color-light);font-size:0.85rem;margin-top:0.3rem;">' + esc(f.message) + '</div>'
-                    + (f.adminNote ? '<div style="margin-top:0.5rem;padding:0.5rem 0.7rem;border-left:3px solid var(--primary-color);background:rgba(0,0,0,0.03);border-radius:6px;font-size:0.87rem;"><strong>Yanıt:</strong> ' + esc(f.adminNote) + '</div>' : '')
-                    + '<div style="color:var(--text-color-light);font-size:0.78rem;margin-top:0.4rem;">' + dateTxt + '</div>'
+                    + '<div data-s="s19d2">' + esc(f.message) + '</div>'
+                    + (f.adminNote ? '<div data-s="s4c73"><strong>Yanıt:</strong> ' + esc(f.adminNote) + '</div>' : '')
+                    + '<div data-s="s46d6">' + dateTxt + '</div>'
                     + '</div>';
             });
             listEl.innerHTML = html;

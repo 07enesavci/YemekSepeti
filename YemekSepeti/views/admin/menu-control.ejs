@@ -1,7 +1,7 @@
 ﻿<link rel="stylesheet" href="/assets/css/pages/seller-dashboard.css?v=20260629-mobilefix1">
 <link rel="stylesheet" href="/assets/css/pages/admin.css">
 
-<style>
+<style nonce="<%= cspNonce %>">
 .filter-bar {
     display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem;
     background: var(--card-bg, #fff); padding: 1.5rem; border-radius: 12px;
@@ -189,10 +189,10 @@
 
         <div class="stat-summary" id="menu-stats">
             <div class="stat-pill">📦 Toplam: <strong id="stat-total">0</strong></div>
-            <div class="stat-pill" style="color: #f39c12;">⏳ Onay Bekleyen: <strong id="stat-pending">0</strong></div>
-            <div class="stat-pill" style="color: #10B981;">✅ Aktif: <strong id="stat-active">0</strong></div>
-            <div class="stat-pill" style="color: #E74C3C;">❌ Pasif: <strong id="stat-inactive">0</strong></div>
-            <div class="stat-pill" style="color: #6366F1;">🏪 Satıcı: <strong id="stat-sellers">0</strong></div>
+            <div class="stat-pill" data-s="s0c81">⏳ Onay Bekleyen: <strong id="stat-pending">0</strong></div>
+            <div class="stat-pill" data-s="s7771">✅ Aktif: <strong id="stat-active">0</strong></div>
+            <div class="stat-pill" data-s="s4f58">❌ Pasif: <strong id="stat-inactive">0</strong></div>
+            <div class="stat-pill" data-s="s913f">🏪 Satıcı: <strong id="stat-sellers">0</strong></div>
         </div>
 
         <div class="menu-grid" id="menu-grid">
@@ -225,12 +225,12 @@
                 <label>Açıklama</label>
                 <textarea id="edit-description"></textarea>
             </div>
-            <div style="display: flex; gap: 1rem;">
-                <div class="form-group" style="flex: 1;">
+            <div data-s="se3a0">
+                <div class="form-group" data-s="s634a">
                     <label>Fiyat (TL)</label>
                     <input type="number" step="0.01" id="edit-price">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group" data-s="s634a">
                     <label>Stok (-1 = Sınırsız)</label>
                     <input type="number" id="edit-stock" placeholder="-1 = sınırsız">
                 </div>
@@ -409,13 +409,13 @@ async function loadMenuItems() {
                 : '<span class="avail-badge inactive">❌ Pasif</span>';
                 
             const approvalBadge = m.is_approved === false
-                ? '<span class="avail-badge inactive" style="background: rgba(243,156,18,0.15); color: #f39c12;">⏳ Onay Bekliyor</span>'
+                ? '<span class="avail-badge inactive" data-s="sa04d">⏳ Onay Bekliyor</span>'
                 : '';
 
             const stockText = m.stock_quantity === -1 ? '∞' : m.stock_quantity;
 
             html += `
-                <div class="menu-card" data-meal-id="${m.id}" style="${m.is_approved === false ? 'border: 2px solid #f39c12;' : ''}">
+                <div class="menu-card" data-meal-id="${m.id}" data-s="${m.is_approved === false ? 's49d3' : ''}">
                     ${imgHtml}
                     <div class="menu-card-body">
                         <span class="shop-name">🏪 ${escHtml(m.seller?.shop_name || 'Bilinmeyen')}</span>
@@ -424,22 +424,22 @@ async function loadMenuItems() {
                         ${m.description ? `<p class="desc">${escHtml(m.description)}</p>` : ''}
                         <div class="price-row">
                             <span class="price">${m.price.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</span>
-                            <span style="font-size: 0.8rem; color: #888;">Stok: ${stockText}</span>
+                            <span data-s="s052b">Stok: ${stockText}</span>
                         </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div data-s="sf120">
                             ${availBadge}
                             ${approvalBadge}
                         </div>
                     </div>
                     <div class="menu-card-actions">
                         ${m.is_approved === false ? `
-                            <button class="btn btn-success btn-sm btn-approve-meal" data-id="${m.id}" style="background-color: #27ae60; color: white;">✅ Onayla</button>
+                            <button class="btn btn-success btn-sm btn-approve-meal" data-id="${m.id}" data-s="sbabc">✅ Onayla</button>
                         ` : ''}
                         <button class="btn btn-secondary btn-sm btn-toggle-meal" data-id="${m.id}" title="${m.is_available ? 'Pasif Yap' : 'Aktif Yap'}">
                             ${m.is_available ? '🚫 Pasif' : '✅ Aktif'}
                         </button>
                         <button class="btn btn-primary btn-sm btn-edit-meal" data-id="${m.id}">✏️</button>
-                        <button class="btn btn-sm btn-delete-meal" data-id="${m.id}" style="background: rgba(239,68,68,0.1); color: #E74C3C; border: 1px solid rgba(239,68,68,0.3);">🗑️</button>
+                        <button class="btn btn-sm btn-delete-meal" data-id="${m.id}" data-s="se1ac">🗑️</button>
                     </div>
                 </div>
             `;
