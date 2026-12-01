@@ -10,8 +10,9 @@
     <link rel="apple-touch-icon" href="/favicon.png">
     
     <base href="/">
+    <script nonce="<%= cspNonce %>" src="/assets/js/escape.js"></script>
 
-    <script>
+    <script nonce="<%= cspNonce %>">
         (function() {
             try {
                 const savedTheme = localStorage.getItem('ys-theme');
@@ -40,7 +41,7 @@
     <% } %>
 </head>
 <body class="bg-color" data-role="<%= (typeof user !== 'undefined' && user && user.role) ? user.role : 'guest' %>">
-    <script>
+    <script nonce="<%= cspNonce %>">
         window.__userId = '<%= typeof user !== "undefined" && user && user.id ? user.id : "" %>';
         window.__userRole = '<%= typeof user !== "undefined" && user && user.role ? user.role : "" %>';
     </script>
@@ -78,42 +79,34 @@
     <%- include('../partials/footer') %>
 
     <!-- Socket.IO: önce yerel, CDN sadece yedek -->
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-        (function ensureSocketIoClientLoaded() {
-            if (typeof window.io !== 'undefined') return;
-            var script = document.createElement('script');
-            script.src = 'https://cdn.socket.io/4.7.2/socket.io.min.js';
-            document.head.appendChild(script);
-        })();
-    </script>
-    <script src="/assets/js/modules/no-autofill.js?v=20260702-autofill1"></script>
-    <script src="/assets/js/modules/ys-ui.js?v=20260602-security1"></script>
-    <script src="/assets/js/modules/socket-manager.js?v=20260509-rtfix2"></script>
-    <script src="/assets/js/modules/modal-utils.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/api.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/main.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/modules/header.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/modules/notifications.js?v=20260510-sockfix1"></script>
-    <script src="/assets/js/modules/push-subscribe.js?v=20260511-pushv1"></script>
-    <script src="/assets/js/modules/cart.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/modules/payment-return.js"></script>
-    <script src="/assets/js/modules/floating-cart.js?v=20260324-rtfix3"></script>
-    <script src="/assets/js/modules/scroll-to-top.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/socket.io/socket.io.js"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/no-autofill.js?v=20260702-autofill1"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/ys-ui.js?v=20260602-security1"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/socket-manager.js?v=20260509-rtfix2"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/modal-utils.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/api.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/main.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/header.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/notifications.js?v=20260510-sockfix1"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/push-subscribe.js?v=20260511-pushv1"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/cart.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/payment-return.js"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/floating-cart.js?v=20260324-rtfix3"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/scroll-to-top.js?v=20260324-rtfix3"></script>
     <% if (typeof enableDeliveryModal === 'undefined' || enableDeliveryModal) { %>
-    <script src="/assets/js/modules/delivery-area-modal.js?v=20260410-panelfix1"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/delivery-area-modal.js?v=20260410-panelfix1"></script>
     <% } %>
 
-    <script src="/assets/js/modules/ys-select.js"></script>
+    <script nonce="<%= cspNonce %>" src="/assets/js/modules/ys-select.js"></script>
 
     <% if (typeof pageJs !== 'undefined' && (pageJs === 'courier.js' || pageJs === 'seller-profile.js')) { %>
-        <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+        <script nonce="<%= cspNonce %>" src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
     <% } %>
     <% if (typeof pageJs !== 'undefined' && pageJs) { %>
-        <script src="/assets/js/modules/<%= pageJs %>?v=20260629-reviewdel1"></script>
+        <script nonce="<%= cspNonce %>" src="/assets/js/modules/<%= pageJs %>?v=20260629-reviewdel1"></script>
     <% } %>
 
-    <script>
+    <script nonce="<%= cspNonce %>">
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function(registrations) {
                 registrations.forEach(function(reg) { reg.unregister(); });

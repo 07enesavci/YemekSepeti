@@ -174,8 +174,8 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
+<script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script nonce="<%= cspNonce %>">
 var baseUrl = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '') || '';
 var mapInstance = null;
 var mapMarker = null;
@@ -225,16 +225,16 @@ async function loadCouriers() {
             html += `
                 <tr class="align-middle">
                     <td>
-                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${c.fullname}</div>
+                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${escHtml(c.fullname)}</div>
                         <div style="font-size: 0.85rem; color: #888;">Katılım: ${new Date(c.created_at).toLocaleDateString('tr-TR')}</div>
                     </td>
                     <td>
-                        <div>${c.phone || 'Telefon yok'}</div>
-                        <div style="color: #666; font-size: 0.85rem;">${c.email}</div>
+                        <div>${escHtml(c.phone || 'Telefon yok')}</div>
+                        <div style="color: #666; font-size: 0.85rem;">${escHtml(c.email)}</div>
                     </td>
                     <td>
-                        <div><strong>${vehicleText}</strong></div>
-                        <div style="font-size: 0.85rem; color: #666;">${plate}</div>
+                        <div><strong>${escHtml(vehicleText)}</strong></div>
+                        <div style="font-size: 0.85rem; color: #666;">${escHtml(plate)}</div>
                     </td>
                     <td>
                         <div style="margin-bottom: 4px;">${approvalHtml}</div>
@@ -249,7 +249,7 @@ async function loadCouriers() {
         tbody.innerHTML = html;
         
     } catch(e) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger">Sunucu hatası: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger">Sunucu hatası: ${escHtml(e.message)}</td></tr>`;
     }
 }
 
@@ -310,7 +310,7 @@ async function openDetailsModal(id) {
                 });
                 
                 mapMarker = L.marker([lat, lng], {icon: icon}).addTo(mapInstance);
-                mapMarker.bindPopup(`<strong>${data.user.fullname}</strong><br>Son Konumu`).openPopup();
+                mapMarker.bindPopup(`<strong>${escHtml(data.user.fullname)}</strong><br>Son Konumu`).openPopup();
                 
                 // Force size fix
                 setTimeout(() => mapInstance.invalidateSize(), 50);
@@ -341,7 +341,7 @@ function initCustomSelects() {
 
         const trigger = document.createElement('div');
         trigger.className = 'ys-select-trigger';
-        trigger.innerHTML = `<span class="ys-select-text">${select.options[select.selectedIndex]?.text || ''}</span><span class="ys-select-arrow">▼</span>`;
+        trigger.innerHTML = `<span class="ys-select-text">${escHtml(select.options[select.selectedIndex]?.text || '')}</span><span class="ys-select-arrow">▼</span>`;
 
         const panel = document.createElement('div');
         panel.className = 'ys-select-panel';

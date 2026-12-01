@@ -395,10 +395,10 @@ function kuponlariYukleVeListele(filter)
             html += '<div class="coupon-list-item" style="padding: 1.5rem; margin-bottom: 1rem;">';
             html +=   '<div class="coupon-info" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">';
             html +=     '<div>';
-            html +=       '<strong style="font-size: 1.2rem; color: var(--primary-color);">' + k.code + '</strong>';
+            html +=       '<strong style="font-size: 1.2rem; color: var(--primary-color);">' + escHtml(k.code) + '</strong>';
             if (k.description) 
             {
-                html+='<p class="coupon-meta" style="margin: 0.25rem 0;">' + k.description + '</p>';
+                html+='<p class="coupon-meta" style="margin: 0.25rem 0;">' + escHtml(k.description) + '</p>';
             }
             html +=     '</div>';
             html +=     '<div style="text-align: right;">';
@@ -668,7 +668,7 @@ var adminOrdersCache = [];
 
 function adminOrderStatusBadge(status) {
     var s = ADMIN_ORDER_STATUS[status] || { label: status, color: '#374151', bg: '#f3f4f6' };
-    return '<span class="admin-order-badge" style="color:' + s.color + ';background:' + s.bg + ';">' + s.label + '</span>';
+    return '<span class="admin-order-badge" style="color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
 }
 
 function adminEscape(str) {
@@ -913,7 +913,7 @@ var adminFbSelectedId = null;
 
 function adminFbChip(map, key) {
     var s = map[key] || { label: key, color: '#374151', bg: '#f3f4f6' };
-    return '<span class="admin-fb-chip" style="color:' + s.color + ';background:' + s.bg + ';">' + s.label + '</span>';
+    return '<span class="admin-fb-chip" style="color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
 }
 
 function adminFeedbackYukle() {

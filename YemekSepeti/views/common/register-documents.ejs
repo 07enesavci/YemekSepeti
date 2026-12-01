@@ -155,7 +155,7 @@
         </div>
     </div>
 </div>
-<script>
+<script nonce="<%= cspNonce %>">
 (function() {
     var role = '<%= typeof role !== "undefined" ? role : "" %>';
     var BASE = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '');

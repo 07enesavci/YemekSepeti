@@ -220,18 +220,18 @@ async function updateFloatingCart() {
             }
             
             const itemHTML = `
-                <div class="floating-cart-item" data-item-id="${urunId}">
-                    <img src="${urunGorsel}" alt="${urunAdDisplay}" class="floating-cart-item-image" onerror="this.onerror=null; this.style.display='none';">
+                <div class="floating-cart-item" data-item-id="${escHtml(urunId)}">
+                    <img src="${escHtml(urunGorsel)}" alt="${escHtml(urunAdDisplay)}" class="floating-cart-item-image" data-fallback="hide">
                     <div class="floating-cart-item-details">
-                        <div class="floating-cart-item-name">${urunAdDisplay}</div>
+                        <div class="floating-cart-item-name">${escHtml(urunAdDisplay)}</div>
                         <div class="floating-cart-item-price">${formatTL(toplam)}</div>
                         <div class="floating-cart-item-quantity">
-                            <button class="floating-cart-qty-decrease" data-az="${urunId}" aria-label="Azalt">-</button>
+                            <button class="floating-cart-qty-decrease" data-az="${escHtml(urunId)}" aria-label="Azalt">-</button>
                             <input type="text" value="${adet}" class="floating-cart-qty-input" readonly>
-                            <button class="floating-cart-qty-increase" data-art="${urunId}" aria-label="Artır">+</button>
+                            <button class="floating-cart-qty-increase" data-art="${escHtml(urunId)}" aria-label="Artır">+</button>
                         </div>
                     </div>
-                    <button class="floating-cart-item-remove" data-sil="${urunId}" aria-label="Kaldır">×</button>
+                    <button class="floating-cart-item-remove" data-sil="${escHtml(urunId)}" aria-label="Kaldır">×</button>
                 </div>
             `;
             

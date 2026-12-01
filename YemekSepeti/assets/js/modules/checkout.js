@@ -892,7 +892,7 @@ async function cizOdemeSayfasi()
 
             if (couponDiscountRow) {
                 var couponCode = (window.appliedCoupon && window.appliedCoupon.code) ? window.appliedCoupon.code : '';
-                couponDiscountRow.innerHTML = '<span>Kupon İndirimi' + (couponCode ? ' (' + couponCode + ')' : '')
+                couponDiscountRow.innerHTML = '<span>Kupon İndirimi' + (couponCode ? ' (' + escHtml(couponCode) + ')' : '')
                     + ' <a href="#" id="checkout-coupon-remove" style="color:#E74C3C;font-size:0.8rem;margin-left:4px;">Vazgeç</a></span>'
                     + '<span style="color: #27AE60;">-' + tl(tutarlar.kuponIndirimi) + '</span>';
                 var removeLink = document.getElementById('checkout-coupon-remove');

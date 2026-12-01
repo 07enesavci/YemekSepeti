@@ -26,7 +26,7 @@
 
     function statusBadge(status) {
         var s = STATUS_LABELS[status] || { label: status, color: '#374151', bg: '#f3f4f6' };
-        return '<span style="display:inline-block;padding:0.12rem 0.55rem;border-radius:999px;font-size:0.75rem;font-weight:600;color:' + s.color + ';background:' + s.bg + ';">' + s.label + '</span>';
+        return '<span style="display:inline-block;padding:0.12rem 0.55rem;border-radius:999px;font-size:0.75rem;font-weight:600;color:' + escHtml(s.color) + ';background:' + escHtml(s.bg) + ';">' + escHtml(s.label) + '</span>';
     }
 
     function loadMine() {

@@ -80,8 +80,8 @@ async function main() {
         IYZICO_API_KEY: 'test-api-key',
         IYZICO_SECRET_KEY: 'test-secret-key',
         IYZICO_BASE_URL: `http://127.0.0.1:${mockPort}`,
-        PUBLIC_BASE_URL: baseUrl,
-        BASE_URL: baseUrl
+        // Tarayıcı testleri localhost kullanır; 3DS dönüşü aynı host'a gelmeli (çerez host'a bağlı)
+        BASE_URL: `http://localhost:${appPort}`
     };
     const logFile = path.join(ROOT, 'logs', 'test-server.log');
     fs.mkdirSync(path.dirname(logFile), { recursive: true });

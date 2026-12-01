@@ -266,7 +266,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 var baseUrl = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '') || '';
 var allMeals = [];
 var allCitiesRaw = [];
@@ -324,7 +324,7 @@ async function loadMenuItems() {
         const result = await res.json();
 
         if (!result.success) {
-            grid.innerHTML = '<div class="empty-state-menu"><div class="icon">⚠️</div><h3>Hata oluştu</h3><p>' + (result.message || '') + '</p></div>';
+            grid.innerHTML = '<div class="empty-state-menu"><div class="icon">⚠️</div><h3>Hata oluştu</h3><p>' + escHtml(result.message || '') + '</p></div>';
             return;
         }
 
@@ -401,7 +401,7 @@ async function loadMenuItems() {
         let html = '';
         allMeals.forEach(m => {
             const imgHtml = m.image_url
-                ? `<div class="menu-card-img"><img src="${m.image_url}" alt="${m.name}" onerror="this.parentElement.innerHTML='🍽️'"></div>`
+                ? `<div class="menu-card-img"><img src="${escHtml(m.image_url)}" alt="${escHtml(m.name)}" data-fallback="text:🍽️"></div>`
                 : `<div class="menu-card-img">🍽️</div>`;
 
             const availBadge = m.is_available
@@ -418,10 +418,10 @@ async function loadMenuItems() {
                 <div class="menu-card" data-meal-id="${m.id}" style="${m.is_approved === false ? 'border: 2px solid #f39c12;' : ''}">
                     ${imgHtml}
                     <div class="menu-card-body">
-                        <span class="shop-name">🏪 ${m.seller?.shop_name || 'Bilinmeyen'}</span>
-                        <h4>${m.name}</h4>
-                        <span class="category-tag">${m.category}</span>
-                        ${m.description ? `<p class="desc">${m.description}</p>` : ''}
+                        <span class="shop-name">🏪 ${escHtml(m.seller?.shop_name || 'Bilinmeyen')}</span>
+                        <h4>${escHtml(m.name)}</h4>
+                        <span class="category-tag">${escHtml(m.category)}</span>
+                        ${m.description ? `<p class="desc">${escHtml(m.description)}</p>` : ''}
                         <div class="price-row">
                             <span class="price">${m.price.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</span>
                             <span style="font-size: 0.8rem; color: #888;">Stok: ${stockText}</span>
@@ -447,7 +447,7 @@ async function loadMenuItems() {
         grid.innerHTML = html;
 
     } catch (e) {
-        grid.innerHTML = '<div class="empty-state-menu"><div class="icon">⚠️</div><h3>Sunucu hatası</h3><p>' + e.message + '</p></div>';
+        grid.innerHTML = '<div class="empty-state-menu"><div class="icon">⚠️</div><h3>Sunucu hatası</h3><p>' + escHtml(e.message) + '</p></div>';
     }
 }
 
@@ -636,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const trigger = document.createElement('div');
             trigger.className = 'ys-select-trigger' + (select.disabled ? ' disabled' : '');
-            trigger.innerHTML = `<span class="ys-select-text">${select.options[select.selectedIndex]?.text || ''}</span><span class="ys-select-arrow">▼</span>`;
+            trigger.innerHTML = `<span class="ys-select-text">${escHtml(select.options[select.selectedIndex]?.text || '')}</span><span class="ys-select-arrow">▼</span>`;
             
             const panel = document.createElement('div');
             panel.className = 'ys-select-panel';

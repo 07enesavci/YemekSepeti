@@ -722,18 +722,18 @@ async function _sepetiYenileImpl()
    	 	 	}
    	 	 	
    	 	 	li.innerHTML = 
-   	 	 	 	'<img src="'+urunGorsel+'" alt="'+urunAd+'" class="cart-item-image" onerror="this.onerror=null; this.style.display=\'none\';">' +
+   	 	 	 	'<img src="' + escHtml(urunGorsel) + '" alt="' + escHtml(urunAd) + '" class="cart-item-image" data-fallback="hide">' +
    	 	 	 	'<div class="cart-item-details">' +
-   	 	 	 	 	'<h3 class="card-title">'+urunAd+'</h3>' +
-   	 	 	 	 	'<p class="card-text">Satıcı: <strong>'+urunSatici+'</strong></p>' +
+   	 	 	 	 	'<h3 class="card-title">' + escHtml(urunAd) + '</h3>' +
+   	 	 	 	 	'<p class="card-text">Satıcı: <strong>' + escHtml(urunSatici) + '</strong></p>' +
    	 	 	 	'</div>' +
    	 	 	 	'<div class="cart-item-quantity">' +
-   	 	 	 	 	'<button class="quantity-btn" data-az="'+urunId+'">-</button>' +
+   	 	 	 	 	'<button class="quantity-btn" data-az="' + escHtml(urunId) + '">-</button>' +
    	 	 	 	 	'<input type="text" value="'+(s.adet || 1)+'" class="quantity-input" readonly>' +
-   	 	 	 	 	'<button class="quantity-btn" data-art="'+urunId+'">+</button>' +
+   	 	 	 	 	'<button class="quantity-btn" data-art="' + escHtml(urunId) + '">+</button>' +
    	 	 	 	'</div>' +
    	 	 	 	'<div class="cart-item-price">' + tl(s.aratoplam()) + '</div>' +
-   	 	 	 	'<button class="cart-item-remove" data-sil="'+urunId+'" title="Sepetten Çıkar">×</button>';
+   	 	 	 	'<button class="cart-item-remove" data-sil="' + escHtml(urunId) + '" title="Sepetten Çıkar">×</button>';
    	 	 	sepetListeAlani.appendChild(li);
    	 	}
    	 	
@@ -750,11 +750,11 @@ async function _sepetiYenileImpl()
    	 	            var couponRow = document.createElement('div');
    	 	            couponRow.className = 'summary-row';
    	 	            couponRow.id = 'summary-coupon-discount';
-        	            couponRow.innerHTML = '<span>Kupon İndirimi (' + ((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
+        	            couponRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
    	 	            deliveryRow.insertAdjacentElement('afterend', couponRow);
    	 	        }
    	 	    } else {
-        	        couponDiscountRow.innerHTML = '<span>Kupon İndirimi (' + ((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
+        	        couponDiscountRow.innerHTML = '<span>Kupon İndirimi (' + escHtml((validCoupon && validCoupon.code) || '') + ')</span><span style="color: #27AE60;">-' + tl(kuponIndirimi) + '</span>';
    	 	    }
    	 	} else if (couponDiscountRow) {
    	 	    couponDiscountRow.remove();
@@ -1187,10 +1187,10 @@ async function loadAvailableCoupons() {
             couponCard.innerHTML =
                 '<div style="display: flex; justify-content: space-between; align-items: center;">' +
                     '<div>' +
-                        '<strong style="color: #4CAF50; font-size: 0.9rem;">' + coupon.code + '</strong>' +
+                        '<strong style="color: #4CAF50; font-size: 0.9rem;">' + escHtml(coupon.code) + '</strong>' +
                         '<div style="font-size: 0.85rem; color: var(--text-color-light); margin-top: 0.25rem;">' + discountText +
                         (minOrderText ? ' • ' + minOrderText : '') + '</div>' +
-                        (coupon.description ? '<div style="font-size: 0.8rem; color: var(--text-color-light); opacity: 0.8; margin-top: 0.25rem;">' + coupon.description + '</div>' : '') +
+                        (coupon.description ? '<div style="font-size: 0.8rem; color: var(--text-color-light); opacity: 0.8; margin-top: 0.25rem;">' + escHtml(coupon.description) + '</div>' : '') +
                     '</div>' +
                     '<span style="font-size: 0.75rem; color: ' + (isApplied ? '#4CAF50' : 'var(--text-color-light)') + ';">' + (isApplied ? '✓ Uygulandı' : 'Kullan') + '</span>' +
                 '</div>';

@@ -146,17 +146,17 @@ function createMealCardHTML(meal) {
     return `
         <div class="menu-list-item" data-meal-id="${meal.id}">
             ${imageUrl && imageUrl.trim() !== '' ? `
-                <img src="${imageUrl}" 
+                <img src="${escHtml(imageUrl)}" 
                      alt="${safeName}" 
                      class="menu-item-image" 
-                     onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                     data-fallback="next">
                 <div class="menu-item-image" style="background: #f0f0f0; display: none; align-items: center; justify-content: center; color: #999; font-size: 0.75rem;">Resim Yok</div>
             ` : `
                 <div class="menu-item-image" style="background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.75rem;">Resim Yok</div>
             `}
             <div class="menu-item-info">
-                <strong>${meal.name}</strong>
-                <span>${meal.category}</span>
+                <strong>${escHtml(meal.name)}</strong>
+                <span>${escHtml(meal.category)}</span>
             </div>
             <div class="menu-item-status">
                 ${meal.isApproved === false ?
@@ -540,20 +540,20 @@ function createOrderCardHTML(order) {
         <div class="card seller-order-card ${statusClass}">
             <div class="order-card-header">
                 <div>
-                    <strong>#${order.orderNumber || order.id} - ${order.customer || 'Müşteri'}</strong>
+                    <strong>#${order.orderNumber || order.id} - ${escHtml(order.customer || 'Müşteri')}</strong>
                     <span class="order-date">${order.date || ''}</span>
                 </div>
                 <span class="order-price">${order.total.toFixed(2)} TL</span>
             </div>
             <div class="order-card-body">
-                <p><strong>Ürünler:</strong> ${order.items || 'Belirtilmemiş'}</p>
-                ${order.address ? `<p><strong>Adres:</strong> ${order.address}</p>` : ''}
-                ${discount > 0 ? `<p><strong>Kupon:</strong> ${couponCode || 'Uygulandı'} • <span style="color:#27AE60;">-${discount.toFixed(2)} TL</span></p>` : ''}
+                <p><strong>Ürünler:</strong> ${escHtml(order.items || 'Belirtilmemiş')}</p>
+                ${order.address ? `<p><strong>Adres:</strong> ${escHtml(order.address)}</p>` : ''}
+                ${discount > 0 ? `<p><strong>Kupon:</strong> ${escHtml(couponCode || 'Uygulandı')} • <span style="color:#27AE60;">-${discount.toFixed(2)} TL</span></p>` : ''}
                 ${discount > 0 ? `<p><strong>Tutar:</strong> ${subtotal.toFixed(2)} + ${deliveryFee.toFixed(2)} - ${discount.toFixed(2)} = <strong>${(parseFloat(order.total) || 0).toFixed(2)} TL</strong></p>` : ''}
                 ${order.statusText ? `<p><strong>Durum:</strong> ${order.statusText}</p>` : ''}
                 <p><strong>Ödeme:</strong> ${paymentInfo}</p>
-                ${order.courierId && order.courierName ? `<p><strong>Kurye:</strong> ${order.courierName} (ID: ${order.courierId})</p>` : ''}
-                ${order.deliveryType === 'cargo' && order.cargoCompany ? `<p><strong>Kargo Firması:</strong> ${order.cargoCompany}${order.cargoTrackingNumber ? ` • Takip: ${order.cargoTrackingUrl ? `<a href="${order.cargoTrackingUrl}" target="_blank" rel="noopener noreferrer"><strong>${order.cargoTrackingNumber}</strong></a>` : `<strong>${order.cargoTrackingNumber}</strong>`}` : ''}</p>` : ''}
+                ${order.courierId && order.courierName ? `<p><strong>Kurye:</strong> ${escHtml(order.courierName)} (ID: ${order.courierId})</p>` : ''}
+                ${order.deliveryType === 'cargo' && order.cargoCompany ? `<p><strong>Kargo Firması:</strong> ${escHtml(order.cargoCompany)}${order.cargoTrackingNumber ? ` • Takip: ${order.cargoTrackingUrl ? `<a href="${escHtml(/^https:/.test(order.cargoTrackingUrl) ? order.cargoTrackingUrl : '#')}" target="_blank" rel="noopener noreferrer"><strong>${escHtml(order.cargoTrackingNumber)}</strong></a>` : `<strong>${escHtml(order.cargoTrackingNumber)}</strong>`}` : ''}</p>` : ''}
             </div>
             ${actionButtons ? `
             <div class="order-card-actions">
@@ -875,8 +875,8 @@ function showSellerActionNotification(type, title, message) {
     ].join(';');
     toast.innerHTML = '<div style="display:flex; gap:10px; align-items:flex-start;">' +
         '<span style="font-size:18px; line-height:1;">' + icon + '</span>' +
-        '<div><strong style="display:block; margin-bottom:2px;">' + (title || 'Bildirim') + '</strong>' +
-        '<span style="font-size:13px;">' + (message || '') + '</span></div>' +
+        '<div><strong style="display:block; margin-bottom:2px;">' + escHtml(title || 'Bildirim') + '</strong>' +
+        '<span style="font-size:13px;">' + escHtml(message || '') + '</span></div>' +
         '</div>';
     document.body.appendChild(toast);
 
@@ -931,9 +931,9 @@ function renderRecentOrdersList(orders, containerId) {
         return `
             <div class="order-list-item">
                 <div class="order-info">
-                    <strong>#${order.orderNumber || order.id} - ${order.customer || 'Müşteri'}</strong>
-                    <span>${order.items || 'Belirtilmemiş'}</span>
-                    ${discount > 0 ? `<span style="color:#27AE60;">Kupon: ${couponCode || 'Uygulandı'} (-${discount.toFixed(2)} TL)</span>` : ''}
+                    <strong>#${order.orderNumber || order.id} - ${escHtml(order.customer || 'Müşteri')}</strong>
+                    <span>${escHtml(order.items || 'Belirtilmemiş')}</span>
+                    ${discount > 0 ? `<span style="color:#27AE60;">Kupon: ${escHtml(couponCode || 'Uygulandı')} (-${discount.toFixed(2)} TL)</span>` : ''}
                 </div>
                 <div class="order-status ${statusClass}">
                     ${statusText}
@@ -1656,7 +1656,7 @@ async function loadSellerCoupons() {
                 <div class="coupon-list-item" style="padding: 1.5rem; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; margin-bottom: 1rem;">
                     <div class="coupon-info" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                         <div>
-                            <strong style="font-size: 1.2rem; color: var(--primary-color);">${coupon.code}</strong>
+                            <strong style="font-size: 1.2rem; color: var(--primary-color);">${escHtml(coupon.code)}</strong>
                             <span class="order-status ${statusClass}" style="margin-left: 1rem;">${statusText}</span>
                         </div>
                         <div style="text-align: right;">
@@ -1664,7 +1664,7 @@ async function loadSellerCoupons() {
                             <div style="font-size: 0.85rem; color: #666;">İndirim</div>
                         </div>
                     </div>
-                    ${coupon.description ? `<p style="color: #666; margin: 0.5rem 0;">${coupon.description}</p>` : ''}
+                    ${coupon.description ? `<p style="color: #666; margin: 0.5rem 0;">${escHtml(coupon.description)}</p>` : ''}
                     <div style="display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.9rem; color: #666; align-items: center; justify-content: space-between;">
                         <div style="display: flex; gap: 1rem;">
                             <span>Min. Tutar: ${coupon.minOrderAmount || 0} TL</span>
@@ -1675,7 +1675,7 @@ async function loadSellerCoupons() {
                         </div>
                         <div style="display: flex; gap: 0.5rem;">
                             ${coupon.canEdit ? `
-                            <button class="btn btn-sm edit-coupon-btn" data-id="${coupon.id}" data-code="${coupon.code}" data-description="${coupon.description || ''}" data-discount-type="${coupon.discountType}" data-discount-value="${coupon.discountValue}" data-min-order="${coupon.minOrderAmount || 0}" data-max-discount="${coupon.maxDiscountAmount || ''}" data-is-active="${coupon.isActive ? '1' : '0'}" style="padding: 0.35rem 0.85rem; font-size: 0.85rem; background-color: #3498DB !important; color: white !important; border: none; border-radius: 4px; cursor: pointer;">DÜZENLE</button>
+                            <button class="btn btn-sm edit-coupon-btn" data-id="${coupon.id}" data-code="${escHtml(coupon.code)}" data-description="${escHtml(coupon.description || '')}" data-discount-type="${escHtml(coupon.discountType)}" data-discount-value="${escHtml(coupon.discountValue)}" data-min-order="${coupon.minOrderAmount || 0}" data-max-discount="${escHtml(coupon.maxDiscountAmount || '')}" data-is-active="${coupon.isActive ? '1' : '0'}" style="padding: 0.35rem 0.85rem; font-size: 0.85rem; background-color: #3498DB !important; color: white !important; border: none; border-radius: 4px; cursor: pointer;">DÜZENLE</button>
                             <button class="btn btn-sm delete-coupon-btn" data-id="${coupon.id}" ${!coupon.isActive ? 'disabled title="Pasif kupon silinemez"' : ''} style="padding: 0.35rem 0.85rem; font-size: 0.85rem; background-color: #E74C3C !important; color: white !important; border: none; border-radius: 4px; ${!coupon.isActive ? 'opacity:0.5; cursor:not-allowed;' : 'cursor: pointer; transition: background-color 0.2s;'}">SİL</button>
                             ` : `
                             <span style="font-size: 0.8rem; color: #7c3aed; background: rgba(124, 58, 237, 0.1); padding: 4px 8px; border-radius: 4px;">Platform Kuponu</span>
@@ -2289,7 +2289,7 @@ function renderScheduleEditor(rawHours) {
             <div class="schedule-day-row" data-day="${d.key}" style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid var(--border-color, #e2e8f0);">
                 <label style="flex:0 0 130px; display:flex; align-items:center; gap:0.4rem; cursor:pointer; margin:0;">
                     <input type="checkbox" class="day-enabled" ${v.enabled ? 'checked' : ''}>
-                    <span>${d.label}</span>
+                    <span>${escHtml(d.label)}</span>
                 </label>
                 <div style="flex:1; max-width:120px;">
                     <select class="day-open form-control" style="width:100%;">
@@ -2384,14 +2384,14 @@ async function showOwnCourierAssignModal(orderId) {
         if (onlineCouriers.length > 0) {
             courierOptions += '<optgroup label="🟢 Çevrimiçi">';
             onlineCouriers.forEach(c => {
-                courierOptions += `<option value="${c.id}">🟢 ${c.fullname} (${c.email})</option>`;
+                courierOptions += `<option value="${c.id}">🟢 ${escHtml(c.fullname)} (${escHtml(c.email)})</option>`;
             });
             courierOptions += '</optgroup>';
         }
         if (offlineCouriers.length > 0) {
             courierOptions += '<optgroup label="⚫ Çevrimdışı">';
             offlineCouriers.forEach(c => {
-                courierOptions += `<option value="${c.id}">⚫ ${c.fullname} (${c.email})</option>`;
+                courierOptions += `<option value="${c.id}">⚫ ${escHtml(c.fullname)} (${escHtml(c.email)})</option>`;
             });
             courierOptions += '</optgroup>';
         }

@@ -123,7 +123,7 @@ async function loadSellerReviews(sellerId) {
             html += '<div class="review-form-card" style="margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-color); border-radius: 8px;">';
             html += '<h4 style="margin: 0 0 0.75rem 0;">Değerlendir</h4>';
             html += '<form id="review-form">';
-            html += '<input type="hidden" name="seller_id" value="' + sellerId + '">';
+            html += '<input type="hidden" name="seller_id" value="' + escHtml(sellerId) + '">';
             html += '<div style="margin-bottom: 0.75rem;"><label>Sipariş seçin</label><select name="order_id" class="form-input" style="width: 100%;">';
             reviewableOrders.forEach(function(o) {
                 html += '<option value="' + o.order_id + '">#' + (o.order_number || o.order_id) + ' - ' + (o.date || '') + '</option>';
@@ -313,7 +313,7 @@ async function loadSellerMenu(sellerId, seller) {
         let menuHTML = '';
         for (const [category, items] of Object.entries(menuByCategory)) {
             menuHTML += `
-                <h3 class="category-title" style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1.5rem; color: var(--secondary-color);">${category}</h3>
+                <h3 class="category-title" style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1.5rem; color: var(--secondary-color);">${escHtml(category)}</h3>
                 <div class="menu-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
             `;
             
@@ -362,15 +362,15 @@ async function loadSellerMenu(sellerId, seller) {
                 menuHTML += `
                     <div class="menu-item" style="background: var(--card-bg); border-radius: var(--border-radius); padding: 1rem; box-shadow: var(--card-shadow); ${item.isAvailable ? '' : 'opacity: 0.6;'}">
                         <div style="position: relative; width: 100%; height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 0.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                            <img src="${itemImageUrl}" 
+                            <img src="${escHtml(itemImageUrl)}" 
                                  alt="${safeItemName}" 
                                  style="width: 100%; height: 100%; object-fit: cover; ${item.isAvailable ? '' : 'filter: grayscale(100%);'}"
-                                 onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                 data-fallback="next">
                             <div style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 10px;">${safeItemName}</div>
                             ${item.isUzakMesafe ? '<div style="position: absolute; top: 8px; left: 8px; background: linear-gradient(135deg, #FF9800, #F57C00); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; box-shadow: 0 2px 6px rgba(255,152,0,0.4); display: flex; align-items: center; gap: 4px; z-index: 2;">📦 Uzak Mesafe</div>' : ''}
                         </div>
                         <h4 style="margin: 0.5rem 0; font-size: 1.1rem; color: var(--secondary-color);">${safeItemName}</h4>
-                        <p style="margin: 0.5rem 0; color: var(--secondary-color-light); font-size: 0.9rem;">${(item.description || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+                        <p style="margin: 0.5rem 0; color: var(--secondary-color-light); font-size: 0.9rem;">${escHtml(item.description)}</p>
                         <p style="margin: 0.5rem 0; font-size: 1.2rem; font-weight: bold; color: var(--primary-color);">${parseFloat(item.price || 0).toFixed(2)} ₺</p>
                         ${item.isUzakMesafe ? '<div style="display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: rgba(255, 152, 0, 0.08); border: 1px solid rgba(255, 152, 0, 0.25); border-radius: 8px; font-size: 0.8rem; color: #E65100; margin-bottom: 0.5rem;"><span>📦</span><span>Bu ürün <strong>uzak mesafe kargo</strong> ile gönderilir. Teslimat süresi farklılık gösterebilir.</span></div>' : ''}
                         ${cartButtonHtml}

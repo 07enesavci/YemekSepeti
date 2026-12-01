@@ -50,7 +50,7 @@ async function showOrderDetail(orderId) {
                                 const orderFlow = orderDetail.deliveryType === 'pickup' ? ['pending', 'confirmed', 'preparing', 'ready', 'delivered'] : ['pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered'];
                                 const done = orderDetail.status === 'cancelled' ? (st === 'pending') : (orderFlow.indexOf(orderDetail.status) >= i);
                                 const current = orderDetail.status === st;
-                                return `<div class="timeline-step ${done ? 'done' : ''} ${current ? 'current' : ''}"><span class="timeline-dot"></span><span class="timeline-label">${labels[st] || st}</span></div>`;
+                                return `<div class="timeline-step ${done ? 'done' : ''} ${current ? 'current' : ''}"><span class="timeline-dot"></span><span class="timeline-label">${escHtml(labels[st] || st)}</span></div>`;
                             }).join('')}
                         </div>
                     </div>
@@ -67,15 +67,15 @@ async function showOrderDetail(orderId) {
                     <div class="order-detail-section">
                         <h3>Satıcı Bilgileri</h3>
                         <div class="order-detail-info">
-                            <p><strong>Restoran:</strong> ${orderDetail.seller?.name || 'Bilinmiyor'}</p>
-                            ${orderDetail.seller?.phone ? `<p><strong>Telefon:</strong> ${orderDetail.seller.phone}</p>` : ''}
+                            <p><strong>Restoran:</strong> ${escHtml(orderDetail.seller?.name || 'Bilinmiyor')}</p>
+                            ${orderDetail.seller?.phone ? `<p><strong>Telefon:</strong> ${escHtml(orderDetail.seller.phone)}</p>` : ''}
                         </div>
                     </div>
                     
                     <div class="order-detail-section">
                         <h3>${deliverySectionTitle}</h3>
                         <div class="order-detail-info">
-                            <p>${deliveryAddressText}</p>
+                            <p>${escHtml(deliveryAddressText)}</p>
                         </div>
                     </div>
                     
@@ -86,7 +86,7 @@ async function showOrderDetail(orderId) {
                                 ? orderDetail.items.map(item => `
                                     <div class="order-detail-item">
                                         <div class="order-detail-item-name">
-                                            <strong>${item.quantity}x</strong> ${item.mealName}
+                                            <strong>${item.quantity}x</strong> ${escHtml(item.mealName)}
                                         </div>
                                         <div class="order-detail-item-price">
                                             ${window.formatTL ? window.formatTL(item.subtotal) : (item.subtotal || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}
@@ -105,7 +105,7 @@ async function showOrderDetail(orderId) {
                         </div>
                         ${orderDetail.discount > 0 ? `
                         <div class="order-detail-total-row">
-                            <span>İndirim${orderDetail.couponCode ? ` (${orderDetail.couponCode})` : ''}:</span>
+                            <span>İndirim${orderDetail.couponCode ? ` (${escHtml(orderDetail.couponCode)})` : ''}:</span>
                             <span>-${window.formatTL ? window.formatTL(orderDetail.discount) : (orderDetail.discount || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}</span>
                         </div>
                         ` : ''}

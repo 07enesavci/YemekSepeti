@@ -17,6 +17,7 @@ jobs:
       DB_USER: root
       DB_PASSWORD: testpw
       DB_NAME: yemek_sepeti_test
+      TEST_BROWSER_REQUIRED: "true" # ubuntu-latest imajında Chrome kurulu
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +36,14 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: YemekSepeti/package-lock.json
+
+      - name: MySQL hazır mı
+        run: |
+          for i in $(seq 1 60); do
+            docker exec mysql mysql -h127.0.0.1 -uroot -ptestpw -e "SELECT 1" >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          docker logs mysql; exit 1
 
       - run: npm ci
       - run: npm run test:unit

@@ -221,50 +221,35 @@ function csrfTokenRoute(req, res) {
     });
 }
 
+/** Her yanıt için tek kullanımlık CSP nonce'u. Şablonlarda: <script nonce="<%= cspNonce %>"> */
+function cspNonce(req, res, next) {
+    res.locals.cspNonce = crypto.randomBytes(18).toString('base64');
+    next();
+}
+
 function helmetMiddleware() {
     return helmet({
         contentSecurityPolicy: {
             directives: {
                 defaultSrc: ["'self'"],
-                scriptSrc: [
-                    "'self'",
-                    "'unsafe-inline'",
-                    "https://cdn.socket.io",
-                    "https://cdnjs.cloudflare.com",
-                    "https://unpkg.com",
-                    "https://static.cloudflareinsights.com",
-                    "https://cdn.jsdelivr.net",
-                    "https://*.kaspersky-labs.com"
-                ],
-                styleSrc: [
-                    "'self'",
-                    "'unsafe-inline'",
-                    "https://fonts.googleapis.com",
-                    "https://unpkg.com"
-                ],
-                fontSrc: [
-                    "'self'",
-                    "https://fonts.gstatic.com",
-                    "https://unpkg.com"
-                ],
+                // 'unsafe-inline' ve CDN host'ları YOK: yalnızca kendi dosyalarımız ve nonce taşıyan etiketler çalışır.
+                // (CDN host'una izin vermek, o CDN'deki HERHANGİ bir pakete izin vermektir.)
+                scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, "https://static.cloudflareinsights.com"],
+                scriptSrcAttr: ["'none'"],
+                styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
+                fontSrc: ["'self'", "https://fonts.gstatic.com", "https://unpkg.com"],
                 imgSrc: ["'self'", "data:", "https:", "http:", "blob:"],
-                connectSrc: [
-                    "'self'",
-                    "http://localhost:3000",
-                    "http://127.0.0.1:3000",
-                    "https://cdn.socket.io",
-                    "wss:",
-                    "ws:",
-                    "https://unpkg.com",
-                    "https://cdn.jsdelivr.net",
-                    "https://nominatim.openstreetmap.org",
-                    "https://router.project-osrm.org",
-                    "https://*.tile.openstreetmap.org",
-                    "https://*.kaspersky-labs.com"
+                connectSrc: ["'self'",
+                    // Eski Safari 'self' içine ws/wss'i dahil etmez
+                    (req) => { const h = String(req.headers.host || ''); return /^[\w.:-]+$/.test(h) ? `wss://${h}` : "'self'"; },
+                    "https://nominatim.openstreetmap.org", "https://router.project-osrm.org", "https://*.tile.openstreetmap.org",
+                    "https://cloudflareinsights.com"
                 ],
                 mediaSrc: ["'self'"],
                 workerSrc: ["'self'", "blob:"],
-                frameSrc: ["'self'", "https://www.openstreetmap.org"]
+                frameSrc: ["'self'", "https://www.openstreetmap.org"],
+                objectSrc: ["'none'"],
+                baseUri: ["'self'"]
             }
         },
         crossOriginEmbedderPolicy: false
@@ -282,5 +267,6 @@ module.exports = {
     csrfProtection,
     csrfTokenRoute,
     helmetMiddleware,
+    cspNonce,
     getClientIp
 };

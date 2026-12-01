@@ -258,7 +258,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 var baseUrl = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '') || '';
 
 const statusFormat = {
@@ -309,14 +309,14 @@ async function loadSellers() {
             html += `
                 <tr class="align-middle">
                     <td>
-                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${s.Seller.shop_name}</div>
-                        <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; align-items: center; gap: 4px;"><span style="color:#dc2626;">📍</span> ${s.Seller.location && s.Seller.location !== 'Belirtilmedi' ? s.Seller.location : 'Adres belirtilmedi'}</div>
+                        <div style="font-weight: 600; color: var(--text-color); font-size: 1.05rem;">${escHtml(s.Seller.shop_name)}</div>
+                        <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; align-items: center; gap: 4px;"><span style="color:#dc2626;">📍</span> ${s.Seller.location && s.Seller.location !== 'Belirtilmedi' ? escHtml(s.Seller.location) : 'Adres belirtilmedi'}</div>
                         <div style="font-size: 0.85rem; color: #888; margin-top: 4px;">Katılım: ${new Date(s.created_at).toLocaleDateString('tr-TR')}</div>
                     </td>
                     <td>
-                        <div><strong>${s.fullname}</strong></div>
-                        <div style="color: #666; font-size: 0.85rem;">${s.email}</div>
-                        <div style="color: #666; font-size: 0.85rem;">${s.phone || 'Telefon yok'}</div>
+                        <div><strong>${escHtml(s.fullname)}</strong></div>
+                        <div style="color: #666; font-size: 0.85rem;">${escHtml(s.email)}</div>
+                        <div style="color: #666; font-size: 0.85rem;">${escHtml(s.phone || 'Telefon yok')}</div>
                     </td>
                     <td>
                         <div style="font-weight: bold; color: #F59E0B;">${rating}</div>
@@ -330,9 +330,9 @@ async function loadSellers() {
                             <button class="btn btn-outline-primary btn-sm btn-details" style="min-width:160px;" data-id="${s.id}">Detay / İstatistikler</button>
                             <button class="btn btn-sm btn-media" style="min-width:160px;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:0.82rem;font-weight:700;cursor:pointer;letter-spacing:0.3px;"
                                 data-seller-id="${s.Seller.id}"
-                                data-shop-name="${s.Seller.shop_name}"
-                                data-logo="${s.Seller.logo_url || ''}"
-                                data-banner="${s.Seller.banner_url || ''}">
+                                data-shop-name="${escHtml(s.Seller.shop_name)}"
+                                data-logo="${escHtml(s.Seller.logo_url || '')}"
+                                data-banner="${escHtml(s.Seller.banner_url || '')}">
                                 Medya Yönet
                             </button>
                         </div>
@@ -343,7 +343,7 @@ async function loadSellers() {
         tbody.innerHTML = html;
         
     } catch(e) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger">Sunucu hatası: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger">Sunucu hatası: ${escHtml(e.message)}</td></tr>`;
     }
 }
 
@@ -421,7 +421,7 @@ async function openDetailsModal(id, startDate, endDate, showAll) {
             data.recentOrders.forEach(o => {
                 let statusBadge = statusFormat[o.status] || o.status;
                 if (o.status === 'on_delivery' && o.courier_name) {
-                    statusBadge += `<div style="font-size:0.8rem;color:#666;margin-top:2px;">Kurye: ${o.courier_name}</div>`;
+                    statusBadge += `<div style="font-size:0.8rem;color:#666;margin-top:2px;">Kurye: ${escHtml(o.courier_name)}</div>`;
                 }
                 
                 ordersHtml += `
@@ -431,7 +431,7 @@ async function openDetailsModal(id, startDate, endDate, showAll) {
                             <div style="font-size:0.8rem;color:#666;margin-top:2px;">${deliveryTypeMap[o.delivery_type] || o.delivery_type || '-'}</div>
                         </td>
                         <td>
-                            <span style="font-weight:500;">${o.customer_name || '-'}</span>
+                            <span style="font-weight:500;">${escHtml(o.customer_name || '-')}</span>
                         </td>
                         <td>${new Date(o.created_at).toLocaleString('tr-TR')}</td>
                         <td>
@@ -466,7 +466,7 @@ function initCustomSelects() {
 
         const trigger = document.createElement('div');
         trigger.className = 'ys-select-trigger';
-        trigger.innerHTML = `<span class="ys-select-text">${select.options[select.selectedIndex]?.text || ''}</span><span class="ys-select-arrow">▼</span>`;
+        trigger.innerHTML = `<span class="ys-select-text">${escHtml(select.options[select.selectedIndex]?.text || '')}</span><span class="ys-select-arrow">▼</span>`;
 
         const panel = document.createElement('div');
         panel.className = 'ys-select-panel';
@@ -552,7 +552,7 @@ var currentMediaSellerId = null;
 function setLogoPreview(url) {
     const box = document.getElementById('logo-preview-box');
     if (url) {
-        box.innerHTML = `<img src="${url}" alt="Logo" onerror="this.parentElement.innerHTML='<div class=\\'no-media\\'>Resim yüklenemedi</div>'">`;
+        box.innerHTML = `<img src="${escHtml(url)}" alt="Logo" data-fallback="text:Resim yüklenemedi">`;
     } else {
         box.innerHTML = '<div class="no-media">Logo Yok</div>';
     }
@@ -561,7 +561,7 @@ function setLogoPreview(url) {
 function setBannerPreview(url) {
     const box = document.getElementById('banner-preview-box');
     if (url) {
-        box.innerHTML = `<img src="${url}" alt="Banner" onerror="this.parentElement.innerHTML='<div class=\\'no-media\\'>Resim yüklenemedi</div>'">`;
+        box.innerHTML = `<img src="${escHtml(url)}" alt="Banner" data-fallback="text:Resim yüklenemedi">`;
     } else {
         box.innerHTML = '<div class="no-media">Banner Yok</div>';
     }

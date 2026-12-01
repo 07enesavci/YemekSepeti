@@ -142,8 +142,8 @@
 .modal-overlay .modal-content { width: 100%; max-width: 560px; max-height: calc(100vh - 2rem); margin: 0 auto; position: relative; left: 0; right: 0; transform: none; overflow-y: auto; }
 .modal-overlay .card { margin: 0; }
 </style>
-<script src="/assets/js/modules/ys-select.js"></script>
-<script>
+<script nonce="<%= cspNonce %>" src="/assets/js/modules/ys-select.js"></script>
+<script nonce="<%= cspNonce %>">
 function initSellerSearch(inputId, listId, countId) {
     var input = document.getElementById(inputId);
     var list  = document.getElementById(listId);

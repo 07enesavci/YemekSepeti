@@ -111,7 +111,7 @@ async function loadRestaurants(append) {
     } catch (error) {
         if (!append) {
             var errMsg = (error && error.message) ? error.message : 'Restoranlar yüklenirken bir hata oluştu.';
-            featuredGrid.innerHTML = '<div style="text-align: center; padding: 2rem;"><p style="color: #c0392b; margin-bottom: 1rem;">' + errMsg + '</p><button type="button" class="btn-retry-restaurants" style="padding: 0.5rem 1rem; cursor: pointer;">Tekrar Dene</button></div>';
+            featuredGrid.innerHTML = '<div style="text-align: center; padding: 2rem;"><p style="color: #c0392b; margin-bottom: 1rem;">' + escHtml(errMsg) + '</p><button type="button" class="btn-retry-restaurants" style="padding: 0.5rem 1rem; cursor: pointer;">Tekrar Dene</button></div>';
             var btn = featuredGrid.querySelector('.btn-retry-restaurants');
             if (btn) btn.addEventListener('click', function() { loadRestaurants(false); });
         }
@@ -532,12 +532,12 @@ function displayRestaurants(sellers, append) {
                             ${safeName}
                         </div>
                     ` : `
-                        <img src="${imageUrl}" 
+                        <img src="${escHtml(imageUrl)}" 
                              alt="${safeName.replace(/'/g, '&#39;')}" 
                              class="card-image"
                              style="width: 100%; height: 100%; object-fit: cover;"
                              loading="lazy"
-                             onerror="this.onerror=null; this.style.display='none'; const parent=this.parentElement; if(parent) { parent.innerHTML='<div style=\\'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; text-align: center; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\\'>' + this.alt.replace(/&#39;/g, '\\'') + '</div>'; }">
+                             data-fallback="alt">
                     `}
                     <div class="rating-badge" style="position: absolute; top: 10px; right: 10px; background: rgba(255, 255, 255, 0.95); padding: 6px 12px; border-radius: 20px; font-weight: bold; color: #333; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 2;">
                         <span style="color: #FFA500;">★</span>
@@ -558,7 +558,7 @@ function displayRestaurants(sellers, append) {
                     </div>
                     <p class="card-text" style="margin: 0 0 0.75rem 0; color: #666; font-size: 0.95rem; line-height: 1.5; min-height: 2.5rem;">${safeDescription}</p>
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; font-size: 0.85rem; color: #888;">
-                        <span>📍 ${seller.location || 'Konum belirtilmemiş'}</span>
+                        <span>📍 ${escHtml(seller.location || 'Konum belirtilmemiş')}</span>
                         ${seller.distance !== null && seller.distance !== undefined ? `<span style="background: rgba(59, 130, 246, 0.1); color: #2563eb; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 0.8rem;">📏 ${seller.distance < 1 ? (seller.distance * 1000).toFixed(0) + ' m' : seller.distance.toFixed(1) + ' km'}</span>` : ''}
                     </div>
                     <a href="/buyer/seller-profile/${seller.id}${currentFilters.quickFilter === 'uzak_mesafe' ? '?mode=uzak_mesafe' : ''}"
@@ -640,9 +640,9 @@ async function loadPromotions() {
             }
             
             return `
-                <div class="promotion-item" data-coupon-code="${coupon.code}" style="cursor: pointer;">
+                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" style="cursor: pointer;">
                     <span class="promo-badge">${badge}</span>
-                    <span class="promo-text">${description}</span>
+                    <span class="promo-text">${escHtml(description)}</span>
                 </div>
             `;
         }).join('') + coupons.map(coupon => {
@@ -660,9 +660,9 @@ async function loadPromotions() {
             }
             
             return `
-                <div class="promotion-item" data-coupon-code="${coupon.code}" style="cursor: pointer;">
+                <div class="promotion-item" data-coupon-code="${escHtml(coupon.code)}" style="cursor: pointer;">
                     <span class="promo-badge">${badge}</span>
-                    <span class="promo-text">${description}</span>
+                    <span class="promo-text">${escHtml(description)}</span>
                 </div>
             `;
         }).join('');
@@ -848,8 +848,8 @@ async function loadHeroSlider() {
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
             sliderHTML += `
-                <div class="hero-slide ${activeClass}" data-seller-id="${seller.id}">
-                    <img src="${bannerUrl}" alt="${safeName}" class="hero-slide-image" loading="lazy" onerror="this.onerror=null; this.style.display='none';">
+                <div class="hero-slide ${escHtml(activeClass)}" data-seller-id="${seller.id}">
+                    <img src="${bannerUrl}" alt="${safeName}" class="hero-slide-image" loading="lazy" data-fallback="hide">
                     <div class="hero-slide-overlay"></div>
                 </div>
             `;

@@ -219,7 +219,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
     var pendingSellersList = [];
     var baseUrl = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '') || '';
 
@@ -240,8 +240,8 @@
         
         // Info Box
         var html = '<div style="margin-bottom: 1.5rem; background: var(--bg-color, #f1f5f9); padding: 1.25rem 1.5rem; border-radius: 12px; border: 1px solid var(--border-color, #e2e8f0); display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);">';
-        html += '<div><h4 style="margin: 0 0 0.4rem; color: var(--primary-color); font-size: 1.15rem;">' + (seller.shop_name || '') + '</h4>';
-        html += '<div style="color: #64748b; font-size: 0.95rem; font-weight: 500;">💌 ' + email + '</div></div>';
+        html += '<div><h4 style="margin: 0 0 0.4rem; color: var(--primary-color); font-size: 1.15rem;">' + escHtml(seller.shop_name || '') + '</h4>';
+        html += '<div style="color: #64748b; font-size: 0.95rem; font-weight: 500;">💌 ' + escHtml(email) + '</div></div>';
         html += '<div style="text-align: right;"><span style="display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 0.2rem;">Başvuru Tarihi</span><strong style="color: var(--secondary-color, #1e293b); font-size: 1.05rem;">' + (seller.created_at ? new Date(seller.created_at).toLocaleDateString('tr-TR') : '-') + '</strong></div>';
         html += '</div>';
 
@@ -256,7 +256,7 @@
             
             // Header
             html += '<div class="doc-item-header">';
-            html += '<h5 class="doc-item-title">' + d.label + '</h5>';
+            html += '<h5 class="doc-item-title">' + escHtml(d.label) + '</h5>';
             if (url) {
                 html += '<span class="doc-item-status doc-status-ok">✔ Yüklendi</span>';
             } else {
@@ -269,14 +269,14 @@
                 var ext = (path.split('.').pop() || '').split('?')[0].toLowerCase();
                 
                 if (['jpg','jpeg','png','gif','webp'].indexOf(ext) !== -1) {
-                    html += '<div class="doc-image-wrap"><img src="' + url + '" alt="' + d.label + '" loading="lazy"></div>';
+                    html += '<div class="doc-image-wrap"><img src="' + escHtml(url) + '" alt="' + escHtml(d.label) + '" loading="lazy"></div>';
                 } else if (ext === 'pdf') {
                     html += '<div class="doc-empty-state"><span class="icon">📄</span> <strong style="font-size: 1.1rem; margin-bottom: 0.2rem;">PDF Belgesi</strong><span style="font-size:0.85rem;">İncelemek için tam boyut açın</span></div>';
                 } else {
                     html += '<div class="doc-empty-state"><span class="icon">📎</span> <strong style="font-size: 1.1rem; margin-bottom: 0.2rem;">Dosya Eki</strong><span style="font-size:0.85rem;">İndirmek için tıklayın</span></div>';
                 }
                 
-                html += '<a href="' + url + '" class="view-link" target="_blank" rel="noopener">🔍 Tam Boyut Aç</a>';
+                html += '<a href="' + escHtml(url) + '" class="view-link" target="_blank" rel="noopener">🔍 Tam Boyut Aç</a>';
             } else {
                 html += '<div class="doc-empty-state"><span class="icon">📁</span> <span>Satıcı bu belgeyi yüklememiş.</span></div>';
             }
@@ -338,9 +338,9 @@
                 }
                 
                 return '<tr class="align-middle">' +
-                    '<td><div style="font-weight: 600; color: var(--primary-color);">' + (s.shop_name || '-') + '</div>' +
+                    '<td><div style="font-weight: 600; color: var(--primary-color);">' + escHtml(s.shop_name || '-') + '</div>' +
                     '<small style="color: #888;">Başvuru Tarihi: ' + (s.created_at ? new Date(s.created_at).toLocaleDateString('tr-TR') : '-') + '</small></td>' +
-                    '<td><div style="display: flex; align-items: center; gap: 0.35rem;"><span style="font-size: 1.1rem; color:#dc2626;">📍</span> <span>' + locationText + '</span></div></td>' +
+                    '<td><div style="display: flex; align-items: center; gap: 0.35rem;"><span style="font-size: 1.1rem; color:#dc2626;">📍</span> <span>' + escHtml(locationText) + '</span></div></td>' +
                     '<td>' + ((s.user || s.User) ? (s.user || s.User).email : 'E-posta bulunamadı') + '</td>' +
                     '<td>' + (hasDocs
                         ? '<button type="button" class="btn btn-secondary btn-sm btn-doc" data-action="view-docs" data-seller-id="' + s.id + '">Belgeleri Görüntüle</button>'

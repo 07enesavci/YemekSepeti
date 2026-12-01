@@ -429,10 +429,11 @@ try {
         restrictPanelNavigation,
         blockShoppingApisOnPanelHosts
     } = require('./middleware/auth');
-    const { requireEnv, apiLimiter, helmetMiddleware, csrfProtection, csrfTokenRoute } = require('./middleware/security');
+    const { requireEnv, apiLimiter, helmetMiddleware, cspNonce, csrfProtection, csrfTokenRoute } = require('./middleware/security');
 
     app.use(restrictPanelNavigation);
     app.use(requireEnv);
+    app.use(cspNonce);
     app.use(helmetMiddleware());
     app.use(enforceRoleDomain);
     app.use('/api', apiLimiter);

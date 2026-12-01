@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="/assets/css/pages/order-confirmation.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script nonce="<%= cspNonce %>" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <div class="container section-padding">
     <div class="order-confirmation-wrapper">
@@ -83,19 +83,19 @@
     </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 // Kargo takip no'sunu (varsa) tıklanabilir link olarak render eder
 function renderKargoTakip(o) {
     if (!o || !o.cargoTrackingNumber) return '';
     if (o.cargoTrackingUrl) {
-        return ' — Takip: <a href="' + o.cargoTrackingUrl + '" target="_blank" rel="noopener noreferrer" style="color:#8e44ad;font-weight:700;">' + o.cargoTrackingNumber + '</a>';
+        return ' — Takip: <a href="' + escHtml(/^https:\/\//.test(o.cargoTrackingUrl) ? o.cargoTrackingUrl : '#') + '" target="_blank" rel="noopener noreferrer" style="color:#8e44ad;font-weight:700;">' + escHtml(o.cargoTrackingNumber) + '</a>';
     }
-    return ' — Takip: <strong>' + o.cargoTrackingNumber + '</strong>';
+    return ' — Takip: <strong>' + escHtml(o.cargoTrackingNumber) + '</strong>';
 }
 
 document.addEventListener('DOMContentLoaded', async function() {
     // EJS'den gelen orderId'yi kullan
-    const orderId = "<%= typeof orderId !== 'undefined' ? orderId : '' %>" || null;
+    const orderId = "<%= typeof orderId !== 'undefined' ? (parseInt(orderId, 10) || '') : '' %>" || null;
     
     if (!orderId) {
         // OrderId yoksa siparişler sayfasına yönlendir
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const cargoDiv = document.createElement('div');
                 cargoDiv.id = 'cargo-tracking-info';
                 cargoDiv.innerHTML = order.cargoCompany
-                    ? `<div class="info-item"><div class="info-label"><span class="info-icon">📦</span><span>Kargo Firması</span></div><div class="info-value">${order.cargoCompany}${renderKargoTakip(order)}</div></div>`
+                    ? `<div class="info-item"><div class="info-label"><span class="info-icon">📦</span><span>Kargo Firması</span></div><div class="info-value">${escHtml(order.cargoCompany)}${renderKargoTakip(order)}</div></div>`
                     : `<div class="info-item" style="background:rgba(142,68,173,0.08);border-radius:8px;padding:0.75rem;"><div class="info-label"><span class="info-icon">📦</span><span style="color:#8e44ad;font-weight:600;">Uzak Mesafe Kargo</span></div><div class="info-value" style="color:#666;">Satıcı kargo bilgilerini güncelleyecek.</div></div>`;
                 const stepsEl = document.getElementById('order-status-steps');
                 if (stepsEl) orderInfoEl.insertBefore(cargoDiv, stepsEl);
@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     if (isCargoOrder && o.cargoCompany) {
                         var cargoInfo = document.getElementById('cargo-tracking-info');
                         if (cargoInfo) {
-                            cargoInfo.innerHTML = `<div class="info-item"><div class="info-label"><span class="info-icon">📦</span><span>Kargo Firması</span></div><div class="info-value">${o.cargoCompany}${renderKargoTakip(o)}</div></div>`;
+                            cargoInfo.innerHTML = `<div class="info-item"><div class="info-label"><span class="info-icon">📦</span><span>Kargo Firması</span></div><div class="info-value">${escHtml(o.cargoCompany)}${renderKargoTakip(o)}</div></div>`;
                         }
                     }
  
@@ -478,7 +478,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (loadingEl) {
             loadingEl.innerHTML = `
                 <div style="color: #dc3545; padding: 1rem; background: #f8d7da; border-radius: 8px; margin-bottom: 1rem;">
-                    <strong>Hata:</strong> ${error.message || 'Sipariş bilgileri yüklenirken bir hata oluştu.'}
+                    <strong>Hata:</strong> ${escHtml(error.message || 'Sipariş bilgileri yüklenirken bir hata oluştu.')}
                 </div>
                 <p>Siparişler sayfasına yönlendiriliyorsunuz...</p>
             `;

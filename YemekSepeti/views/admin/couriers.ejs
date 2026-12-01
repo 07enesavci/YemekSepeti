@@ -50,7 +50,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 var pendingCouriersList = [];
 var docsList = [
     { key: 'id_card', label: 'Kimlik Fotokopisi' },
@@ -63,15 +63,15 @@ function openDocModal(id) {
     var body = document.getElementById('doc-modal-body');
     var user = c.user || c.User;
     var email = user ? user.email : '';
-    var html = '<p style="margin-bottom: 1rem;"><strong>' + (user ? user.fullname : '') + '</strong> – ' + email + '</p>';
+    var html = '<p style="margin-bottom: 1rem;"><strong>' + escHtml(user ? user.fullname : '') + '</strong> – ' + escHtml(email) + '</p>';
     docsList.forEach(function(d) {
         var path = c[d.key];
         var url = path ? (path.indexOf('http') === 0 ? path : base + path) : null;
-        html += '<div class="doc-item"><label>' + d.label + '</label>';
+        html += '<div class="doc-item"><label>' + escHtml(d.label) + '</label>';
         if (url) {
-            html += '<a href="' + url + '" target="_blank" rel="noopener">Belgeyi aç</a>';
+            html += '<a href="' + escHtml(url) + '" target="_blank" rel="noopener">Belgeyi aç</a>';
             var ext = (path.split('.').pop() || '').split('?')[0].toLowerCase();
-            if (['jpg','jpeg','png','gif','webp'].indexOf(ext) !== -1) html += '<img src="' + url + '" alt="' + d.label + '" loading="lazy">';
+            if (['jpg','jpeg','png','gif','webp'].indexOf(ext) !== -1) html += '<img src="' + escHtml(url) + '" alt="' + escHtml(d.label) + '" loading="lazy">';
         } else html += '<span class="no-doc">Yüklenmemiş</span>';
         html += '</div>';
     });
@@ -98,7 +98,7 @@ async function loadPendingCouriers() {
             var u = user(c);
             var hasDocs = !!(c.id_card || c.driver_license);
             return '<tr class="align-middle">' +
-                '<td><div style="font-weight: 600;">' + (u ? u.fullname : '-') + '</div><small style="color:#888">Başvuru Tarihi: ' + (c.created_at ? new Date(c.created_at).toLocaleDateString('tr-TR') : '-') + '</small></td>' +
+                '<td><div style="font-weight: 600;">' + escHtml(u ? u.fullname : '-') + '</div><small style="color:#888">Başvuru Tarihi: ' + (c.created_at ? new Date(c.created_at).toLocaleDateString('tr-TR') : '-') + '</small></td>' +
                 '<td>' + (u ? u.email : '-') + '</td>' +
                 '<td>' + (hasDocs ? '<button type="button" class="btn btn-secondary btn-sm btn-doc-view" data-courier-id="' + c.id + '">Belgeleri Görüntüle</button>' : '<span class="text-muted">Belge yok</span>') + '</td>' +
                 '<td class="text-end"><button type="button" class="btn btn-primary btn-sm btn-courier-approve" data-courier-id="' + c.id + '">Onayla</button> <button type="button" class="btn btn-outline-danger btn-sm btn-courier-reject" data-courier-id="' + c.id + '">Reddet</button></td></tr>';

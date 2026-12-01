@@ -391,11 +391,11 @@ function createOrderCardHTML(order) {
         <div class="card available-order-card" data-order-id="${order.id}">
             <div class="order-route">
                 <div class="route-point" style="border-left: 3px solid #4CAF50; padding-left: 10px;">
-                    <strong>📍 Alış:</strong> ${order.pickup || 'Belirtilmemiş'}
-                    ${order.pickupLocation ? `<div style="font-size:0.85rem; color:var(--text-color-light); margin-top:2px;">${order.pickupLocation}</div>` : ''}
+                    <strong>📍 Alış:</strong> ${escHtml(order.pickup || 'Belirtilmemiş')}
+                    ${order.pickupLocation ? `<div style="font-size:0.85rem; color:var(--text-color-light); margin-top:2px;">${escHtml(order.pickupLocation)}</div>` : ''}
                 </div>
                 <div class="route-point" style="border-left: 3px solid #E74C3C; padding-left: 10px; margin-top: 8px;">
-                    <strong>📍 Teslim:</strong> ${order.dropoffFullAddress || order.dropoff || 'Belirtilmemiş'}
+                    <strong>📍 Teslim:</strong> ${escHtml(order.dropoffFullAddress || order.dropoff || 'Belirtilmemiş')}
                 </div>
                 ${distanceBadge}
             </div>
@@ -551,7 +551,7 @@ async function loadAvailableOrders() {
             ordersListContainer.innerHTML = `
                 <div class="empty-state" style="text-align: center; padding: 4rem 2rem;">
                     <div class="empty-state-icon" style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📦</div>
-                    <div class="empty-state-title" style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">${message}</div>
+                    <div class="empty-state-title" style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">${escHtml(message)}</div>
                     <div class="empty-state-message" style="font-size: 1rem; color: var(--text-color-light);">Yeni görevler geldiğinde burada görünecektir.</div>
                 </div>
             `;
@@ -1212,10 +1212,10 @@ async function initCourierMap(options) {
                 L.marker(courierCoords, { icon: icons.courier }).addTo(map).bindPopup('🛵 Kurye Konumu (Canlı)');
             }
             if (includePickupStop && pickupCoords) {
-                L.marker(pickupCoords, { icon: icons.pickup }).addTo(map).bindPopup(`🏢 Restoran (Alış)<br>${opts.pickupAddress || opts.pickupLocation || ''}`);
+                L.marker(pickupCoords, { icon: icons.pickup }).addTo(map).bindPopup(`🏢 Restoran (Alış)<br>${escHtml(opts.pickupAddress || opts.pickupLocation || '')}`);
             }
             if (dropoffCoords) {
-                L.marker(dropoffCoords, { icon: icons.dropoff }).addTo(map).bindPopup(`🏠 Müşteri (Teslimat)<br>${opts.dropoffFullAddress || opts.dropoffAddress || ''}`);
+                L.marker(dropoffCoords, { icon: icons.dropoff }).addTo(map).bindPopup(`🏠 Müşteri (Teslimat)<br>${escHtml(opts.dropoffFullAddress || opts.dropoffAddress || '')}`);
             }
 
             const waypointCoords = uniqueWaypoints.map((wp) => [wp.lat, wp.lng]);
@@ -1353,12 +1353,12 @@ function createActiveTaskCard(order) {
             <div class="task-details">
                 <div class="task-step task-step-pickup ${isPickedUp ? 'task-step-picked-up' : 'task-step-pickup-pending active'}">
                     <strong>${isPickedUp ? '✅ 1. Adım — Restorandan Alındı:' : '📍 1. Adım — Restorandan Al:'}</strong>
-                    <div class="courier-task-line">${order.pickup}</div>
-                    ${order.pickupLocation ? `<div class="courier-task-subline">${order.pickupLocation}</div>` : ''}
+                    <div class="courier-task-line">${escHtml(order.pickup)}</div>
+                    ${order.pickupLocation ? `<div class="courier-task-subline">${escHtml(order.pickupLocation)}</div>` : ''}
                 </div>
                 <div class="task-step task-step-dropoff ${isPickedUp ? 'task-step-dropoff-active active' : 'task-step-dropoff-pending'}">
                     <strong>${isPickedUp ? '📍 2. Adım — Müşteriye Teslim Et (Aktif):' : '📍 2. Adım — Müşteriye Teslim Et:'}</strong>
-                    <div class="courier-task-line">${dropoffFull}</div>
+                    <div class="courier-task-line">${escHtml(dropoffFull)}</div>
                 </div>
             </div>
             
@@ -1628,7 +1628,7 @@ function createTransactionItemHTML(transaction) {
                 <span>${sign}</span>
             </div>
             <div class="transaction-details">
-                <strong>${transaction.description}</strong>
+                <strong>${escHtml(transaction.description)}</strong>
                 <span>${formattedDate}</span>
             </div>
             ${detailBtn}
@@ -1769,16 +1769,16 @@ function attachCourierHistoryDetailButtons() {
                 return;
             }
             const itemsHtml = (task.items || []).map(i => `
-                <tr><td>${(i.meal_name || '').replace(/</g, '&lt;')}</td><td>${i.quantity}</td><td>${(i.meal_price || 0).toFixed(2)} TL</td><td>${(i.subtotal || 0).toFixed(2)} TL</td></tr>
+                <tr><td>${escHtml(i.meal_name)}</td><td>${escHtml(i.quantity)}</td><td>${(i.meal_price || 0).toFixed(2)} TL</td><td>${(i.subtotal || 0).toFixed(2)} TL</td></tr>
             `).join('');
             const dropoff = task.dropoff && task.dropoff.fullAddress ? task.dropoff.fullAddress : (task.dropoff ? [task.dropoff.district, task.dropoff.city].filter(Boolean).join(', ') : '—');
             const customer = task.customer ? (task.customer.fullname || 'Müşteri') + ' — ' + (task.customer.phone || '***') : '—';
             body.innerHTML = `
                 <p><strong>Sipariş No:</strong> ${(task.orderNumber || task.id).toString().replace(/</g, '&lt;')}</p>
                 <p><strong>Durum:</strong> ${(task.status || 'delivered').toString().replace(/</g, '&lt;')}</p>
-                <p><strong>Restoran:</strong> ${task.pickup && task.pickup.name ? (task.pickup.name + (task.pickup.address ? ', ' + task.pickup.address : '')).replace(/</g, '&lt;') : '—'}</p>
-                <p><strong>Teslimat adresi:</strong> ${dropoff.replace(/</g, '&lt;')}</p>
-                <p><strong>Müşteri:</strong> ${customer.replace(/</g, '&lt;')}</p>
+                <p><strong>Restoran:</strong> ${task.pickup && task.pickup.name ? escHtml(task.pickup.name + (task.pickup.address ? ', ' + task.pickup.address : '')) : '—'}</p>
+                <p><strong>Teslimat adresi:</strong> ${escHtml(dropoff)}</p>
+                <p><strong>Müşteri:</strong> ${escHtml(customer)}</p>
                 <table class="courier-detail-table">
                     <thead><tr><th>Ürün</th><th>Adet</th><th>Birim</th><th>Toplam</th></tr></thead>
                     <tbody>${itemsHtml}</tbody>

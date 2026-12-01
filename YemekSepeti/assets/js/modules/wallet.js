@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <li class="tx-item">
                             <div class="tx-icon ${tx.type}">${txIcons[tx.type] || '📢'}</div>
                             <div class="tx-info">
-                                <div class="tx-desc">${tx.description || txLabels[tx.type] || tx.type}</div>
+                                <div class="tx-desc">${escHtml(tx.description || txLabels[tx.type] || tx.type)}</div>
                                 <div class="tx-date">${formatDate(tx.createdAt)}</div>
                             </div>
                             <div class="tx-amount ${isPositive(tx.type) ? 'positive' : 'negative'}">
@@ -279,8 +279,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div class="coupon-item" data-coupon-id="${coupon.id}" data-coupon-index="${index}" style="padding: 1.25rem; margin-bottom: 1rem; background: var(--card-bg); border-radius: 8px; border-left: 4px solid var(--primary-color); ${couponClickable ? 'cursor: pointer;' : ''} transition: all 0.3s;">
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                                     <div style="flex: 1;">
-                                        <span class="coupon-code" style="font-weight: 700; font-size: 1.2rem; color: var(--primary-color); display: block; margin-bottom: 0.5rem;">${coupon.code || 'KUPON'}</span>
-                                        <p style="margin: 0 0 0.5rem 0; color: var(--text-color-light); font-size: 0.95rem;">${coupon.description || 'Açıklama yok'}</p>
+                                        <span class="coupon-code" style="font-weight: 700; font-size: 1.2rem; color: var(--primary-color); display: block; margin-bottom: 0.5rem;">${escHtml(coupon.code || 'KUPON')}</span>
+                                        <p style="margin: 0 0 0.5rem 0; color: var(--text-color-light); font-size: 0.95rem;">${escHtml(coupon.description || 'Açıklama yok')}</p>
                                         ${restaurantInfo}
                                         ${coupon.minOrderAmount > 0 ? `<p style="margin: 0.5rem 0 0 0; color: var(--text-color-light); font-size: 0.85rem;">Min. sipariş: ${(window.formatTL || ((amt) => (amt || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })))(coupon.minOrderAmount)}</p>` : ''}
                                     </div>
@@ -357,10 +357,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             restaurantsHtml = `
                                 <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
                                     ${sellers.map(seller => `
-                                        <a href="/buyer/seller-profile/${seller.id}" style="display: inline-block; padding: 0.75rem 1.25rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; color: var(--primary-color); text-decoration: none; font-size: 0.95rem; transition: all 0.2s;"
-                                           onmouseover="this.style.borderColor='var(--primary-color)';"
-                                           onmouseout="this.style.borderColor='var(--border-color)';">
-                                            ${seller.name}
+                                        <a href="/buyer/seller-profile/${seller.id}" style="display: inline-block; padding: 0.75rem 1.25rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; color: var(--primary-color); text-decoration: none; font-size: 0.95rem; transition: all 0.2s;" class="restaurant-chip">
+                                            ${escHtml(seller.name)}
                                         </a>
                                     `).join('')}
                                 </div>
@@ -369,8 +367,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         content.innerHTML = `
                             <div style="display: grid; gap: 0.75rem;">
-                                <p style="margin: 0;"><strong>Kod:</strong> ${coupon.code || '-'}</p>
-                                <p style="margin: 0;"><strong>Açıklama:</strong> ${coupon.description || '-'}</p>
+                                <p style="margin: 0;"><strong>Kod:</strong> ${escHtml(coupon.code || '-')}</p>
+                                <p style="margin: 0;"><strong>Açıklama:</strong> ${escHtml(coupon.description || '-')}</p>
                                 <p style="margin: 0;"><strong>İndirim:</strong> ${discountInfo}</p>
                                 <p style="margin: 0;"><strong>Minimum sipariş:</strong> ${formatTL(coupon.minOrderAmount || 0)}</p>
                                 <p style="margin: 0;"><strong>Geçerlilik tarihi:</strong> ${formatDate(coupon.validFrom)} - ${formatDate(coupon.validUntil)}</p>

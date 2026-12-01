@@ -476,7 +476,7 @@
 <!-- Calendar overlay for closing -->
 <div class="calendar-overlay" id="calendar-overlay"></div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 document.addEventListener('DOMContentLoaded', () => {
     const tableBody = document.getElementById('reports-table-body');
     const filterForm = document.getElementById('report-filter-form');
@@ -722,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const json = await res.json();
 
             if (!json.success) {
-                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">${json.message || 'Hata oluştu'}</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: red;">${escHtml(json.message || 'Hata oluştu')}</td></tr>`;
                 return;
             }
 
@@ -735,7 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
             json.data.forEach(row => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td style="font-weight: 600;">${row.shop_name || 'Bilinmiyor'}</td>
+                    <td style="font-weight: 600;">${escHtml(row.shop_name || 'Bilinmiyor')}</td>
                     <td><span class="badge badge-success">${row.delivered_count} İşlem</span></td>
                     <td><span class="badge badge-danger">${row.cancelled_count} İptal</span></td>
                     <td style="font-weight: bold;">${row.total_tasks}</td>

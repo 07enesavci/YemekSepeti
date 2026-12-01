@@ -212,10 +212,10 @@
 
     </main>
 </div>
-<script src="/assets/js/modules/account-privacy.js"></script>
-<script>
+<script nonce="<%= cspNonce %>" src="/assets/js/modules/account-privacy.js"></script>
+<script nonce="<%= cspNonce %>">
 document.addEventListener('DOMContentLoaded', function() {
     if (window.initYsSelects) window.initYsSelects(document);
 });
 </script>
-<script src="/assets/js/modules/ys-select.js"></script>
+<script nonce="<%= cspNonce %>" src="/assets/js/modules/ys-select.js"></script>

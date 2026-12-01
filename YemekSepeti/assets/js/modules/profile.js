@@ -468,10 +468,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const addressHtml = `
                     <div class="form-check form-check-radio">
-                    <input type="radio" id="address-${address.id}" name="address" value="${address.id}" ${isChecked}>
+                    <input type="radio" id="address-${address.id}" name="address" value="${address.id}" ${escHtml(isChecked)}>
                     <label for="address-${address.id}">
-                            <strong>${address.title || 'Adres'}</strong>
-                            <span>(${shortDetail})</span>
+                            <strong>${escHtml(address.title || 'Adres')}</strong>
+                            <span>(${escHtml(shortDetail)})</span>
                             <a href="#" class="btn-edit" data-address-id="${address.id}">Düzenle</a>
                     </label>
                 </div>
@@ -599,8 +599,8 @@ document.addEventListener('DOMContentLoaded', () => {
             data.coupons.forEach(coupon => {
                 const couponHtml = `
                     <div class="coupon-item">
-                        <span class="coupon-code">${coupon.code}</span>
-                        <p>${coupon.description}</p>
+                        <span class="coupon-code">${escHtml(coupon.code)}</span>
+                        <p>${escHtml(coupon.description)}</p>
                     </div>
                 `;
                 couponList.insertAdjacentHTML('beforeend', couponHtml);

@@ -3,7 +3,7 @@
 
 <!-- Real-time order updates user ID -->
 <% if (user && user.id) { %>
-    <script>
+    <script nonce="<%= cspNonce %>">
         window.currentUserId = <%= user.id %>;
         window.sessionStorage.setItem('userId', '<%= user.id %>');
     </script>
