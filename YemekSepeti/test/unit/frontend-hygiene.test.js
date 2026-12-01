@@ -30,6 +30,18 @@ test('<style> blokları nonce taşır', () => {
     assert.deepEqual(matches(views, /<style(?![^>]*nonce)/), []);
 });
 
+test('dış script/stil dosyaları sabit sürümlü ve SRI (integrity) taşır', () => {
+    const tags = views.flatMap((f) => (fs.readFileSync(f, 'utf8').match(/<(?:script|link)\b(?:<%.*?%>|[^>])*?(?:src|href)="https?:\/\/(?:<%.*?%>|[^>])*?>/g) || []).map((t) => [rel(f), t]));
+    const bad = tags.filter(([, t]) => {
+        if (/<link\b/.test(t) && !/rel="stylesheet"/.test(t)) return false; // preconnect
+        if (/fonts\.googleapis\.com\/css2/.test(t)) return false;              // tarayıcıya göre değişir, SRI alamaz
+        const url = t.match(/(?:src|href)="([^"]+)"/)[1];
+        return !/integrity="sha(256|384|512)-[\w+/=]{40,}"/.test(t) || !/crossorigin="anonymous"/.test(t) || !/@\d+\.\d+\.\d+\//.test(url);
+    });
+    assert.ok(tags.length >= 10);
+    assert.deepEqual(bad.map(([f, t]) => `${f}: ${t.slice(0, 120)}`), []);
+});
+
 test('tüm tarayıcı betikleri sözdizimi olarak geçerli', () => {
     for (const f of scripts) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(f, 'utf8'), { filename: rel(f) }), rel(f));
 });
