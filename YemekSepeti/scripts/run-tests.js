@@ -61,6 +61,9 @@ async function resetDatabase() {
 }
 
 async function main() {
+    // npm test -- dosya1 dosya2 ... (verilmezse hepsi)
+    const files = process.argv.length > 2 ? process.argv.slice(2) : require('./test-files').listTests();
+    if (!files.length) throw new Error('Çalıştırılacak test yok.');
     await resetDatabase();
 
     const mock = createIyzicoMock();
@@ -109,8 +112,7 @@ async function main() {
         process.exit(1);
     }
 
-    const pattern = process.argv[2] || 'test/**/*.test.js';
-    const runner = spawn(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=spec', pattern], {
+    const runner = spawn(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=spec', ...files], {
         cwd: ROOT,
         stdio: 'inherit',
         env: {

@@ -1,5 +1,6 @@
 /**
  * 003 — iyzico 3D Secure.
+ *  (Yeni ENUM değerleri SONA eklenir: TiDB/MySQL'de tablo yeniden yazılmadan, kayıpsız değişiklik.)
  *  - orders.status: 'awaiting_payment' (3DS doğrulaması bekleniyor) ve 'payment_failed' eklendi.
  *    Bu iki durum satıcı/kurye/alıcı listelerinde görünmez (listeler açık durum filtreleri kullanır).
  *  - orders.payment_conversation_id: 3DS geri dönüşünü siparişle eşlemek için.
@@ -11,7 +12,7 @@ async function tryQuery(sequelize, sql) {
 
 module.exports.up = async function up({ sequelize }) {
     await sequelize.query(`ALTER TABLE orders MODIFY COLUMN status
-        ENUM('awaiting_payment','pending','confirmed','preparing','ready','on_delivery','delivered','cancelled','payment_failed')
+        ENUM('pending','confirmed','preparing','ready','on_delivery','delivered','cancelled','awaiting_payment','payment_failed')
         NOT NULL DEFAULT 'pending'`);
     await tryQuery(sequelize, `ALTER TABLE orders ADD COLUMN payment_conversation_id VARCHAR(64) NULL`);
     await tryQuery(sequelize, `ALTER TABLE orders ADD INDEX idx_orders_payment_conversation (payment_conversation_id)`);

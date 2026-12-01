@@ -16,7 +16,10 @@ function shouldExclude(relPosix) {
     if (top === 'node_modules' || top === '.git' || top === 'logs') return true;
     if (top === 'canli-dagitim') return true;
     if (top === '.env') return true;
-    if (relPosix === '.env') return true;
+    if (relPosix === '.env' || relPosix === '.env.test') return true;
+    // Testler ve iisnode logları canlı pakete girmez; kullanıcı yüklemeleri sunucuda yaşar (kimlik belgeleri pakete sızmasın)
+    if (top === 'test' || top === 'iisnode') return true;
+    if (relPosix === 'public/uploads') return true;
     return false;
 }
 

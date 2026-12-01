@@ -86,7 +86,7 @@ module.exports=(sequelize, DataTypes)=>{
         },
         status: {
             // awaiting_payment: 3D Secure bekleniyor · payment_failed: 3DS/ödeme başarısız (listelerde görünmez)
-            type: DataTypes.ENUM('awaiting_payment', 'pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered', 'cancelled', 'payment_failed'),
+            type: DataTypes.ENUM('pending', 'confirmed', 'preparing', 'ready', 'on_delivery', 'delivered', 'cancelled', 'awaiting_payment', 'payment_failed'),
             defaultValue: 'pending'
         },
         notes: {

@@ -21,17 +21,54 @@ function listMigrationFiles() {
         .sort();
 }
 
+/**
+ * GET_LOCK bağlantıya özeldir: kilit ile bırakma AYNI bağlantıda olmalı. Havuzdan rastgele bağlantıyla alınırsa
+ * RELEASE_LOCK başka bağlantıya gider, kilit havuzdaki bağlantıda asılı kalır ve sonraki worker açılışta bekler.
+ * Bu yüzden kilit süresince tek bir bağlantı ayrılır.
+ */
 async function acquireLock(sequelize) {
+    const raw = await sequelize.connectionManager.getConnection({ type: 'write' });
+    const giveBack = () => sequelize.connectionManager.releaseConnection(raw);
+    const conn = raw.promise();
+    let got;
     try {
-        const [[row]] = await sequelize.query(`SELECT GET_LOCK('${LOCK_NAME}', 60) AS got`);
-        return row && Number(row.got) === 1;
+        const [rows] = await conn.query('SELECT GET_LOCK(?, 60) AS got', [LOCK_NAME]);
+        got = Number(rows[0].got) === 1;
     } catch (_) {
-        return null; // GET_LOCK desteklenmiyor
+        giveBack();
+        return async () => {}; // GET_LOCK desteklenmiyor: kilitsiz devam
     }
+    if (!got) {
+        giveBack();
+        throw new Error('Migration kilidi alınamadı (başka bir süreç çalıştırıyor olabilir).');
+    }
+    return async () => {
+        try { await conn.query('SELECT RELEASE_LOCK(?)', [LOCK_NAME]); } catch (_) { /* bağlantı koptuysa kilit zaten düşer */ }
+        giveBack();
+    };
 }
 
-async function releaseLock(sequelize) {
-    try { await sequelize.query(`SELECT RELEASE_LOCK('${LOCK_NAME}')`); } catch (_) {}
+/**
+ * Migration'lar "kolon zaten var" gibi hataları bilerek yutar. Ama bağlantı kopması / kilit zaman aşımı da yutulursa
+ * migration eksik kaldığı halde "çalıştı" diye kaydedilir ve bir daha denenmez. Geçici hatalar burada izlenir.
+ */
+const TRANSIENT = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'PROTOCOL_CONNECTION_LOST', 'ER_LOCK_WAIT_TIMEOUT', 'ER_LOCK_DEADLOCK', 'ER_QUERY_INTERRUPTED']);
+function watchTransientErrors(sequelize) {
+    let seen = null;
+    const proxy = new Proxy(sequelize, {
+        get(target, prop) {
+            const value = target[prop];
+            if (prop !== 'query') return typeof value === 'function' ? value.bind(target) : value;
+            return async (...args) => {
+                try { return await target.query(...args); } catch (err) {
+                    const code = (err.parent && err.parent.code) || (err.original && err.original.code) || err.code;
+                    if (TRANSIENT.has(code) || /Connection(Refused|Acquire|TimedOut)?Error/.test(err.name || '')) seen = seen || err;
+                    throw err;
+                }
+            };
+        }
+    });
+    return { sequelize: proxy, error: () => seen };
 }
 
 /**
@@ -46,8 +83,7 @@ async function runMigrations(sequelize, { log = console.log } = {}) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    const locked = await acquireLock(sequelize);
-    if (locked === false) throw new Error('Migration kilidi alınamadı (başka bir süreç çalıştırıyor olabilir).');
+    const release = await acquireLock(sequelize);
     try {
         const [doneRows] = await sequelize.query('SELECT name FROM schema_migrations');
         const done = new Set(doneRows.map((r) => r.name));
@@ -58,13 +94,15 @@ async function runMigrations(sequelize, { log = console.log } = {}) {
             const mod = require(path.join(MIGRATIONS_DIR, file));
             if (typeof mod.up !== 'function') throw new Error(`Migration ${file} up() export etmiyor.`);
             log(`[migrate] ${name} çalışıyor...`);
-            await mod.up({ sequelize, queryInterface: sequelize.getQueryInterface() });
+            const watched = watchTransientErrors(sequelize);
+            await mod.up({ sequelize: watched.sequelize, queryInterface: sequelize.getQueryInterface() });
+            if (watched.error()) throw watched.error();
             await sequelize.query('INSERT INTO schema_migrations (name) VALUES (?)', { replacements: [name] });
             ran.push(name);
         }
         return ran;
     } finally {
-        if (locked) await releaseLock(sequelize);
+        await release();
     }
 }
 
