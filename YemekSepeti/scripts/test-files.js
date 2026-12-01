@@ -20,5 +20,6 @@ module.exports = { listTests: (sub = 'test') => listTests(path.join(ROOT, sub)) 
 
 if (require.main === module) {
     const files = listTests(path.join(ROOT, 'test', 'unit'));
-    process.exit(spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...files], { cwd: ROOT, stdio: 'inherit' }).status);
+    const env = require('./test-env').isolateRealEnv({ ...process.env });
+    process.exit(spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...files], { cwd: ROOT, stdio: 'inherit', env }).status);
 }

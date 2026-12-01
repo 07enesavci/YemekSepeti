@@ -45,7 +45,8 @@ before(async () => {
         EMAIL_HOST: '127.0.0.1', EMAIL_PORT: String(server.address().port), EMAIL_SECURE: 'false',
         EMAIL_USER: 'smtp-user', EMAIL_PASS: 'smtp-pass', EMAIL_FROM: 'no-reply@test.local', EMAIL_FROM_NAME: 'Ev Lezzetleri'
     });
-    delete process.env.EMAIL_SERVICE;
+    // delete DEĞİL: config/email.js'deki dotenv.config() silinen anahtarı gerçek .env'den (ör. gmail) geri yükler
+    process.env.EMAIL_SERVICE = '';
 });
 after(() => server.close());
 

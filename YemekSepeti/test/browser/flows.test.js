@@ -5,23 +5,27 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { BASE } = require('../helpers/client');
 const F = require('../helpers/fixtures');
+const { launchBrowser, prepareContext, isChromium, BROWSER } = require('../helpers/browser');
 
 let browser;
 before(async () => {
-    let chromium;
-    try { ({ chromium } = require('playwright-core')); } catch (_) { return; }
-    for (const channel of ['chrome', 'msedge']) {
-        try { browser = await chromium.launch({ channel }); break; } catch (_) { /* sıradaki */ }
-    }
+    browser = await launchBrowser();
+    await new Promise((r) => bank.listen(0, '127.0.0.1', r));
+    bankUrl = `http://bank.localhost:${bank.address().port}/3ds`;
     if (!browser) assert.notEqual(process.env.TEST_BROWSER_REQUIRED, 'true', 'tarayıcı başlatılamadı');
 });
-after(async () => { if (browser) await browser.close(); await F.close(); });
+after(async () => { if (browser) await browser.close(); bank.close(); await F.close(); });
 
 const ORIGIN = `http://localhost:${BASE.port}`;
+let bankHtml = '';
+let bankUrl;
+const bank = require('http').createServer((req, res) => res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(bankHtml));
 
 async function open(user) {
     const ctx = await browser.newContext();
-    await ctx.route((u) => !u.hostname.endsWith('localhost') && u.hostname !== '127.0.0.1', (r) => r.abort());
+    await prepareContext(ctx);
+    // Dış istekler kesilir (deterministik). WebKit'te istek yakalama açıkken gezinmeler takıldığından orada uygulanmaz.
+    if (BROWSER !== 'webkit') await ctx.route((u) => !u.hostname.endsWith('localhost') && u.hostname !== '127.0.0.1', (r) => r.abort());
     // Teslimat bölgesi seçim penceresi akışların önüne geçmesin
     await ctx.addInitScript(() => { try { localStorage.setItem('ys_delivery_area', JSON.stringify({ il: 'İstanbul', ilce: 'Kadıköy', mahalle: 'Moda' })); } catch (_) {} });
     const page = await ctx.newPage();
@@ -62,7 +66,11 @@ async function payWithNewCard(page) {
     await page.locator('#complete-order-btn').evaluate((n) => n.click());
     await page.waitForURL(/\/3ds\/start\//);
 }
-/** Banka, uygulamadan AYRI bir site (bank.test): callback gerçek çapraz site POST olarak gelir, SameSite=Lax çerez gitmez. */
+/**
+ * Banka, uygulamadan AYRI bir site (bank.localhost ≠ localhost): callback gerçek çapraz site POST olarak gelir, SameSite=Lax çerez gitmez.
+ * Sayfa gerçek bir mini sunucudan gelir. WebKit (Windows) route ile doldurulan sayfadan ve localhost ailesi dışındaki
+ * bir host'tan (127.0.0.1, bank.test) *.localhost'a gezinme başlatmıyor.
+ */
 async function finishBank(page, ok = true) {
     const { fields, action } = await page.evaluate(() => {
         const f = document.getElementById('f');
@@ -70,8 +78,8 @@ async function finishBank(page, ok = true) {
     });
     if (!ok) Object.assign(fields, { status: 'failure', mdStatus: '0' });
     const inputs = Object.entries(fields).map(([k, v]) => `<input name="${k}" value="${v}">`).join('');
-    await page.context().route('https://bank.test/**', (r) => r.fulfill({ contentType: 'text/html', body: `<form id="f" method="post" action="${action}">${inputs}</form>` }));
-    await page.goto('https://bank.test/3ds');
+    bankHtml = `<form id="f" method="post" action="${action}">${inputs}</form>`;
+    await page.goto(bankUrl);
     await page.evaluate(() => document.getElementById('f').submit());
 }
 const lastOrder = (u) => F.one('SELECT id, status, payment_method FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1', [u.id]);

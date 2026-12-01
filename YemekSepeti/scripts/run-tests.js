@@ -20,6 +20,8 @@ const envFile = path.join(ROOT, '.env.test');
 if (fs.existsSync(envFile)) {
     require('dotenv').config({ path: envFile, override: true });
 }
+// Gerçek .env (canlı SMTP/DB_SSL/gizli anahtarlar) test süreçlerine sızmasın
+require('./test-env').isolateRealEnv(process.env);
 const mysql = require('mysql2/promise');
 const { createIyzicoMock } = require('../test/helpers/iyzicoMock');
 const { createExternalMock } = require('../test/helpers/externalMock');

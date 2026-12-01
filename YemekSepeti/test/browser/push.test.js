@@ -6,14 +6,11 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { BASE } = require('../helpers/client');
 const F = require('../helpers/fixtures');
+const { launchBrowser, isChromium } = require('../helpers/browser');
 
 let browser;
 before(async () => {
-    let chromium;
-    try { ({ chromium } = require('playwright-core')); } catch (_) { return; }
-    for (const channel of ['chrome', 'msedge']) {
-        try { browser = await chromium.launch({ channel }); break; } catch (_) { /* sıradaki */ }
-    }
+    browser = await launchBrowser();
     if (!browser) assert.notEqual(process.env.TEST_BROWSER_REQUIRED, 'true', 'tarayıcı başlatılamadı');
 });
 after(async () => { if (browser) await browser.close(); await F.close(); });
@@ -22,7 +19,7 @@ const ORIGIN = `http://localhost:${BASE.port}`;
 
 async function open() {
     const ctx = await browser.newContext();
-    await ctx.grantPermissions(['notifications'], { origin: ORIGIN });
+    if (isChromium) await ctx.grantPermissions(['notifications'], { origin: ORIGIN });
     await ctx.route((u) => !u.hostname.endsWith('localhost'), (r) => r.abort());
     await ctx.addInitScript(() => { try { localStorage.setItem('ys_delivery_area', JSON.stringify({ il: 'İstanbul', ilce: 'Kadıköy', mahalle: 'Moda' })); } catch (_) {} });
     const page = await ctx.newPage();
@@ -56,13 +53,14 @@ describe('tarayıcı: service worker ve push', { timeout: 120000 }, () => {
         await swReady(page);
         await page.goto(`${ORIGIN}/buyer/orders`, { waitUntil: 'load' });
         await page.waitForTimeout(400);
+        if (!isChromium) return t.skip('service worker içine erişim yalnızca Chromium');
         const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 5000 });
         // Headless Chrome bildirimleri saklamaz (getNotifications boş döner): işleyicinin çağrısı yakalanır
         const show = (payload) => sw.evaluate(async (data) => {
             const calls = [];
             self.registration.showNotification = async (title, o) => { calls.push([title, o.body, o.data && o.data.url]); };
             // Betikten üretilen olayda waitUntil hata verir; işleyici showNotification'ı ondan önce çağırır
-            try { self.dispatchEvent(new PushEvent('push', { data })); } catch (_) {}
+            try { self.dispatchEvent(new self.PushEvent('push', { data })); } catch (_) {}
             delete self.registration.showNotification;
             return calls;
         }, JSON.stringify(payload));

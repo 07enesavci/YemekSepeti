@@ -14,14 +14,7 @@ const P = `"'><i class=xssp></i>`;
 let browser, skip = false;
 const D = {};
 
-async function launch() {
-    let chromium;
-    try { ({ chromium } = require('playwright-core')); } catch (_) { return null; }
-    for (const channel of ['chrome', 'msedge']) {
-        try { return await chromium.launch({ channel }); } catch (_) { /* sıradaki */ }
-    }
-    return null;
-}
+const { launchBrowser: launch, prepareContext, BROWSER } = require('../helpers/browser');
 
 async function seed() {
     const now = 'UTC_TIMESTAMP()';
@@ -88,11 +81,17 @@ const origin = (d) => `http://${HOST[d]}:${BASE.port}`;
 
 async function session(domain, user) {
     const ctx = await browser.newContext();
-    // Dış ağ kapalı (harita/font/CDN): test deterministik kalsın
-    await ctx.route((u) => !u.hostname.endsWith('localhost'), (r) => r.abort());
+    await prepareContext(ctx);
+    // Dış ağ kapalı (harita/font/CDN): test deterministik kalsın. WebKit'te istek yakalama açıkken gezinmeler takıldığından orada uygulanmaz.
+    if (BROWSER !== 'webkit') await ctx.route((u) => !u.hostname.endsWith('localhost'), (r) => r.abort());
     const page = await ctx.newPage();
     const problems = [];
-    page.on('pageerror', (e) => { if (!/\b(L|Chart|gsap) is not defined|\b(L|Chart|gsap)\b.*undefined/.test(e.message)) problems.push(`JS hatası: ${e.message}`); });
+    page.on('pageerror', (e) => {
+        if (/\b(L|Chart|gsap) is not defined|\b(L|Chart|gsap)\b.*undefined/.test(e.message)) return;
+        // WebKit'te dış ağ açık: dış servisin (harita/geocoding) reddettiği istek, kod yakalasa da pageerror olarak gelir
+        if (/due to access control checks/.test(e.message) && !/localhost/.test(e.message)) return;
+        problems.push(`JS hatası: ${e.message}`);
+    });
     page.on('console', (m) => { if (/Content Security Policy/i.test(m.text()) && !/fonts\.g|unpkg|jsdelivr|openstreetmap/.test(m.text())) problems.push(`CSP: ${m.text().slice(0, 220)}`); });
     page.on('dialog', (d) => d.dismiss().catch(() => {}));
     await page.goto(`${origin(domain)}/login`, { waitUntil: 'domcontentloaded' });
@@ -104,7 +103,8 @@ async function session(domain, user) {
 }
 
 const SAFE_CLICK = /detay|görüntüle|belge|incele|düzenle|istatistik|geçmiş|geçmiş|menü|yorum|kupon|harita|performans|tamamlanan|hazır|yolda|yükle|seç|yanıt|🔔/i;
-const UNSAFE_CLICK = /sil|iptal|onayla|reddet|çıkış|gönder|kaydet|kapat|ödendi|indir|excel|uzat|askı|teslim|kabul/i;
+// "Bildirimleri Aç" tarayıcı izin istemi açar (WebKit'te yanıtsız kalır); XSS yüzeyi değil
+const UNSAFE_CLICK = /sil|iptal|onayla|reddet|çıkış|gönder|kaydet|kapat|ödendi|indir|excel|uzat|askı|teslim|kabul|bildirimleri aç/i;
 
 async function visit(s, domain, path) {
     const before = s.problems.length;
@@ -112,7 +112,12 @@ async function visit(s, domain, path) {
     await s.page.waitForTimeout(500);
     const found = new Set();
     const scan = async (where) => {
-        const hits = await s.page.evaluate(() => [...document.querySelectorAll('.xssp')].map((e) => (e.closest('[id]') || {}).id + ' < ' + e.parentElement.outerHTML.slice(0, 140)));
+        const read = () => s.page.evaluate(() => [...document.querySelectorAll('.xssp')].map((e) => (e.closest('[id]') || {}).id + ' < ' + e.parentElement.outerHTML.slice(0, 140)));
+        const hits = await read().catch(async (e) => {
+            if (!/context was destroyed|navigat/i.test(e.message)) throw e;
+            await s.page.waitForLoadState('load').catch(() => {});
+            return read();
+        });
         hits.forEach((h) => { if (![...found].some((f) => f.endsWith(h))) found.add(`${where}: #${h}`); });
     };
     await scan('yükleme');

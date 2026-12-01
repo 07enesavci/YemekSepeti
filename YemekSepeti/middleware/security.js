@@ -251,7 +251,10 @@ function helmetMiddleware() {
                 workerSrc: ["'self'", "blob:"],
                 frameSrc: ["'self'", "https://www.openstreetmap.org"],
                 objectSrc: ["'none'"],
-                baseUri: ["'self'"]
+                baseUri: ["'self'"],
+                // http üzerinde çalışan geliştirme/test ortamında Safari (WebKit) tüm alt istekleri https'e yükseltip
+                // siteyi tamamen bozuyordu (Chrome/Firefox localhost'u muaf tutar). Canlıda (HTTPS) açık kalır.
+                upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
             }
         },
         crossOriginEmbedderPolicy: false
