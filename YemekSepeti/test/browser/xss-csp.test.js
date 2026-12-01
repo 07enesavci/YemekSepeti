@@ -92,7 +92,11 @@ async function session(domain, user) {
         if (/due to access control checks/.test(e.message) && !/localhost/.test(e.message)) return;
         problems.push(`JS hatası: ${e.message}`);
     });
-    page.on('console', (m) => { if (/Content Security Policy/i.test(m.text()) && !/fonts\.g|unpkg|jsdelivr|openstreetmap/.test(m.text())) problems.push(`CSP: ${m.text().slice(0, 220)}`); });
+    page.on('console', (m) => {
+        if (/Content Security Policy/i.test(m.text()) && !/fonts\.g|unpkg|jsdelivr|openstreetmap/.test(m.text())) problems.push(`CSP: ${m.text().slice(0, 220)}`);
+        // Canlı bildirim kanalı (Socket.IO) sunucu tarafından reddedilmemeli (ör. CORS izin listesi)
+        if (/WebSocket connection to 'ws:\/\/[\w.]*localhost[^']*' failed: Unexpected response code/i.test(m.text())) problems.push(`Socket: ${m.text().slice(0, 160)}`);
+    });
     page.on('dialog', (d) => d.dismiss().catch(() => {}));
     await page.goto(`${origin(domain)}/login`, { waitUntil: 'domcontentloaded' });
     if (user) {

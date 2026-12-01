@@ -6,7 +6,7 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { BASE } = require('../helpers/client');
 const F = require('../helpers/fixtures');
-const { launchBrowser, isChromium } = require('../helpers/browser');
+const { launchBrowser, prepareContext, isChromium, BROWSER } = require('../helpers/browser');
 
 let browser;
 before(async () => {
@@ -19,8 +19,10 @@ const ORIGIN = `http://localhost:${BASE.port}`;
 
 async function open() {
     const ctx = await browser.newContext();
+    await prepareContext(ctx);
     if (isChromium) await ctx.grantPermissions(['notifications'], { origin: ORIGIN });
-    await ctx.route((u) => !u.hostname.endsWith('localhost'), (r) => r.abort());
+    // WebKit'te istek yakalama açıkken gezinmeler takılıyor (bkz. helpers/browser.js)
+    if (BROWSER !== 'webkit') await ctx.route((u) => !u.hostname.endsWith('localhost'), (r) => r.abort());
     await ctx.addInitScript(() => { try { localStorage.setItem('ys_delivery_area', JSON.stringify({ il: 'İstanbul', ilce: 'Kadıköy', mahalle: 'Moda' })); } catch (_) {} });
     const page = await ctx.newPage();
     const u = await F.createUser();

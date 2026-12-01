@@ -5,7 +5,7 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { BASE } = require('../helpers/client');
 const F = require('../helpers/fixtures');
-const { launchBrowser, prepareContext, isChromium, BROWSER } = require('../helpers/browser');
+const { launchBrowser, prepareContext, BROWSER } = require('../helpers/browser');
 
 let browser;
 before(async () => {

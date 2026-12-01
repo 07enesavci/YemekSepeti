@@ -96,7 +96,9 @@ async function main() {
         VAPID_PUBLIC_KEY: vapid.publicKey,
         VAPID_PRIVATE_KEY: vapid.privateKey,
         // Tarayıcı testleri localhost kullanır; 3DS dönüşü aynı host'a gelmeli (çerez host'a bağlı)
-        BASE_URL: `http://localhost:${appPort}`
+        BASE_URL: `http://localhost:${appPort}`,
+        // Rastgele test portu sabit geliştirme listesinde yok: partner/admin panellerinde Socket.IO 400 dönüyordu
+        ALLOWED_ORIGINS: ['localhost', 'partner.localhost', 'admin.localhost'].map((h) => `http://${h}:${appPort}`).join(',')
     };
     const logFile = path.join(ROOT, 'logs', 'test-server.log');
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
