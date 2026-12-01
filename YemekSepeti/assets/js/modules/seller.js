@@ -1129,7 +1129,6 @@ async function updateSellerProfile(profileData) {
                 errorMessage = `Sunucu hatası (${response.status}): ${response.statusText}`;
             }
         } else {
-            const errorText = await response.text();
             if (response.status === 405) {
                 errorMessage = 'Bu işlem için kullanılan HTTP metodu desteklenmiyor. Lütfen sayfayı yenileyin ve tekrar deneyin.';
             } else {
@@ -1542,7 +1541,6 @@ async function loadProfilePage() {
                 }
                 
                 try {
-                    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
                     await updateSellerProfile({ logoUrl: null });
                     
                     if (logoPreview) {
@@ -1572,7 +1570,6 @@ async function loadProfilePage() {
                 }
                 
                 try {
-                    const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
                     await updateSellerProfile({ bannerUrl: null });
                     
                     if (bannerPreview) {
@@ -2098,7 +2095,14 @@ async function runSellerAutoSync() {
     if (window.__socketManager && window.__socketManager.isConnected()) return; // Socket bağlıysa polling atla
 
     try {
-        const pendingOrders = await fetchSellerOrders('pending');
+        // 'new' sekmesi = pending + confirmed ('pending' diye bir sekme yok, boş liste dönüyordu)
+        const newOrders = await fetchSellerOrders('new');
+        const ids = new Set(newOrders.map((o) => o.id));
+        if (sellerAutoSyncInitialized && window.__socketManager && window.__socketManager.notifyQueue) {
+            newOrders.filter((o) => !sellerKnownPendingOrderIds.has(o.id)).forEach((o) => window.__socketManager.notifyQueue('new_order', o));
+        }
+        sellerKnownPendingOrderIds = ids;
+        sellerAutoSyncInitialized = true;
         const isOrdersPage = document.querySelector('.tabs') !== null;
         const isDashboardPage = document.querySelector('#recent-orders-list') !== null;
         const isEarningsPage = document.querySelector('#recent-orders-list-earnings') !== null;
