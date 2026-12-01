@@ -7,10 +7,13 @@ const { Op } = require("sequelize");
 const Sequelize = require("sequelize");
 const { createNotification } = require("../../lib/notificationHelper");
 const { getCityCoordinates } = require("../../data/turkey-coordinates");
+const crypto = require("crypto");
 const { sendVerificationCode } = require("../../config/email");
 const { exportLimiter } = require("../../middleware/security");
 const { parseExportDateRange, writeReport } = require("../../lib/excelExport");
 const { buildSellerReport } = require("../../lib/reportBuilders");
+const { removeSellerImage, isAllowedSellerImage } = require("../../lib/uploadFiles");
+const { parseSellerIds } = require("../../lib/couponHelpers");
 
 router.use(requireRole('seller'), requireSellerApproved);
 
@@ -54,7 +57,7 @@ router.get("/menu", async (req, res) => {
                 stockQuantity: (meal.stock_quantity != null ? parseInt(meal.stock_quantity) : -1)
             };
         });
-        
+
         res.json({ success: true, menu });
     } catch (error) {
         res.status(500).json({ success: false, message: "Sunucu hatası." });
@@ -204,17 +207,17 @@ router.put("/menu/:id", async (req, res) => {
             "SELECT id FROM meals WHERE id = ? AND seller_id = ?",
             [mealId, shopId]
         );
-        
+
         if (mealCheck.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Yemek bulunamadı veya size ait değil."
             });
         }
-        
+
         const updateFields = [];
         const updateValues = [];
-        
+
         if (category !== undefined) {
             updateFields.push("category = ?");
             updateValues.push(category);
@@ -284,11 +287,11 @@ router.put("/menu/:id", async (req, res) => {
                 message: "Güncellenecek alan belirtilmedi."
             });
         }
-        
+
         updateValues.push(mealId, shopId);
         const updateQuery = `UPDATE meals SET ${updateFields.join(", ")}, updated_at = NOW() WHERE id = ? AND seller_id = ?`;
         await db.execute(updateQuery, updateValues);
-        
+
         if (global.io) {
             global.io.emit('menu_updated', { sellerId: shopId });
         }
@@ -303,32 +306,32 @@ router.delete("/menu/:id", async (req, res) => {
     try {
         const mealId = parseInt(req.params.id);
         const sellerId = req.session.user.id;
-        
+
         const sellerQuery = await db.query(
             "SELECT id FROM sellers WHERE user_id = ?",
             [sellerId]
         );
-        
+
         if (sellerQuery.length === 0) {
             return res.status(404).json({ success: false, message: "Satıcı kaydı bulunamadı." });
         }
-        
+
         const shopId = sellerQuery[0].id;
         const mealCheck = await db.query(
             "SELECT id FROM meals WHERE id = ? AND seller_id = ?",
             [mealId, shopId]
         );
-        
+
         if (mealCheck.length === 0) {
             return res.status(404).json({ success: false, message: "Yemek bulunamadı veya size ait değil." });
         }
-        
+
         await db.execute("DELETE FROM meals WHERE id = ? AND seller_id = ?", [mealId, shopId]);
-        
+
         if (global.io) {
             global.io.emit('menu_updated', { sellerId: shopId });
         }
-        
+
         res.json({ success: true, message: "Yemek başarıyla silindi." });
     } catch (error) {
         res.status(500).json({ success: false, message: "Sunucu hatası." });
@@ -339,16 +342,16 @@ router.get("/earnings", async (req, res) => {
     try {
         const sellerId = req.session.user.id;
         const { period = 'month' } = req.query;
-        
+
         const sellerQuery = await db.query(
             "SELECT id FROM sellers WHERE user_id = ?",
             [sellerId]
         );
-        
+
         if (sellerQuery.length === 0) {
             return res.status(404).json({ success: false, message: "Satıcı kaydı bulunamadı." });
         }
-        
+
         const shopId = sellerQuery[0].id;
         let dateFilter = '';
         if (period === 'day') {
@@ -358,7 +361,7 @@ router.get("/earnings", async (req, res) => {
         } else if (period === 'month') {
             dateFilter = "o.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
         }
-        
+
         const query = `
             SELECT 
                 COUNT(*) as total_orders,
@@ -371,11 +374,12 @@ router.get("/earnings", async (req, res) => {
                 COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END) as cancelled_orders
             FROM orders o
             WHERE o.seller_id = ?
+            AND o.status NOT IN ('awaiting_payment', 'payment_failed')
             ${dateFilter ? `AND ${dateFilter}` : ''}
         `;
-        
+
         const stats = await db.query(query, [shopId]);
-        
+
         res.json({
             success: true,
             period: period,
@@ -401,7 +405,7 @@ router.put("/toggle-shop-status", async (req, res) => {
     try {
         const userId = req.session.user.id;
         const { is_open } = req.body;
-        
+
         if (typeof is_open !== 'boolean') {
             return res.status(400).json({ success: false, message: "Geçerli bir durum belirtin." });
         }
@@ -460,14 +464,14 @@ router.get("/dashboard", async (req, res) => {
             "SELECT id, shop_name, is_open FROM sellers WHERE user_id = ?",
             [userId]
         );
-        
+
         if (sellerQuery.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Satıcı kaydı bulunamadı."
             });
         }
-        
+
         const shopId = sellerQuery[0].id;
         const shopName = sellerQuery[0].shop_name;
         const userInfo = await db.query(
@@ -502,13 +506,14 @@ router.get("/dashboard", async (req, res) => {
             INNER JOIN users u ON o.user_id = u.id
             LEFT JOIN order_items oi ON o.id = oi.order_id
             WHERE o.seller_id = ?
+            AND o.status NOT IN ('awaiting_payment', 'payment_failed')
             GROUP BY o.id
             ORDER BY o.created_at DESC
             LIMIT 5
         `, [shopId]);
-        
+
         const stats = todayStats[0] || {};
-        
+
         res.json({
             success: true,
             shopName: shopName,
@@ -562,7 +567,7 @@ router.put("/profile", async (req, res) => {
         if (email !== undefined) {
             usersTableFieldSpecified = true;
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailRegex.test(email)) {
+            if (typeof email !== 'string' || !emailRegex.test(email)) {
                 return res.status(400).json({
                     success: false,
                     message: "Geçerli bir e-posta adresi giriniz."
@@ -590,7 +595,7 @@ router.put("/profile", async (req, res) => {
                 );
                 emailChangeRequiresVerification = true;
                 try {
-                    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+                    const verificationCode = crypto.randomInt(100000, 1000000).toString();
                     const expiresAt = new Date();
                     expiresAt.setMinutes(expiresAt.getMinutes() + 5);
                     await EmailVerificationCode.destroy({ where: { email, type: 'email_change' } });
@@ -626,7 +631,7 @@ router.put("/profile", async (req, res) => {
         }
         const updateFields = [];
         const updateValues = [];
-        
+
         if (shopName !== undefined) {
             // Not: SQL parametreli (injection'a kapalı), çıktı da HTML-escape ediliyor.
             // Kesme işareti/tırnak (örn. "Ahmet'in Yeri") meşru olduğundan izin verilir;
@@ -739,53 +744,18 @@ router.put("/profile", async (req, res) => {
             updateFields.push("opening_hours = ?");
             updateValues.push(hoursValue);
         }
-        if (logoUrl !== undefined) {
-            if (logoUrl === null) {
-                const currentSeller = await db.query(
-                    "SELECT logo_url FROM sellers WHERE id = ?",
-                    [shopId]
-                );
-                if (currentSeller && currentSeller.length > 0 && currentSeller[0].logo_url) {
-                    const oldLogoUrl = currentSeller[0].logo_url;
-                    try {
-                        const fs = require('fs');
-                        const path = require('path');
-                        const oldFilePath = path.join(__dirname, '../../public', oldLogoUrl);
-                        if (fs.existsSync(oldFilePath)) {
-                            fs.unlinkSync(oldFilePath);
-                        }
-                    } catch (deleteError) {}
-                }
-            } else if (typeof logoUrl !== 'string' || /^(javascript|data):/i.test(logoUrl.trim()) || /["']/.test(logoUrl)) {
-                return res.status(400).json({ success: false, message: "Geçersiz logo URL'si." });
+        for (const [value, column, label] of [[logoUrl, 'logo_url', 'logo'], [bannerUrl, 'banner_url', 'banner']]) {
+            if (value === undefined) continue;
+            const [current] = await db.query(`SELECT ${column} AS url FROM sellers WHERE id = ?`, [shopId]);
+            if (value === null) {
+                removeSellerImage(current && current.url, shopId);
+            } else if (value !== (current && current.url) && !isAllowedSellerImage(value, shopId)) {
+                return res.status(400).json({ success: false, message: `Geçersiz ${label} URL'si.` });
             }
-            updateFields.push("logo_url = ?");
-            updateValues.push(logoUrl);
+            updateFields.push(`${column} = ?`);
+            updateValues.push(value);
         }
-        if (bannerUrl !== undefined) {
-            if (bannerUrl === null) {
-                const currentSeller = await db.query(
-                    "SELECT banner_url FROM sellers WHERE id = ?",
-                    [shopId]
-                );
-                if (currentSeller && currentSeller.length > 0 && currentSeller[0].banner_url) {
-                    const oldBannerUrl = currentSeller[0].banner_url;
-                    try {
-                        const fs = require('fs');
-                        const path = require('path');
-                        const oldFilePath = path.join(__dirname, '../../public', oldBannerUrl);
-                        if (fs.existsSync(oldFilePath)) {
-                            fs.unlinkSync(oldFilePath);
-                        }
-                    } catch (deleteError) {}
-                }
-            } else if (typeof bannerUrl !== 'string' || /^(javascript|data):/i.test(bannerUrl.trim()) || /["']/.test(bannerUrl)) {
-                return res.status(400).json({ success: false, message: "Geçersiz banner URL'si." });
-            }
-            updateFields.push("banner_url = ?");
-            updateValues.push(bannerUrl);
-        }
-        
+
         if (updateFields.length === 0 && !usersTableFieldSpecified) {
             return res.status(400).json({
                 success: false,
@@ -829,7 +799,7 @@ router.get("/profile", async (req, res) => {
                 message: "Oturum bulunamadı."
             });
         }
-        
+
         const userId = req.session.user.id;
         if (!userId) {
             return res.status(401).json({
@@ -837,7 +807,7 @@ router.get("/profile", async (req, res) => {
                 message: "Oturum bulunamadı."
             });
         }
-        
+
         const sellerQuery = await db.query(
             "SELECT id FROM sellers WHERE user_id = ?",
             [userId]
@@ -848,13 +818,13 @@ router.get("/profile", async (req, res) => {
                 message: "Satıcı kaydı bulunamadı."
             });
         }
-        
+
         const shopId = sellerQuery[0].id;
         const userInfo = await db.query(
             "SELECT email, fullname FROM users WHERE id = ?",
             [userId]
         );
-        
+
         const profile = await db.query(
             `SELECT 
                 shop_name as shopName,
@@ -938,14 +908,14 @@ router.get("/coupons", async (req, res) => {
             "SELECT id FROM sellers WHERE user_id = ?",
             [userId]
         );
-        
+
         if (sellerQuery.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Satıcı kaydı bulunamadı."
             });
         }
-        
+
         const sellerId = sellerQuery[0].id;
         const sql = `
             SELECT 
@@ -968,19 +938,12 @@ router.get("/coupons", async (req, res) => {
             WHERE (applicable_seller_ids IS NULL OR JSON_CONTAINS(applicable_seller_ids, ?))
             ORDER BY is_active DESC, created_at DESC
         `;
-        
+
         const coupons = await db.query(sql, [JSON.stringify([sellerId])]);
-        
+
         const formattedCoupons = coupons.map(c => {
-            let applicableSellers = null;
-            try {
-                if (c.applicable_seller_ids) {
-                    applicableSellers = JSON.parse(c.applicable_seller_ids);
-                }
-            } catch (e) {
-                applicableSellers = null;
-            }
-            
+            const applicableSellers = parseSellerIds(c.applicable_seller_ids);
+
             return {
                 id: c.id,
                 code: c.code,
@@ -999,7 +962,7 @@ router.get("/coupons", async (req, res) => {
                 canEdit: c.created_by === userId
             };
         });
-        
+
         res.json({ success: true, coupons: formattedCoupons });
     } catch (error) {
         res.status(500).json({ success: false, message: "Kuponlar yüklenemedi." });
@@ -1010,7 +973,7 @@ router.post("/coupons", async (req, res) => {
     try {
         const userId = req.session.user.id;
         const { code, description, discountType, discountValue, minOrderAmount, maxDiscountAmount, validDays } = req.body;
-        
+
         if (!code || !discountValue) {
             return res.status(400).json({ success: false, message: "Kupon kodu ve indirim değeri gereklidir." });
         }
@@ -1032,14 +995,14 @@ router.post("/coupons", async (req, res) => {
             "SELECT id FROM sellers WHERE user_id = ?",
             [userId]
         );
-        
+
         if (sellerQuery.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Satıcı kaydı bulunamadı."
             });
         }
-        
+
         const sellerId = sellerQuery[0].id;
         const applicableSellerIds = JSON.stringify([sellerId]);
         // SQL injection önlemi: validDays parseInt ile sayıya dönüştürülüyor, sonra parametre olarak geçiliyor
@@ -1050,7 +1013,7 @@ router.post("/coupons", async (req, res) => {
              applicable_seller_ids, valid_from, valid_until, created_by, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?, NOW(), NOW())
         `;
-        
+
         await db.execute(sql, [
             code,
             description || null,
@@ -1062,7 +1025,7 @@ router.post("/coupons", async (req, res) => {
             safeValidDays,
             userId
         ]);
-        
+
         res.json({
             success: true,
             message: "Kupon başarıyla oluşturuldu."
@@ -1333,7 +1296,7 @@ router.post("/own-couriers", async (req, res) => {
     try {
         const userId = req.session.user.id;
         const { email } = req.body;
-        if (!email || !email.trim()) {
+        if (typeof email !== 'string' || !email.trim()) {
             return res.status(400).json({ success: false, message: "E-posta adresi gereklidir." });
         }
 
@@ -1359,15 +1322,12 @@ router.post("/own-couriers", async (req, res) => {
         // GÜVENLİK: seller_id artık burada DİREKT set EDİLMİYOR — satıcı bir kuryeyi rızası
         // olmadan kadrosuna kilitleyebiliyordu. Bunun yerine bir davet (invite_status='pending')
         // oluşturulur; kurye onaylamadan seller_id set edilmez.
-        let courier = await Courier.findOne({ where: { user_id: courierUser.id }, attributes: ['id', 'seller_id', 'is_active', 'invite_status', 'invited_by_seller_id'] });
+        const courier = await Courier.findOne({ where: { user_id: courierUser.id }, attributes: ['id', 'seller_id', 'is_active', 'invite_status', 'invited_by_seller_id'] });
         if (!courier) {
-            // Kurye kaydı yoksa davet olarak oluştur
-            courier = await Courier.create({
-                user_id: courierUser.id,
-                seller_id: null,
-                is_active: true,
-                invite_status: 'pending',
-                invited_by_seller_id: seller.id
+            // Belge göndermemiş hesap için kurye kaydı AÇILMAZ: eskiden is_active=true açılıyor, admin onayı atlanıyordu.
+            return res.status(400).json({
+                success: false,
+                message: "Bu kurye henüz belgelerini göndermemiş. Başvurusunu tamamladıktan sonra davet edebilirsiniz."
             });
         } else {
             if (courier.seller_id && courier.seller_id !== seller.id) {

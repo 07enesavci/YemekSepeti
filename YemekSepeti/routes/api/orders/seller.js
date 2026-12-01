@@ -3,7 +3,6 @@
  * (orders.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
-const db = require("../../../config/database");
 const { requireRole } = require("../../../middleware/auth");
 const { Seller, Address, Order, OrderItem, User, CourierTask, Courier } = require("../../../models");
 const { Op } = require("sequelize");
@@ -100,8 +99,8 @@ router.get("/seller/orders", requireRole('seller'), async (req, res) => {
                 cashPaymentMethod: order.cash_payment_method || null
             };
         });
-        
-        
+
+
         res.json({
             success: true,
             orders: formattedOrders,
@@ -122,7 +121,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
         const orderId = parseInt(req.params.id);
         const sellerId = req.session.user.id;
         const { status } = req.body;
-        
+
         if (!status) {
             return res.status(400).json({
                 success: false,
@@ -216,7 +215,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
         }
         const updatedOrder = await Order.findByPk(orderId, { attributes: ['user_id', 'order_number', 'courier_id', 'delivery_type'] });
         const isPickupOrder = updatedOrder && updatedOrder.delivery_type === 'pickup';
-        
+
         if (status === 'ready' && updatedOrder && updatedOrder.courier_id === null && !isPickupOrder && global.io) {
             // Kendi kuryesi olan satıcılar için havuza atma — satıcı kendi atayacak veya kuryeler kendisi seçecek
             const sellerForPool = await Seller.findByPk(shopId, { attributes: ['has_own_couriers'] });
@@ -250,9 +249,9 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
             const notificationMessage = isPickupStatusReady
                 ? `Sipariş #${orderId} hazır. Lütfen restorandan teslim alın.`
                 : `Sipariş #${orderId} durumu: ${statusTitles[status]}.`;
-            
+
             createNotification(updatedOrder.user_id, 'order', notificationTitle, notificationMessage, orderId).catch(() => {});
-            
+
             // "Gel Al" siparişi hazır olduğunda e-posta gönder
             if (isPickupStatusReady) {
                 (async () => {
@@ -320,7 +319,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
                 const cancelledOrder = await Order.findByPk(orderId, {
                     attributes: ['id', 'order_number', 'total_amount', 'created_at', 'user_id']
                 });
-                
+
                 if (cancelledOrder) {
                     const sellerUser = await Seller.findByPk(shopId, { attributes: ['user_id'] });
                     if (sellerUser) {
@@ -341,7 +340,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
                 console.error('Socket.IO emit hatası:', socketError);
             }
         }
-        
+
         res.json({
             success: true,
             message: "Sipariş durumu güncellendi."
@@ -360,18 +359,18 @@ router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res
         const orderId = parseInt(req.params.id);
         const userId = req.session.user.id;
         const sellerRecord = await Seller.findOne({ where: { user_id: userId }, attributes: ['id'] });
-        
+
         if (!sellerRecord) {
             return res.status(404).json({ success: false, message: "Satıcı kaydı bulunamadı." });
         }
-        
+
         const shopId = sellerRecord.id;
         const order = await Order.findOne({ where: { id: orderId, seller_id: shopId }, attributes: ['id', 'courier_id', 'status', 'delivery_type'] });
 
         if (!order) {
             return res.status(404).json({ success: false, message: "Sipariş bulunamadı veya size ait değil." });
         }
-        
+
         if (order.status !== 'ready') {
             return res.status(400).json({ success: false, message: "Sipariş hazır durumunda değil. Önce siparişi hazır durumuna getirin." });
         }
@@ -392,13 +391,13 @@ router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res
             { is_pool_requested: true },
             { where: { id: orderId } }
         );
-        
+
         if (global.io) {
             // Tüm aktif kuryeler bu olayı dinler (Yeni iş havuzu)
             global.io.emit('order_pool_added', { orderId: orderId });
             debugLog('Kurye havuzu bildirimi', { orderId });
         }
-        
+
         res.json({
             success: true,
             message: "Sipariş havuzda yayınlanmaktadır. Çevredeki kuryelerin siparişi teslim alması bekleniyor.",
@@ -466,8 +465,8 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
 
         // Kuryenin bu satıcıya ait olduğunu kontrol et
         const courier = await Courier.findOne({
-            where: { id: parseInt(courierId), seller_id: shopId },
-            include: [{ model: User, as: 'user', attributes: ['id', 'fullname'] }]
+            where: { id: parseInt(courierId, 10) || 0, seller_id: shopId, is_active: true },
+            include: [{ model: User, as: 'user', attributes: ['id', 'fullname'], where: { is_active: true }, required: true }]
         });
         if (!courier) {
             return res.status(404).json({ success: false, message: "Bu kurye kadronuzda bulunamadı." });
@@ -476,32 +475,39 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
         // Siparişe kurye ata — durum 'on_delivery' olarak güncellenir (kurye yola çıkıyor).
         // WHERE'e courier_id:null eklenerek atomik hale getirildi (TOCTOU önlemi — iki eşzamanlı
         // atama isteğinden sadece biri başarılı olur).
-        const [assignedRows] = await Order.update(
-            { courier_id: courier.user.id, status: 'on_delivery' },
-            { where: { id: orderId, courier_id: null, status: 'ready' } }
-        );
-        if (assignedRows === 0) {
-            return res.status(400).json({ success: false, message: "Bu sipariş zaten bir kuryeye atanmış." });
-        }
-
-        // CourierTask oluştur ve ID'yi al (socket'e CourierTask.id gönderilmeli)
-        let newTaskId = null;
-        try {
+        // Görev kaydı aynı transaction'da: zorunlu alanlar eksik olduğu için kayıt her seferinde başarısız oluyor,
+        // hata yutuluyor ve kurye görevi kabul/teslim edemiyordu.
+        const fullOrder = await Order.findByPk(orderId, {
+            attributes: ['id', 'delivery_fee'],
+            include: [{ model: Address, as: 'address', attributes: ['district', 'city', 'full_address'], required: false }]
+        });
+        const addr = fullOrder.address;
+        const deliveryLocation = (addr && ([addr.district, addr.city].filter(Boolean).join(', ') || addr.full_address)) || 'Adres bilgisi yok';
+        const newTaskId = await Order.sequelize.transaction(async (transaction) => {
+            const [assignedRows] = await Order.update(
+                { courier_id: courier.user.id, status: 'on_delivery' },
+                { where: { id: orderId, courier_id: null, status: 'ready' }, transaction }
+            );
+            if (assignedRows === 0) return null;
             const newTask = await CourierTask.create({
                 order_id: orderId,
                 courier_id: courier.user.id,
+                pickup_location: String(sellerRecord.shop_name || 'Restoran').slice(0, 255),
+                delivery_location: String(deliveryLocation).slice(0, 255),
+                estimated_payout: parseFloat(fullOrder.delivery_fee) || 0,
                 status: 'assigned'
-            });
-            newTaskId = newTask.id;
-        } catch (taskErr) {
-            console.error('CourierTask oluşturma hatası:', taskErr);
+            }, { transaction });
+            return newTask.id;
+        });
+        if (!newTaskId) {
+            return res.status(400).json({ success: false, message: "Bu sipariş zaten bir kuryeye atanmış." });
         }
 
         // Socket.IO ile kuryeye bildir
         // taskId = CourierTask.id (accept-assigned endpoint'i CourierTask.id bekler)
         if (global.io) {
             global.io.to(`courier-${courier.user.id}`).emit('courier_task_assigned', {
-                taskId: newTaskId || orderId,  // CourierTask.id gönderilir
+                taskId: newTaskId,  // CourierTask.id gönderilir
                 orderId: orderId,
                 orderNumber: order.order_number,
                 message: `${sellerRecord.shop_name} size sipariş #${order.order_number} atadı.`
@@ -535,7 +541,7 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
         });
     } catch (error) {
         console.error('assign-own-courier error:', error);
-        res.status(500).json({ success: false, message: error.message || "Sunucu hatası." });
+        res.status(500).json({ success: false, message: "Sunucu hatası." });
     }
 });
 
@@ -546,7 +552,7 @@ router.post("/seller/cargo-ship/:id", requireRole('seller'), async (req, res) =>
         const userId = req.session.user.id;
         const { cargoCompany, cargoTrackingNumber } = req.body;
 
-        if (!cargoCompany || !cargoCompany.trim()) {
+        if (typeof cargoCompany !== 'string' || !cargoCompany.trim()) {
             return res.status(400).json({ success: false, message: "Kargo firması zorunludur." });
         }
 
@@ -575,10 +581,12 @@ router.post("/seller/cargo-ship/:id", requireRole('seller'), async (req, res) =>
             return res.status(400).json({ success: false, message: "Kargo firması zorunludur." });
         }
 
-        await db.execute(
-            `UPDATE orders SET cargo_company=?, cargo_tracking_number=?, cargo_tracking_url=?, status='on_delivery' WHERE id=?`,
-            [tracking.companyName, tracking.trackingNumber, tracking.trackingUrl, orderId]
+        // Koşullu: bu sırada iptal edilip iade yapılmış sipariş kargoya verilmiş görünmemeli
+        const [shipped] = await Order.update(
+            { cargo_company: tracking.companyName, cargo_tracking_number: tracking.trackingNumber, cargo_tracking_url: tracking.trackingUrl, status: 'on_delivery' },
+            { where: { id: orderId, seller_id: shopId, status: order.status } }
         );
+        if (!shipped) return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
 
         if (global.io) {
             // Satıcıya güncelleme - sipariş listesi yenilensin

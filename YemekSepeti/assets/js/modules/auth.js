@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", function ()
     var googleErrorCode=queryParams.get("googleError");
     if (googleErrorCode) {
         var googleErrorMessages={
+            email_not_verified: "Google hesabınızın e-posta adresi doğrulanmamış.",
             not_configured: "Google ile giriş şu anda aktif değil. Lütfen daha sonra tekrar deneyin.",
             access_denied: "Google giriş izni verilmedi.",
             invalid_state: "Google giriş doğrulaması başarısız oldu. Lütfen tekrar deneyin.",

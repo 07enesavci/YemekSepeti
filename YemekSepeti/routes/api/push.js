@@ -4,6 +4,16 @@ const { requireAuth } = require('../../middleware/auth');
 const { sequelize } = require('../../config/sequelize');
 const pushHelper = require('../../lib/pushHelper');
 
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com|([\w-]+\.)*push\.apple\.com)$/;
+function isPushServiceUrl(endpoint) {
+    try {
+        const u = new URL(endpoint);
+        return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname.toLowerCase());
+    } catch (_) {
+        return false;
+    }
+}
+
 // Public VAPID anahtarını döndür (frontend abone olurken kullanır)
 router.get('/public-key', (req, res) => {
     const key = pushHelper.getPublicKey();
@@ -18,17 +28,12 @@ router.post('/subscribe', requireAuth, async (req, res) => {
         if (!userId) return res.status(401).json({ success: false, message: 'Oturum gerekli.' });
 
         const { endpoint, keys } = req.body || {};
-        if (!endpoint || !keys || !keys.p256dh || !keys.auth) {
+        if (typeof endpoint !== 'string' || !keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' || !keys.p256dh || !keys.auth) {
             return res.status(400).json({ success: false, message: 'Geçersiz abonelik verisi.' });
         }
-        // SSRF koruması: yalnızca HTTPS Web Push servis URL'lerine izin ver
-        try {
-            const epUrl = new URL(endpoint);
-            if (epUrl.protocol !== 'https:') throw new Error('HTTPS zorunlu');
-            const host = epUrl.hostname.toLowerCase();
-            const isPrivate = host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('172.');
-            if (isPrivate) throw new Error('Özel ağ adresleri yasak');
-        } catch (urlErr) {
+        // SSRF koruması: sunucu bu adrese istek atar. Yasak listesi (127.0.0.1, 10.x ...) IPv6, 169.254.x, DNS
+        // gibi yollarla aşılabildiği için yalnızca tarayıcıların gerçek push servislerine izin verilir.
+        if (!isPushServiceUrl(endpoint)) {
             return res.status(400).json({ success: false, message: 'Geçersiz push endpoint URL\'si.' });
         }
 
@@ -51,7 +56,7 @@ router.post('/unsubscribe', requireAuth, async (req, res) => {
     try {
         const userId = req.session?.user?.id || req.user?.id;
         const { endpoint } = req.body || {};
-        if (!endpoint) return res.status(400).json({ success: false, message: 'Endpoint gerekli.' });
+        if (typeof endpoint !== 'string' || !endpoint) return res.status(400).json({ success: false, message: 'Endpoint gerekli.' });
 
         await sequelize.query(
             'DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?',

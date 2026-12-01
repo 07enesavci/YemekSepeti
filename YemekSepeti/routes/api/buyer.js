@@ -15,6 +15,8 @@ const { Op } = require('sequelize');
 const iyzicoCards = require("../../lib/iyzicoCards");
 const { recalculateSellerRatings } = require("../../lib/sellerRatingHelper");
 const { validatePassword } = require("../../lib/passwordPolicy");
+const { parseSellerIds } = require("../../lib/couponHelpers");
+const { destroyUserSessions } = require("../../lib/sessionHelper");
 
 router.get("/profile", requireRole('buyer'), async (req, res) => {
     try {
@@ -343,9 +345,9 @@ router.get("/wallet", requireRole('buyer'), async (req, res) => {
             let applicableSellers = null;
             let sellerNames = [];
             try {
-                if (c.applicable_seller_ids) {
-                    applicableSellers = JSON.parse(c.applicable_seller_ids);
-                    if (applicableSellers && applicableSellers.length > 0) {
+                applicableSellers = parseSellerIds(c.applicable_seller_ids);
+                if (applicableSellers) {
+                    if (applicableSellers.length > 0) {
                         const placeholders = applicableSellers.map(() => '?').join(',');
                         const sellersQuery = `SELECT id, shop_name FROM sellers WHERE id IN (${placeholders}) AND is_active = 1`;
                         const sellers = await db.query(sellersQuery, applicableSellers);
@@ -523,7 +525,7 @@ router.put("/password", requireRole('buyer'), async (req, res) => {
     try {
         const userId = req.session.user.id;
         const { currentPassword, newPassword } = req.body;
-        if (!currentPassword || !newPassword) {
+        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
             return res.status(400).json({
                 success: false,
                 message: "Mevcut şifre ve yeni şifre gereklidir."
@@ -564,7 +566,8 @@ router.put("/password", requireRole('buyer'), async (req, res) => {
         await user.update({ password: hashedPassword });
 
         // Şifre değişti — mevcut oturumu güvenlik için geçersiz kıl, yeniden giriş zorunlu
-        req.session.destroy(() => {});
+        await destroyUserSessions(userId);
+        await new Promise((resolve) => req.session.destroy(() => resolve()));
 
         res.json({
             success: true,
@@ -822,16 +825,7 @@ router.get("/coupons/active", requireRole('buyer'), async (req, res) => {
         const coupons = await db.query(sql);
         
         const formattedCoupons = coupons.map(c => {
-            let applicableSellers = null;
-            try {
-                if (c.applicable_seller_ids) {
-                    applicableSellers = typeof c.applicable_seller_ids === 'string'
-                        ? JSON.parse(c.applicable_seller_ids)
-                        : c.applicable_seller_ids;
-                }
-            } catch (e) {
-                applicableSellers = null;
-            }
+            const applicableSellers = parseSellerIds(c.applicable_seller_ids);
             let maxDiscountAmount = c.max_discount_amount ? parseFloat(c.max_discount_amount) : null;
             return {
                 id: c.id,
@@ -909,6 +903,9 @@ router.post("/orders/:orderId/review", requireRole('buyer'), async (req, res) =>
         const userId = req.session.user.id;
         const { rating, comment } = req.body;
 
+        if (comment != null && typeof comment !== 'string') {
+            return res.status(400).json({ success: false, message: "Geçersiz yorum." });
+        }
         const parsedRating = parseInt(rating, 10);
         if (!parsedRating || parsedRating < 1 || parsedRating > 5) {
             return res.status(400).json({
@@ -959,6 +956,9 @@ router.post("/orders/:orderId/review", requireRole('buyer'), async (req, res) =>
             review: { id: review.id, rating: review.rating, comment: review.comment }
         });
     } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            return res.status(400).json({ success: false, message: "Bu sipariş için zaten yorum yapılmış." });
+        }
         console.error('Buyer review create error:', error);
         res.status(500).json({
             success: false,

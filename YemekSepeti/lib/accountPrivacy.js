@@ -6,14 +6,12 @@
  * ad, e-posta, telefon, adresler, kayıtlı kartlar (iyzico kasası dahil), kimlik/belge dosyaları,
  * bildirimler, favoriler, push abonelikleri, oturumlar.
  */
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { removeSellerImage, removeMerchantDocument } = require('./uploadFiles');
 
 const ACTIVE_ORDER_STATUSES = ['awaiting_payment', 'pending', 'confirmed', 'preparing', 'ready', 'on_delivery'];
 const STAFF_ROLES = ['admin', 'super_admin', 'support'];
-const UPLOADS_DIR = path.resolve(__dirname, '..', 'public', 'uploads');
 
 class AccountError extends Error {
     constructor(status, message) {
@@ -31,13 +29,6 @@ async function safeQuery(sequelize, sql, replacements, transaction) {
         if (/doesn't exist/i.test(String(err.message))) return [];
         throw err;
     }
-}
-
-function removeUploadedFile(webPath) {
-    if (!webPath || typeof webPath !== 'string' || !webPath.startsWith('/uploads/')) return;
-    const full = path.resolve(UPLOADS_DIR, '.' + webPath.slice('/uploads'.length));
-    if (!full.startsWith(UPLOADS_DIR + path.sep)) return; // dizin dışına çıkma koruması
-    try { fs.unlinkSync(full); } catch (_) {}
 }
 
 /**
@@ -86,8 +77,12 @@ async function anonymizeAccount(userId, { password, byAdmin = false } = {}) {
 
     // Silinecek dosya ve iyzico kartlarını önceden topla
     const files = [];
-    const sellerRows = await safeQuery(sequelize, 'SELECT tax_plate, id_card, activity_cert, business_license, logo_url, banner_url FROM sellers WHERE user_id = ?', [userId]);
-    for (const r of sellerRows) files.push(...Object.values(r));
+    const sellerRows = await safeQuery(sequelize, 'SELECT id, tax_plate, id_card, activity_cert, business_license, logo_url, banner_url FROM sellers WHERE user_id = ?', [userId]);
+    const images = [];
+    for (const { id, logo_url, banner_url, ...docs } of sellerRows) {
+        files.push(...Object.values(docs));
+        images.push([logo_url, id], [banner_url, id]);
+    }
     const courierRows = await safeQuery(sequelize, 'SELECT id_card, driver_license FROM couriers WHERE user_id = ?', [userId]);
     for (const r of courierRows) files.push(...Object.values(r));
     const cards = await safeQuery(sequelize, 'SELECT iyzico_card_user_key, iyzico_card_token FROM payment_cards WHERE user_id = ?', [userId]);
@@ -138,7 +133,8 @@ async function anonymizeAccount(userId, { password, byAdmin = false } = {}) {
     }
 
     // DB dışı temizlik (commit sonrası, en iyi çaba)
-    files.forEach(removeUploadedFile);
+    files.forEach((f) => removeMerchantDocument(f));
+    images.forEach(([url, sellerId]) => removeSellerImage(url, sellerId));
     if (cards.length) {
         const iyzicoCards = require('./iyzicoCards');
         for (const c of cards) {

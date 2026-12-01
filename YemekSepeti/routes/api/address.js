@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getCities, getDistricts } = require('../../data/turkey-addresses');
+const externalUrls = require('../../lib/externalUrls');
 const { nearestCityFromLatLng, getCityCoordinates } = require('../../data/turkey-coordinates');
 
 function escapeRegex(s) {
@@ -83,7 +84,7 @@ router.get('/near-city', async (req, res) => {
     try {
         const lat = parseFloat(req.query.lat);
         const lng = parseFloat(req.query.lng);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        if (!(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) {
             return res.status(400).json({ success: false, message: 'Geçersiz koordinat.' });
         }
 
@@ -96,7 +97,7 @@ router.get('/near-city', async (req, res) => {
 
         // 1. Gerçek Reverse Geocoding Dene (Nominatim) - İnternet gerektirir
         try {
-            const osmUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=tr`;
+            const osmUrl = `${externalUrls.osmReverse}?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=tr`;
             const osmRes = await fetch(osmUrl, {
                 headers: {
                     'User-Agent': 'YemekSepetiClone/1.0 (contact: evlezzetleri.site@gmail.com)'

@@ -12,6 +12,8 @@ const { sendSellerApprovalEmail, sendSellerRejectionEmail } = require("../../../
 const { exportLimiter } = require("../../../middleware/security");
 const { MAX_EXPORT_ROWS, parseExportDateRange, writeReport } = require("../../../lib/excelExport");
 const { buildSellerReport } = require("../../../lib/reportBuilders");
+const { rejectApplication } = require("../../../lib/merchantApplication");
+const { removeSellerImage } = require("../../../lib/uploadFiles");
 const router = express.Router();
 
 const { ADMIN_ROLES } = require('./roles');
@@ -147,22 +149,20 @@ router.post("/reject-seller/:id", requireRole(['admin','super_admin']), async (r
         const seller = await Seller.findByPk(req.params.id);
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
 
-        const user = await User.findByPk(seller.user_id);
+        const userId = seller.user_id;
+        const user = await User.findByPk(userId);
+        const blocked = await rejectApplication({
+            record: seller, userId, role: 'seller', orderWhere: { seller_id: seller.id },
+            documents: [seller.tax_plate, seller.id_card, seller.activity_cert, seller.business_license]
+        });
+        if (blocked) return res.status(409).json({ success: false, message: blocked });
         if (user && user.email) {
             await sendSellerRejectionEmail(user.email).catch(err => console.error('Red e-postası gönderilemedi:', err));
         }
-        const userId = seller.user_id;
-        // Kullanıcıya bildir, sonra sil
         if (global.io) {
             global.io.to(`user-${userId}`).emit('account_rejected', {
                 message: 'Başvurunuz reddedildi. Detaylar için destek ile iletişime geçin.'
             });
-        }
-        await seller.destroy();
-        // Kullanıcıyı yalnızca seller rolündeyse sil
-        const userToDelete = await User.findByPk(userId, { attributes: ['id', 'role'] });
-        if (userToDelete && userToDelete.role === 'seller') {
-            await User.destroy({ where: { id: userId } });
         }
         if (global.io) global.io.to('admin').emit('admin_sellers_updated', {});
         res.json({ success: true, message: "Başvuru reddedildi ve sistemden silindi." });
@@ -276,6 +276,9 @@ router.get("/seller-stats/:id", requireRole(['admin','super_admin','support']), 
 
         // Tarih filtresi
         const { startDate, endDate } = req.query;
+        for (const d of [startDate, endDate]) {
+            if (d && (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(new Date(d).getTime()))) return res.status(400).json({ success: false, message: "Geçersiz tarih." });
+        }
         let dateFilter = "";
         let dateReplacements = [sellerId];
         if (startDate && endDate) {
@@ -288,7 +291,7 @@ router.get("/seller-stats/:id", requireRole(['admin','super_admin','support']), 
             SELECT 
                 COUNT(CASE WHEN status = 'delivered' THEN 1 END) as total_delivered,
                 COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as total_cancelled,
-                COUNT(CASE WHEN status NOT IN ('delivered', 'cancelled') THEN 1 END) as total_active,
+                COUNT(CASE WHEN status NOT IN ('delivered', 'cancelled', 'awaiting_payment', 'payment_failed') THEN 1 END) as total_active,
                 COALESCE(SUM(CASE WHEN status = 'delivered' THEN total_amount ELSE 0 END), 0) as total_revenue
             FROM orders
             WHERE seller_id = ?${dateFilter}
@@ -370,21 +373,13 @@ router.get("/seller-stats/:id/export", requireRole(['admin','super_admin','suppo
 });
 
 // Admin: Satıcı logo/banner sil
-const path = require('path');
-const fs = require('fs');
-
 router.delete("/seller/:sellerId/remove-logo", requireRole(['admin','super_admin']), async (req, res) => {
     try {
         const sellerId = parseInt(req.params.sellerId);
         if (!sellerId) return res.status(400).json({ success: false, message: "Geçersiz satıcı ID." });
         const seller = await Seller.findByPk(sellerId, { attributes: ['id', 'logo_url'] });
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
-        if (seller.logo_url) {
-            try {
-                const filePath = path.join(__dirname, '../../public', seller.logo_url);
-                if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-            } catch (e) {}
-        }
+        removeSellerImage(seller.logo_url, seller.id);
         await seller.update({ logo_url: null });
         res.json({ success: true, message: "Logo başarıyla kaldırıldı." });
     } catch (error) {
@@ -399,12 +394,7 @@ router.delete("/seller/:sellerId/remove-banner", requireRole(['admin','super_adm
         if (!sellerId) return res.status(400).json({ success: false, message: "Geçersiz satıcı ID." });
         const seller = await Seller.findByPk(sellerId, { attributes: ['id', 'banner_url'] });
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
-        if (seller.banner_url) {
-            try {
-                const filePath = path.join(__dirname, '../../public', seller.banner_url);
-                if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-            } catch (e) {}
-        }
+        removeSellerImage(seller.banner_url, seller.id);
         await seller.update({ banner_url: null });
         res.json({ success: true, message: "Banner başarıyla kaldırıldı." });
     } catch (error) {

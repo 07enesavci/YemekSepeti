@@ -22,6 +22,7 @@ if (fs.existsSync(envFile)) {
 }
 const mysql = require('mysql2/promise');
 const { createIyzicoMock } = require('../test/helpers/iyzicoMock');
+const { createExternalMock } = require('../test/helpers/externalMock');
 
 function freePort() {
     return new Promise((resolve, reject) => {
@@ -68,6 +69,9 @@ async function main() {
 
     const mock = createIyzicoMock();
     const mockPort = await mock.start();
+    const external = createExternalMock();
+    const externalUrl = `http://127.0.0.1:${await external.start()}`;
+    const vapid = require('web-push').generateVAPIDKeys();
     const appPort = await freePort();
     const baseUrl = `http://127.0.0.1:${appPort}`;
 
@@ -83,6 +87,12 @@ async function main() {
         IYZICO_API_KEY: 'test-api-key',
         IYZICO_SECRET_KEY: 'test-secret-key',
         IYZICO_BASE_URL: `http://127.0.0.1:${mockPort}`,
+        TEST_EXTERNAL_MOCK_URL: externalUrl,
+        GOOGLE_CLIENT_ID: 'test-google-id',
+        GOOGLE_CLIENT_SECRET: 'test-google-secret',
+        GOOGLE_REDIRECT_URI: '',
+        VAPID_PUBLIC_KEY: vapid.publicKey,
+        VAPID_PRIVATE_KEY: vapid.privateKey,
         // Tarayıcı testleri localhost kullanır; 3DS dönüşü aynı host'a gelmeli (çerez host'a bağlı)
         BASE_URL: `http://localhost:${appPort}`
     };
@@ -96,6 +106,7 @@ async function main() {
     const stop = async () => {
         server.kill();
         await mock.stop().catch(() => {});
+        await external.stop().catch(() => {});
     };
 
     const deadline = Date.now() + 120000;
@@ -122,6 +133,7 @@ async function main() {
             IYZICO_SECRET_KEY: serverEnv.IYZICO_SECRET_KEY,
             IYZICO_BASE_URL: serverEnv.IYZICO_BASE_URL,
             TEST_BASE_URL: baseUrl,
+            TEST_EXTERNAL_MOCK_URL: externalUrl,
             TEST_IYZICO_MOCK_URL: `http://127.0.0.1:${mockPort}`
         }
     });

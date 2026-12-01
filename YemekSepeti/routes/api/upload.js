@@ -5,6 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const { requireRole, requireSellerApproved } = require("../../middleware/auth");
+const { removeSellerImage } = require("../../lib/uploadFiles");
 
 const uploadsDir = path.join(__dirname, "../../public/uploads");
 const sellersDir = path.join(uploadsDir, "sellers");
@@ -110,16 +111,8 @@ async function moveToSellerDir(sellerId, file) {
     const sellerUploadDir = path.join(sellersDir, String(sellerId));
     if (!fs.existsSync(sellerUploadDir)) fs.mkdirSync(sellerUploadDir, { recursive: true });
     const newPath = path.join(sellerUploadDir, file.filename);
-    try { fs.renameSync(file.path, newPath); } catch (_) {}
+    fs.renameSync(file.path, newPath); // hata olursa çağıran 500 döner; kırık adres kaydedilmez
     return `/uploads/sellers/${sellerId}/${file.filename}`;
-}
-
-function deleteOldFile(oldUrl) {
-    if (!oldUrl) return;
-    try {
-        const oldFilePath = path.join(__dirname, '../../public', oldUrl);
-        if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath);
-    } catch (_) {}
 }
 
 router.post("/seller/logo", requireRole('seller'), requireSellerApproved,
@@ -136,7 +129,7 @@ router.post("/seller/logo", requireRole('seller'), requireSellerApproved,
                 return res.status(404).json({ success: false, message: 'Satıcı kaydı bulunamadı.' });
             }
             const fileUrl = await moveToSellerDir(sellerRecord.id, req.file);
-            deleteOldFile(sellerRecord.logo_url);
+            removeSellerImage(sellerRecord.logo_url, sellerRecord.id);
             await Seller.update({ logo_url: fileUrl }, { where: { id: sellerRecord.id } });
             res.json({ success: true, message: "Logo başarıyla yüklendi.", url: fileUrl });
         } catch (error) {
@@ -160,7 +153,7 @@ router.post("/seller/banner", requireRole('seller'), requireSellerApproved,
                 return res.status(404).json({ success: false, message: 'Satıcı kaydı bulunamadı.' });
             }
             const fileUrl = await moveToSellerDir(sellerRecord.id, req.file);
-            deleteOldFile(sellerRecord.banner_url);
+            removeSellerImage(sellerRecord.banner_url, sellerRecord.id);
             await Seller.update({ banner_url: fileUrl }, { where: { id: sellerRecord.id } });
             res.json({ success: true, message: "Banner başarıyla yüklendi.", url: fileUrl });
         } catch (error) {
@@ -188,7 +181,7 @@ router.post("/admin/seller-logo/:sellerId", requireRole(['admin', 'super_admin']
                 return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
             }
             const fileUrl = await moveToSellerDir(sellerId, req.file);
-            deleteOldFile(seller.logo_url);
+            removeSellerImage(seller.logo_url, sellerId);
             await Seller.update({ logo_url: fileUrl }, { where: { id: sellerId } });
             res.json({ success: true, message: "Logo başarıyla yüklendi.", url: fileUrl });
         } catch (error) {
@@ -216,7 +209,7 @@ router.post("/admin/seller-banner/:sellerId", requireRole(['admin', 'super_admin
                 return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
             }
             const fileUrl = await moveToSellerDir(sellerId, req.file);
-            deleteOldFile(seller.banner_url);
+            removeSellerImage(seller.banner_url, sellerId);
             await Seller.update({ banner_url: fileUrl }, { where: { id: sellerId } });
             res.json({ success: true, message: "Banner başarıyla yüklendi.", url: fileUrl });
         } catch (error) {

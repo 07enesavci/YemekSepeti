@@ -23,8 +23,8 @@ router.get("/reports/summary", requireRole(['admin','super_admin']), async (req,
         startOfWeek.setDate(today.getDate() - today.getDay());
         startOfWeek.setHours(0, 0, 0, 0);
 
-        // İptal edilmemiş siparişleri say (cancelled hariç)
-        const ACTIVE_STATUSES = { status: { [Op.ne]: 'cancelled' } };
+        // İptal edilmemiş ve ödemesi tamamlanmış siparişler
+        const ACTIVE_STATUSES = { status: { [Op.notIn]: ['cancelled', 'awaiting_payment', 'payment_failed'] } };
         const totalOrders = await Order.count({ where: ACTIVE_STATUSES });
         const ordersToday = await Order.count({ where: { ...ACTIVE_STATUSES, created_at: { [Op.gte]: today } } });
         const ordersThisWeek = await Order.count({ where: { ...ACTIVE_STATUSES, created_at: { [Op.gte]: startOfWeek } } });
@@ -73,17 +73,20 @@ router.get("/reports/summary", requireRole(['admin','super_admin']), async (req,
 router.get("/reports/chart", requireRole(['admin','super_admin']), async (req, res) => {
     try {
         const { sequelize: seq } = require('../../../models');
-        const since = new Date();
-        since.setDate(since.getDate() - 6);
-        since.setHours(0, 0, 0, 0);
+        // Günler Türkiye saatine (UTC+3) göre ayrılır; sunucunun saat diliminden bağımsızdır.
+        // DATE() sürücüden Date nesnesi döner ve metin anahtarla hiç eşleşmezdi (grafik hep 0); bu yüzden DATE_FORMAT.
+        const TR = 3 * 3600 * 1000;
+        const dayKeyOf = (i) => new Date(Date.now() + TR - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
+        const since = new Date(new Date(`${dayKeyOf(6)}T00:00:00Z`).getTime() - TR);
+        const dayExpr = "DATE_FORMAT(DATE_ADD(created_at, INTERVAL 3 HOUR), '%Y-%m-%d')";
 
         // Tüm günleri tek sorguda al
         const [orderRows] = await seq.query(
-            `SELECT DATE(created_at) as day, COUNT(*) as orders FROM orders WHERE created_at >= ? GROUP BY DATE(created_at)`,
+            `SELECT ${dayExpr} as day, COUNT(*) as orders FROM orders WHERE created_at >= ? AND status NOT IN ('awaiting_payment', 'payment_failed') GROUP BY day`,
             { replacements: [since] }
         );
         const [revenueRows] = await seq.query(
-            `SELECT DATE(created_at) as day, SUM(total_amount) as revenue FROM orders WHERE status='delivered' AND created_at >= ? GROUP BY DATE(created_at)`,
+            `SELECT ${dayExpr} as day, SUM(total_amount) as revenue FROM orders WHERE status='delivered' AND created_at >= ? GROUP BY day`,
             { replacements: [since] }
         );
 
@@ -94,13 +97,10 @@ router.get("/reports/chart", requireRole(['admin','super_admin']), async (req, r
 
         const result = [];
         for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            d.setHours(0, 0, 0, 0);
-            const dayKey = d.toISOString().slice(0, 10);
+            const dayKey = dayKeyOf(i);
             result.push({
                 date: dayKey,
-                label: d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
+                label: new Date(`${dayKey}T00:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
                 orders: ordersMap[dayKey] || 0,
                 revenue: Math.round((revenueMap[dayKey] || 0) * 100) / 100
             });

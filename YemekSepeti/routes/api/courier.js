@@ -161,7 +161,7 @@ router.post("/tasks/:id/accept", async (req, res) => {
         const orderId = parseInt(req.params.id);
         const courierId = req.session.user.id;
             const orderRecord = await Order.findByPk(orderId, {
-                attributes: ['id', 'user_id', 'courier_id', 'status', 'delivery_fee', 'estimated_delivery_time', 'delivery_type'],
+                attributes: ['id', 'user_id', 'seller_id', 'courier_id', 'status', 'delivery_fee', 'estimated_delivery_time', 'delivery_type'],
             include: [
                 { model: Seller, as: 'seller', attributes: ['shop_name'], required: false },
                 { model: Address, as: 'address', attributes: ['district', 'city'], required: false }
@@ -182,6 +182,12 @@ router.post("/tasks/:id/accept", async (req, res) => {
 
         if (orderRecord.status !== 'ready') {
             return res.status(400).json({ success: false, message: "Bu sipariş henüz hazır değil." });
+        }
+
+        // Bir satıcının kadrosundaki kurye yalnızca o satıcının siparişlerini alabilir (liste de böyle filtrelenir)
+        const me = await Courier.findOne({ where: { user_id: courierId }, attributes: ['seller_id'] });
+        if (me && me.seller_id && me.seller_id !== orderRecord.seller_id) {
+            return res.status(403).json({ success: false, message: "Yalnızca bağlı olduğunuz restoranın siparişlerini alabilirsiniz." });
         }
 
         // Aktif görev limiti: kurye aynı anda en fazla 3 sipariş alabilir
@@ -226,7 +232,7 @@ router.post("/tasks/:id/accept", async (req, res) => {
             }, { transaction: t });
 
             await t.commit();
-            
+
             if (global.io) {
                 global.io.emit('order_pool_removed', { orderId: orderId });
                 if (orderRecord.user_id) {
@@ -342,7 +348,7 @@ router.patch("/tasks/:id/location", async (req, res) => {
             }
             return res.status(404).json({ success: false, message: "Görev bulunamadı veya size ait değil." });
         }
-        
+
         try {
             const orderInfo = await Order.findByPk(orderId, { attributes: ['user_id'] });
             if (orderInfo && global.io) {
@@ -353,7 +359,7 @@ router.patch("/tasks/:id/location", async (req, res) => {
                 });
             }
         } catch (emErr) { console.error('Emit err', emErr); }
-        
+
         res.json({ success: true, message: "Konum güncellendi." });
     } catch (error) {
         console.error('LOCATION UPDATE HATA:', error);
@@ -377,20 +383,21 @@ router.put("/tasks/:id/pickup", async (req, res) => {
 
         // Idempotency: zaten teslim alındıysa tekrar güncelleme
         const existingTask = await CourierTask.findOne({
-            where: { order_id: orderId, courier_id: courierId },
+            where: { order_id: orderId, courier_id: courierId, status: { [Op.ne]: 'cancelled' } },
             attributes: ['id', 'status', 'picked_up_at']
         });
         if (existingTask && existingTask.status === 'picked_up') {
             return res.json({ success: true, message: 'Sipariş zaten teslim alınmış olarak işaretlendi.' });
         }
+        // Koşullu: kontrol ile güncelleme arasında iptal edilen sipariş yeniden canlanmamalı
+        const [picked] = await Order.update(
+            { status: 'on_delivery' },
+            { where: { id: orderId, courier_id: courierId, status: { [Op.in]: ['ready', 'on_delivery'] } } }
+        );
+        if (!picked) return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
         await CourierTask.update(
             { status: 'picked_up', picked_up_at: new Date() },
-            { where: { order_id: orderId, courier_id: courierId, status: { [Op.ne]: 'picked_up' } } }
-        );
-        
-        await Order.update(
-            { status: 'on_delivery' },
-            { where: { id: orderId } }
+            { where: { order_id: orderId, courier_id: courierId, status: { [Op.in]: ['assigned', 'on_way'] } } }
         );
 
         try {
@@ -430,11 +437,11 @@ router.put("/tasks/:id/complete", async (req, res) => {
 
         const [completed] = await Order.update({ status: 'delivered', delivered_at: new Date() }, { where: { id: orderId, courier_id: courierId, status: 'on_delivery' } });
         if (!completed) return res.status(409).json({ success: false, message: "Siparişin durumu bu sırada değişti. Sayfayı yenileyin." });
-        const taskRow = await CourierTask.findOne({ where: { order_id: orderId, courier_id: courierId }, attributes: ['id', 'estimated_payout'] });
+        const taskRow = await CourierTask.findOne({ where: { order_id: orderId, courier_id: courierId, status: { [Op.ne]: 'cancelled' } }, attributes: ['id', 'estimated_payout'] });
         if (taskRow) {
             await CourierTask.update(
                 { status: 'delivered', delivered_at: new Date(), actual_payout: taskRow.estimated_payout },
-                { where: { order_id: orderId, courier_id: courierId } }
+                { where: { id: taskRow.id } }
             );
         }
 
@@ -500,101 +507,62 @@ router.put("/tasks/:id/complete", async (req, res) => {
     }
 });
 
-// Satıcıdan otomatik atanan görevi kurye tarafında kabul etme
+// Satıcının atadığı görevi kabul / red. Sipariş satırı kilitlenir ve durumlar kilit altında kontrol edilir:
+// koşulsuz güncelleme, bu sırada iptal edilip parası iade edilmiş siparişi yeniden "yolda"/"hazır" yapıyordu.
+async function respondToAssignment(courierId, taskId, accept) {
+    const ref = await CourierTask.findOne({ where: { id: taskId, courier_id: courierId }, attributes: ['order_id'] });
+    if (!ref) return { status: 404, message: "Görev bulunamadı." };
+    return sequelize.transaction(async (transaction) => {
+        const lock = transaction.LOCK.UPDATE;
+        // Kilit sırası iptal ile aynı: önce sipariş, sonra görev (deadlock olmasın)
+        const order = await Order.findByPk(ref.order_id, { transaction, lock });
+        const task = await CourierTask.findByPk(taskId, { transaction, lock });
+        if (!task || task.status !== 'assigned') return { status: 200, message: "Görev zaten işlenmiş." };
+        if (!order || order.courier_id !== courierId || !['ready', 'on_delivery'].includes(order.status)) {
+            await task.update({ status: 'cancelled' }, { transaction });
+            return { status: 409, message: "Bu sipariş artık aktif değil." };
+        }
+        if (accept) {
+            await task.update({ status: 'on_way' }, { transaction });
+            await order.update({ status: 'on_delivery' }, { transaction });
+        } else {
+            await task.update({ status: 'cancelled' }, { transaction });
+            await order.update({ courier_id: null, status: 'ready' }, { transaction });
+        }
+        return { status: 200, order };
+    });
+}
+
 router.put("/tasks/:id/accept-assigned", async (req, res) => {
     try {
-        const courierId = req.session.user.id;
-        const taskId = parseInt(req.params.id);
+        const taskId = parseInt(req.params.id, 10);
         if (!taskId) return res.status(400).json({ success: false, message: "Geçersiz görev ID." });
-
-        const task = await CourierTask.findOne({
-            where: { id: taskId, courier_id: courierId },
-            attributes: ['id', 'status', 'order_id']
-        });
-        if (!task) return res.status(404).json({ success: false, message: "Görev bulunamadı." });
-
-        if (task.status !== 'assigned') {
-            return res.json({ success: true, message: "Görev zaten işlenmiş." });
+        const { status, message, order } = await respondToAssignment(req.session.user.id, taskId, true);
+        if (order && global.io) {
+            global.io.to(`buyer-${order.user_id}`).emit('order_status_updated', {
+                orderId: order.id,
+                status: 'on_delivery',
+                orderNumber: order.order_number,
+                message: 'Kurye siparişinizi almak için yola çıktı.'
+            });
         }
-
-        await CourierTask.update(
-            { status: 'on_way' },
-            { where: { id: taskId, courier_id: courierId } }
-        );
-
-        // Kurye görevi kabul etti → sipariş "on_delivery" statüsüne geçer
-        // (ready'den pickup'a kadar on_delivery olmalı ki alıcı "yolda" görsün)
-        await Order.update(
-            { status: 'on_delivery' },
-            { where: { id: task.order_id } }
-        );
-
-        try {
-            const orderInfo = await Order.findByPk(task.order_id, { attributes: ['user_id', 'order_number'] });
-            if (orderInfo && global.io) {
-                global.io.to(`buyer-${orderInfo.user_id}`).emit('order_status_updated', {
-                    orderId: task.order_id,
-                    status: 'on_delivery',
-                    orderNumber: orderInfo.order_number,
-                    message: 'Kurye siparişinizi almak için yola çıktı.'
-                });
-            }
-        } catch(e) {}
-
-        return res.json({ success: true, message: "Görev kabul edildi." });
+        return res.status(status).json({ success: status === 200, message: message || "Görev kabul edildi." });
     } catch (error) {
+        console.error('ACCEPT-ASSIGNED HATA:', error);
         return res.status(500).json({ success: false, message: "Görev kabul edilirken hata oluştu." });
     }
 });
 
-// Satıcıdan otomatik atanan görevi kurye tarafında reddetme ve başka kuryeye atama
 router.put("/tasks/:id/reject-assigned", async (req, res) => {
     try {
-        const courierId = req.session.user.id;
-        const taskId = parseInt(req.params.id);
+        const taskId = parseInt(req.params.id, 10);
         if (!taskId) return res.status(400).json({ success: false, message: "Geçersiz görev ID." });
-
-        const task = await CourierTask.findOne({
-            where: { id: taskId, courier_id: courierId },
-            attributes: ['id', 'order_id', 'status']
-        });
-        if (!task) return res.status(404).json({ success: false, message: "Görev bulunamadı." });
-
-        if (task.status !== 'assigned') {
-            return res.json({ success: true, message: "Görev zaten işlenmiş." });
-        }
-
-        const order = await Order.findByPk(task.order_id, {
-            attributes: ['id', 'seller_id', 'user_id', 'delivery_fee', 'status', 'address_id'],
-            include: [
-                { model: Seller, as: 'seller', attributes: ['shop_name'], required: false },
-                { model: Address, as: 'address', attributes: ['district', 'city'], required: false }
-            ]
-        });
-        if (!order) {
-            await CourierTask.update(
-                { status: 'cancelled' },
-                { where: { id: taskId, courier_id: courierId } }
-            );
-            return res.status(404).json({ success: false, message: "Sipariş bulunamadı." });
-        }
-
-        // Mevcut kuryeyi siparişten düşür
-        await Order.update(
-            { courier_id: null, status: 'ready' },
-            { where: { id: order.id } }
-        );
-        await CourierTask.update(
-            { status: 'cancelled' },
-            { where: { id: taskId, courier_id: courierId } }
-        );
-
-        // Diğer kuryeler için havuza geri ekle
-        if (global.io) {
+        const { status, message, order } = await respondToAssignment(req.session.user.id, taskId, false);
+        if (order && global.io) {
             global.io.emit('order_pool_added', { orderId: order.id });
+            global.io.to(`buyer-${order.user_id}`).emit('order_status_updated', { orderId: order.id, status: 'ready', orderNumber: order.order_number });
         }
-
-        return res.json({ success: true, message: "Görev reddedildi. Sipariş tekrar havuza alındı." });
+        return res.status(status).json({ success: status === 200, message: message || "Görev reddedildi. Sipariş tekrar havuza alındı." });
     } catch (error) {
         console.error('REJECT-ASSIGNED HATA:', error);
         return res.status(500).json({ success: false, message: "Görev reddedilirken hata oluştu." });
@@ -604,8 +572,9 @@ router.put("/tasks/:id/reject-assigned", async (req, res) => {
 router.get("/tasks/history", async (req, res) => {
     try {
         const courierId = req.session.user.id;
-        const { page = 1, limit = 20 } = req.query;
-        const offset = (parseInt(page) - 1) * parseInt(limit);
+        const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), 100000);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+        const offset = (page - 1) * limit;
 
         if (!courierId) return res.status(400).json({ success: false, message: "Kurye ID bulunamadı." });
 
@@ -619,8 +588,9 @@ router.get("/tasks/history", async (req, res) => {
             ],
             attributes: ['id', 'order_number', 'total_amount', 'delivery_fee', 'status', 'created_at'],
             order: [['created_at', 'DESC']],
-            limit: parseInt(limit) || 20,
-            offset: offset || 0
+            limit,
+            offset,
+            distinct: true
         });
 
         // Sıralama DB'de ORDER BY ile yapılıyor — JS sort kaldırıldı (sayfalama bozuluyordu)
@@ -652,10 +622,10 @@ router.get("/tasks/history", async (req, res) => {
             success: true,
             tasks: formattedTasks,
             pagination: {
-                page: parseInt(page),
-                limit: parseInt(limit),
+                page,
+                limit,
                 total: result.count,
-                totalPages: Math.ceil(result.count / parseInt(limit))
+                totalPages: Math.ceil(result.count / limit)
             },
             message: formattedTasks.length === 0 ? "Henüz teslimat geçmişi bulunmamaktadır." : null
         });
@@ -911,7 +881,7 @@ router.put("/location", async (req, res) => {
     try {
         const courierId = req.session.user.id;
         if (!courierId) return res.status(401).json({ success: false, message: "Oturum bulunamadı." });
-        
+
         const lat = parseFloat(req.body && req.body.latitude);
         const lng = parseFloat(req.body && req.body.longitude);
         if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
@@ -936,7 +906,7 @@ router.get("/reports/shops", async (req, res) => {
         // courier_tasks.courier_id, couriers.id değil users.id'yi referans alır (bkz. models/index.js:
         // User.hasMany(CourierTask, {foreignKey: 'courier_id'})) — bu yüzden courier.id yerine userId kullanılmalı.
         const replacements = { courierId: userId };
-        
+
         if (req.query.startDate && req.query.endDate) {
             dateFilter = "AND t.created_at BETWEEN :startDate AND :endDate";
             replacements.startDate = req.query.startDate + " 00:00:00";

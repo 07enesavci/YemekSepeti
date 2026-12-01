@@ -16,7 +16,9 @@ const { authLimiter, strictLimiter, verifyCodeLimiter, uploadLimiter } = require
 const { submitDocumentsJsonValidation, handleValidationErrors: handleValidate } = require('../../middleware/validate');
 const { getDomainType, roleAllowedOnDomain } = require('../../middleware/auth');
 const { isGoogleOAuthConfigured } = require('../../config/google-oauth');
-const { regenerateSession } = require('../../lib/sessionHelper');
+const { regenerateSession, destroyUserSessions } = require('../../lib/sessionHelper');
+const externalUrls = require('../../lib/externalUrls');
+const { removeMerchantDocument } = require('../../lib/uploadFiles');
 
 // --- MAGIC BYTES KONTROLÜ (Belge yüklemeleri için) ---
 // İzin verilen belge türlerinin magic bytes imzaları (PDF, JPG, PNG)
@@ -234,11 +236,9 @@ async function verifyCode(email, code, type) {
     const dbCode = await EmailVerificationCode.findOne({
         where: { email: email, code: normalizedCode, type: type, used: false, expires_at: { [Op.gt]: new Date() } }
     });
-    if (dbCode) {
-        await dbCode.update({ used: true });
-        return true;
-    }
-    return false;
+    if (!dbCode) return false;
+    const [claimed] = await EmailVerificationCode.update({ used: true }, { where: { id: dbCode.id, used: false } });
+    return claimed === 1;
 }
 
 function handleValidationErrors(req, res, next) {
@@ -380,8 +380,11 @@ router.get('/google/callback', async (req, res) => {
             return res.redirect(fallbackWithError('invalid_state'));
         }
 
-        const intent = parsedState.intent === 'register' ? 'register' : 'login';
-        const portal = parsedState.portal === 'partner' ? 'partner' : 'buyer';
+        // state tek kullanımlık. intent/portal istemcinin düzenleyebildiği state'ten değil, OTURUMDAN okunur;
+        // aksi halde portal "partner" yapılarak alıcı domaininde satıcı oturumu açılabiliyordu.
+        clearGoogleOAuthSession(req);
+        const intent = sessionState.intent === 'register' ? 'register' : 'login';
+        const portal = sessionState.portal === 'partner' ? 'partner' : 'buyer';
         const oauthConfig = getGoogleOAuthConfig(req);
         const redirectWithIntentError = (errorCode) => `/${intent}?googleError=${encodeURIComponent(errorCode)}`;
 
@@ -395,7 +398,7 @@ router.get('/google/callback', async (req, res) => {
             return res.redirect('/login?googleError=not_configured');
         }
 
-        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        const tokenResponse = await fetch(externalUrls.googleToken, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -420,7 +423,7 @@ router.get('/google/callback', async (req, res) => {
             return res.redirect(redirectWithIntentError('token_missing'));
         }
 
-        const profileResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        const profileResponse = await fetch(externalUrls.googleUserinfo, {
             headers: {
                 Authorization: `Bearer ${tokenData.access_token}`
             }
@@ -436,6 +439,11 @@ router.get('/google/callback', async (req, res) => {
         if (!email) {
             clearGoogleOAuthSession(req);
             return res.redirect(redirectWithIntentError('email_missing'));
+        }
+
+        // Doğrulanmamış Google e-postası başkasına ait olabilir: hesaba bağlanamaz, hesap açamaz
+        if (profileData.email_verified !== true && profileData.email_verified !== 'true') {
+            return res.redirect(redirectWithIntentError('email_not_verified'));
         }
 
         let user = await User.findOne({ where: { email } });
@@ -770,6 +778,7 @@ router.post("/submit-documents", uploadLimiter, requireDocumentUploader, (req, r
 
         return res.status(403).json({ success: false, message: "Bu işlem sadece satıcı veya kurye için geçerlidir." });
     } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') return res.status(400).json({ success: false, message: "Belgeler zaten gönderildi." });
         console.error("[submit-documents] Hata:", error.message, error.stack);
         res.status(500).json({ success: false, message: "Belgeler yüklenemedi." });
     }
@@ -791,6 +800,17 @@ function saveBase64ToFile(fieldName, dataUrlOrBase64, destDir) {
 }
 
 router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, submitDocumentsJsonValidation, handleValidate, async (req, res) => {
+    const addr = (req.body && req.body.address) || {};
+    if (typeof addr !== 'object' || ['city', 'district', 'neighborhood', 'full_address'].some((k) => addr[k] != null && typeof addr[k] !== 'string')) {
+        return res.status(400).json({ success: false, message: "Geçersiz adres bilgisi." });
+    }
+    // Başarısız her yanıtta yazılan belgeleri diskte bırakma
+    const written = [];
+    const origStatus = res.status.bind(res);
+    res.status = (code) => {
+        if (code >= 400) written.splice(0).forEach(removeMerchantDocument);
+        return origStatus(code);
+    };
     try {
         const role = req.session.user.role;
         const userId = req.session.user.id;
@@ -801,13 +821,10 @@ router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, su
             : ['idCard', 'driverLicense'];
         for (const name of fieldNames) {
             const webPath = saveBase64ToFile(name, docs[name], docsUploadDir);
-            if (webPath) saved[name] = webPath;
+            if (webPath) { saved[name] = webPath; written.push(webPath); }
         }
         const missing = fieldNames.filter(function(n) { return !saved[n]; });
         if (missing.length > 0) {
-            for (const webPath of Object.values(saved)) {
-                try { fs.unlinkSync(path.join(docsUploadDir, path.basename(webPath))); } catch (_) {}
-            }
             return res.status(400).json({ success: false, message: "Eksik veya geçersiz belge (yalnızca PDF/JPG/PNG): " + missing.join(', ') });
         }
         if (role === 'seller') {
@@ -817,7 +834,6 @@ router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, su
             if (!user) return res.status(404).json({ success: false, message: "Kullanıcı bulunamadı." });
 
             // Adres bilgisi
-            const addr = (req.body && req.body.address) || {};
             const addrCity = (addr.city || '').trim();
             const addrDistrict = (addr.district || '').trim();
             const addrNeighborhood = (addr.neighborhood || '').trim();
@@ -872,6 +888,7 @@ router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, su
         }
         return res.status(403).json({ success: false, message: "Bu işlem sadece satıcı veya kurye için geçerlidir." });
     } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') return res.status(400).json({ success: false, message: "Belgeler zaten gönderildi." });
         console.error("[submit-documents-json] Hata:", error.message, error.stack);
         res.status(500).json({ success: false, message: "Belgeler yüklenemedi." });
     }
@@ -880,6 +897,7 @@ router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, su
 // Şifre sıfırlama linkinin geçerlilik süresi (dakika). Kısa tutulur ki e-postaya
 // sonradan erişen biri hesabı ele geçiremesin. Tek kaynak — hem DB expiry hem e-posta metni bunu kullanır.
 const PASSWORD_RESET_TTL_MINUTES = 15;
+const isResetToken = (t) => typeof t === 'string' && /^[a-f0-9]{64}$/.test(t);
 
 // Şifre Sıfırlama - Link Gönder (DB tabanlı tek kullanımlık token, süreli)
 // Rate limit: strictLimiter (dakikada 5 deneme)
@@ -952,7 +970,7 @@ router.post("/forgot-password", strictLimiter, async (req, res) => {
 router.post("/reset-password/validate", strictLimiter, async (req, res) => {
     try {
         const { token, email } = req.body;
-        if (!token || !email) {
+        if (!isResetToken(token) || typeof email !== 'string') {
             return res.json({ success: true, valid: false });
         }
         const normalizedEmail = String(email).trim().toLowerCase();
@@ -986,6 +1004,9 @@ router.post("/reset-password", strictLimiter, async (req, res) => {
         if (!token || !email || !password) {
             return res.status(400).json({ success: false, message: "Gerekli bilgiler eksik." });
         }
+        if (!isResetToken(token) || typeof email !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({ success: false, message: "Geçersiz veya süresi dolmuş bağlantı. Lütfen yeni sıfırlama isteği yapın." });
+        }
         const pwCheck = validatePassword(password);
         if (!pwCheck.ok) {
             return res.status(400).json({ success: false, message: pwCheck.message });
@@ -1014,21 +1035,15 @@ router.post("/reset-password", strictLimiter, async (req, res) => {
         }
 
         const hashedPassword = await hashPassword(password);
+        // Önce token'ı koşullu olarak tüket: aynı bağlantı eşzamanlı iki istekte iki kez kullanılamaz
+        const [claimed] = await EmailVerificationCode.update({ used: true }, { where: { id: resetRecord.id, used: false } });
+        if (!claimed) {
+            return res.status(400).json({ success: false, message: "Geçersiz veya süresi dolmuş bağlantı. Lütfen yeni sıfırlama isteği yapın." });
+        }
         await user.update({ password: hashedPassword });
 
-        // Kullanıldı olarak işaretle (tek kullanım)
-        await resetRecord.update({ used: true });
-
         // Şifre değiştikten sonra kullanıcıya ait tüm aktif oturumları sonlandır
-        try {
-            const { sequelize: seqInst } = require('../../models');
-            await seqInst.query(
-                "DELETE FROM sessions WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.user.id')) = ?",
-                { replacements: [String(user.id)] }
-            );
-        } catch (sessionCleanErr) {
-            // Session store temizleme başarısız olsa bile devam et (kritik değil)
-        }
+        await destroyUserSessions(user.id);
 
         // Rolüne göre doğru giriş sayfasına yönlendir (satıcı/kurye → partner paneli, admin → admin paneli)
         res.json({

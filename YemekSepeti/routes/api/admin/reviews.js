@@ -25,7 +25,7 @@ router.get("/review-deletion-requests", async (req, res) => {
         res.json({ success: true, requests: rows });
     } catch (err) {
         console.error("Admin review deletion requests error:", err);
-        res.status(500).json({ success: false, message: "Veriler alınamadı.", _debug: err.message });
+        res.status(500).json({ success: false, message: "Veriler alınamadı." });
     }
 });
 

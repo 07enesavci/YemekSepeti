@@ -11,6 +11,7 @@ const { sendCourierApprovalEmail, sendCourierRejectionEmail } = require("../../.
 const { exportLimiter } = require("../../../middleware/security");
 const { MAX_EXPORT_ROWS, parseExportDateRange, writeReport } = require("../../../lib/excelExport");
 const { buildCourierReport } = require("../../../lib/reportBuilders");
+const { rejectApplication } = require("../../../lib/merchantApplication");
 const router = express.Router();
 
 const { ADMIN_ROLES } = require('./roles');
@@ -55,19 +56,15 @@ router.post("/reject-courier/:id", requireRole(['admin','super_admin']), async (
     try {
         const courier = await Courier.findByPk(req.params.id);
         if (!courier) return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
-        const user = await User.findByPk(courier.user_id);
-        if (user && user.email) await sendCourierRejectionEmail(user.email).catch(err => console.error('Red e-postası gönderilemedi:', err));
         const userId = courier.user_id;
+        const user = await User.findByPk(userId);
+        const blocked = await rejectApplication({ record: courier, userId, role: 'courier', orderWhere: { courier_id: userId }, documents: [courier.id_card, courier.driver_license] });
+        if (blocked) return res.status(409).json({ success: false, message: blocked });
+        if (user && user.email) await sendCourierRejectionEmail(user.email).catch(err => console.error('Red e-postası gönderilemedi:', err));
         if (global.io) {
             global.io.to(`user-${userId}`).emit('account_rejected', {
                 message: 'Kurye başvurunuz reddedildi. Destek ile iletişime geçebilirsiniz.'
             });
-        }
-        await courier.destroy();
-        // Kullanıcıyı sadece başka bir rolü yoksa sil (buyer rollü de olmadığından emin ol)
-        const userCheck = await User.findByPk(userId, { attributes: ['id', 'role'] });
-        if (userCheck && userCheck.role === 'courier') {
-            await User.destroy({ where: { id: userId } });
         }
         if (global.io) global.io.to('admin').emit('admin_couriers_updated', {});
         res.json({ success: true, message: "Kurye başvurusu reddedildi ve sistemden silindi." });
@@ -108,7 +105,7 @@ router.get("/all-couriers", requireRole(['admin','super_admin','support']), asyn
         }
 
         if (vehicleType && vehicleType !== 'all') {
-            sql += ` AND c.vehicle_type = ?`;
+            sql += ` AND u.vehicle_type = ?`;
             replacements.push(vehicleType);
         }
 
