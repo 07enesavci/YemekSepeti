@@ -149,7 +149,7 @@ async function quoteOrder({ userId, cart, address, deliveryType, couponCode }) {
     const addressId = await resolveAddressId(userId, address, finalDeliveryType);
 
     const seller = await Seller.findByPk(sellerId, {
-        attributes: ['id', 'delivery_fee', 'is_active', 'is_open', 'pickup_enabled', 'opening_hours', 'location', 'latitude', 'longitude',
+        attributes: ['id', 'delivery_fee', 'min_order_amount', 'is_active', 'is_open', 'pickup_enabled', 'opening_hours', 'location', 'latitude', 'longitude',
             'cargo_pricing_mode', 'cargo_fee', 'cargo_free_threshold', 'cargo_fee_per_100km', 'cargo_regions', 'cargo_max_distance_km', 'cargo_fee_per_desi']
     });
     if (!seller) throw new OrderError(400, 'Satıcı bilgisi bulunamadı.');
@@ -183,6 +183,15 @@ async function quoteOrder({ userId, cart, address, deliveryType, couponCode }) {
     });
     subtotal = round2(subtotal);
     totalDesi = round2(totalDesi);
+
+    // Minimum sipariş: yalnızca adrese teslimde, indirim ve teslimat ücreti hariç ürün ara toplamına uygulanır.
+    // Eskiden yalnızca vitrinde gösteriliyordu; istemci atlatılarak altında sipariş verilebiliyordu.
+    if (finalDeliveryType === 'delivery') {
+        const minOrder = parseFloat(seller.min_order_amount);
+        if (Number.isFinite(minOrder) && minOrder > 0 && subtotal < minOrder) {
+            throw new OrderError(400, `Bu restoranın minimum sipariş tutarı ${minOrder.toFixed(2)} TL. Sepetinizdeki ürün tutarı ${subtotal.toFixed(2)} TL.`);
+        }
+    }
 
     let deliveryFee;
     if (finalDeliveryType === 'pickup') {

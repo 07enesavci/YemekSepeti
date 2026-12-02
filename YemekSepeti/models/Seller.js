@@ -67,9 +67,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.DECIMAL(10, 2),
             defaultValue: 15.00
         },
+        // Adrese teslim siparişlerde ürün ara toplamı alt sınırı; 0 = sınır yok (bkz. migration 006)
         min_order_amount: {
             type: DataTypes.DECIMAL(10, 2),
-            defaultValue: 50.00
+            defaultValue: 0.00
         },
         // --- TESLİMAT YARICAPI ---
         delivery_radius_km: {

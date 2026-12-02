@@ -9,6 +9,7 @@ const { getCityCoordinates } = require('../data/turkey-coordinates');
 const { normalizeRegions } = require('./cargoGeo');
 const { removeSellerImage, isAllowedSellerImage } = require('./uploadFiles');
 const { sendVerificationCode } = require('../config/email');
+const { numOr } = require('./numbers');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const flag = (v) => v === true || v === 1 || v === '1';
@@ -20,6 +21,13 @@ const count = (v) => {
     const n = parseInt(v, 10);
     return Number.isNaN(n) || n < 0 ? 0 : n;
 };
+
+/** Satıcının belirlediği tutar: 0 geçerlidir (ücretsiz teslimat / sınır yok); boş, negatif veya üst sınır üstü 400 */
+function amount(value, label, max) {
+    const n = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+    if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpError(400, `${label} 0 ile ${max} TL arasında olmalıdır.`);
+    return Math.round(n * 100) / 100;
+}
 
 function text(value, label, max) {
     if (value !== null && typeof value !== 'string') throw new HttpError(400, `Geçersiz ${label}.`);
@@ -51,6 +59,8 @@ function sellerChanges(body) {
         const coords = getCityCoordinates(body.location);
         if (coords) Object.assign(c, { latitude: coords.lat, longitude: coords.lng });
     }
+    if (body.deliveryFee !== undefined) c.delivery_fee = amount(body.deliveryFee, 'Teslimat ücreti', 1000);
+    if (body.minOrderAmount !== undefined) c.min_order_amount = amount(body.minOrderAmount, 'Minimum sipariş tutarı', 10000);
     if (body.deliveryRadiusKm !== undefined) c.delivery_radius_km = count(body.deliveryRadiusKm);
     if (body.pickupEnabled !== undefined) c.pickup_enabled = flag(body.pickupEnabled);
     if (body.uzakMesafeEnabled !== undefined) c.uzak_mesafe_enabled = flag(body.uzakMesafeEnabled);
@@ -138,6 +148,8 @@ async function getProfile(userId) {
         workingHours: hours === null || hours === undefined || hours === '' ? '' : parseJson(hours, hours),
         logoUrl: s.logo_url || null,
         bannerUrl: s.banner_url || null,
+        deliveryFee: numOr(s.delivery_fee, 15),
+        minOrderAmount: numOr(s.min_order_amount, 0),
         deliveryRadiusKm: parseInt(s.delivery_radius_km, 10) || 0,
         pickupEnabled: !!s.pickup_enabled,
         uzakMesafeEnabled: s.uzak_mesafe_enabled ? 1 : 0,

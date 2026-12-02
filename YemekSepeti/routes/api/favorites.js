@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
                 rating: parseFloat(s.rating) || 0,
                 imageUrl: s.logo_url || null,
                 deliveryFee: numOr(s.delivery_fee, 15),
-                minOrderAmount: numOr(s.min_order_amount, 50),
+                minOrderAmount: numOr(s.min_order_amount, 0),
                 totalReviews: parseInt(s.total_reviews) || 0
             };
         });

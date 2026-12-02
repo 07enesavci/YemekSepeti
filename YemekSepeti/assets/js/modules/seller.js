@@ -1224,6 +1224,11 @@ async function loadProfilePage() {
             }
         }
         
+        const deliveryFeeInput = document.getElementById('shop-delivery-fee');
+        if (deliveryFeeInput) deliveryFeeInput.value = profile.deliveryFee != null ? profile.deliveryFee : '';
+        const minOrderInput = document.getElementById('shop-min-order');
+        if (minOrderInput) minOrderInput.value = profile.minOrderAmount != null ? profile.minOrderAmount : 0;
+
         if (radiusSlider) {
             radiusSlider.value = profile.deliveryRadiusKm || 0;
             const pickupCb = document.getElementById('pickup-enabled');
@@ -1380,6 +1385,11 @@ async function loadProfilePage() {
                     pickupEnabled: pickupCb ? pickupCb.checked : true,
                     uzakMesafeEnabled: uzakMesafeCb ? uzakMesafeCb.checked : false
                 };
+                // Teslimat ücreti / minimum sipariş: boş bırakılırsa gönderilmez (mevcut değer korunur); 0 geçerlidir
+                const deliveryFeeEl = document.getElementById('shop-delivery-fee');
+                if (deliveryFeeEl && deliveryFeeEl.value.trim() !== '') profileData.deliveryFee = deliveryFeeEl.value.trim();
+                const minOrderEl = document.getElementById('shop-min-order');
+                if (minOrderEl && minOrderEl.value.trim() !== '') profileData.minOrderAmount = minOrderEl.value.trim();
 
                 // Kargo ücret ayarları
                 const cargoModeEl = document.getElementById('cargo-pricing-mode');

@@ -90,6 +90,12 @@ async function session(domain, user) {
         if (/\b(L|Chart|gsap) is not defined|\b(L|Chart|gsap)\b.*undefined/.test(e.message)) return;
         // WebKit'te dış ağ açık: dış servisin (harita/geocoding) reddettiği istek, kod yakalasa da pageerror olarak gelir
         if (/due to access control checks/.test(e.message) && !/localhost/.test(e.message)) return;
+        // WebKit, gezinme sırasında iptal edilen (kodun yakaladığı) fetch'i de bu mesajla bildirir. Aynı origin'e
+        // giden istekte gerçek CORS hatası olamaz; farklı alt alan adına giden istekler raporlanmaya devam eder.
+        if (/due to access control checks/.test(e.message)) {
+            const m = /([\w.-]+:\d+)\//.exec(e.message);
+            try { if (m && m[1] === new URL(page.url()).host) return; } catch (_) {}
+        }
         problems.push(`JS hatası: ${e.message}`);
     });
     page.on('console', (m) => {
