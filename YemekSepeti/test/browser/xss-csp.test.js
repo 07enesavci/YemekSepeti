@@ -110,9 +110,23 @@ const SAFE_CLICK = /detay|görüntüle|belge|incele|düzenle|istatistik|geçmiş
 // "Bildirimleri Aç" tarayıcı izin istemi açar (WebKit'te yanıtsız kalır); XSS yüzeyi değil
 const UNSAFE_CLICK = /sil|iptal|onayla|reddet|çıkış|gönder|kaydet|kapat|ödendi|indir|excel|uzat|askı|teslim|kabul|bildirimleri aç/i;
 
+// Bir tıklamanın gecikmeli yönlendirmesi page.goto ile çakışabilir ("interrupted" / ERR_ABORTED /
+// NS_BINDING_ABORTED). Yalnızca bu gezinme kesintilerinde yeniden dene; diğer hatalar aynen fırlar.
+const NAV_RACE = /interrupted by another navigation|ERR_ABORTED|NS_BINDING_ABORTED|frame was detached|context was destroyed|Navigation .* is interrupted/i;
+async function gotoStable(page, url) {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await page.goto(url, { waitUntil: 'load' });
+        } catch (e) {
+            if (attempt >= 3 || !NAV_RACE.test(e.message)) throw e;
+            await page.waitForLoadState('load').catch(() => {});
+        }
+    }
+}
+
 async function visit(s, domain, path) {
     const before = s.problems.length;
-    await s.page.goto(origin(domain) + path, { waitUntil: 'load' });
+    await gotoStable(s.page, origin(domain) + path);
     await s.page.waitForTimeout(500);
     const found = new Set();
     const scan = async (where) => {
@@ -134,7 +148,7 @@ async function visit(s, domain, path) {
         if (UNSAFE_CLICK.test(label) || /delete|remove|approve|reject|logout|save|submit/i.test(label)) continue;
         await el.evaluate((n) => n.click()).catch(() => {});
         await s.page.waitForTimeout(60);
-        if (new URL(s.page.url()).pathname !== path.split('?')[0]) { await s.page.goto(origin(domain) + path, { waitUntil: 'load' }); await s.page.waitForTimeout(200); continue; }
+        if (new URL(s.page.url()).pathname !== path.split('?')[0]) { await gotoStable(s.page, origin(domain) + path); await s.page.waitForTimeout(200); continue; }
         await scan(`tık "${label.trim().replace(/\s+/g, ' ').slice(0, 30)}"`);
     }
     return { xss: [...found], problems: s.problems.slice(before) };
@@ -161,6 +175,18 @@ describe('tarayıcı: XSS ve CSP', { timeout: 600000 }, () => {
         await crawl('buyer', null, ['/', '/login', '/register', '/forgot-password', '/reset-password?token=x&email=x', '/about', '/contact', '/terms', `/buyer/seller-profile/${D.seller.sellerId}`,
             `/login?redirect=${encodeURIComponent(P)}&googleError=${encodeURIComponent(P)}`, `/?q=${encodeURIComponent(P)}`, '/yok-sayfa']);
         await crawl('partner', null, ['/', '/login', '/register']);
+        await crawl('buyer', null, ['/auth/google-coming-soon', `/auth/google-coming-soon?intent=register&x=${encodeURIComponent(P)}`]);
+    });
+    test('bekleme, belge yükleme ve ID\'siz panel sayfaları', async (t) => {
+        if (skip) return t.skip('tarayıcı yok');
+        await crawl('partner', D.pendingSeller, ['/seller/pending-approval']);
+        await crawl('partner', D.pendingCourier, ['/courier/pending-approval']);
+        const noShop = await F.createUser({ role: 'seller', fullname: P });
+        await crawl('partner', noShop, ['/seller/pending-approval', '/register/documents']);
+        const noCourier = await F.createUser({ role: 'courier', fullname: P });
+        await crawl('partner', noCourier, ['/register/documents']);
+        await crawl('partner', D.seller, ['dashboard', 'orders', 'menu', 'earnings', 'profile', 'coupons', 'uzak-mesafe', 'own-couriers', 'reviews', 'feedback'].map((p) => `/seller/${p}`));
+        await crawl('buyer', D.buyer, [`/buyer/${D.buyer.id}/profile`]);
     });
     test('alıcı paneli', async (t) => {
         if (skip) return t.skip('tarayıcı yok');

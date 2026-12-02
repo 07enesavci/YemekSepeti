@@ -5,6 +5,7 @@ const express = require("express");
 const { User, Order, Seller, Address, CourierTask, OrderItem, Courier } = require("../../../models");
 const { Op } = require("sequelize");
 const { sequelize } = require("../../../config/sequelize");
+const { numOr } = require("../../../lib/numbers");
 const { createNotification } = require("../../../lib/notificationHelper");
 const { sendInvoiceEmail } = require("../../../config/email");
 const router = express.Router();
@@ -73,7 +74,8 @@ router.post("/tasks/:id/accept", async (req, res) => {
             const deliveryLoc = orderRecord.address
                 ? `${orderRecord.address.district || ''}, ${orderRecord.address.city || ''}`.replace(/^,\s*|,\s*$/g, '')
                 : '';
-            const estimatedPayout = parseFloat(orderRecord.delivery_fee) || 25.00;
+            // Kurye ödemesi siparişte tahsil edilen teslimat ücretidir (ücretsiz teslimatta 0)
+            const estimatedPayout = numOr(orderRecord.delivery_fee, 0);
 
             await CourierTask.create({
                 order_id: orderId,

@@ -322,7 +322,10 @@ describe('cüzdandan para çekme', () => {
             assert.equal((await cl.get('/api/admin/withdrawals')).status, 403);
             assert.equal((await cl.post(`/api/admin/withdrawals/${id}/pay`, { reference: 'x' })).status, 403);
         }
-        assert.equal((await support.get('/admin/withdrawals')).status, 403);
+        // Sayfa isteği: ham JSON 403 yerine kendi paneline yönlendirilir
+        const page = await support.get('/admin/withdrawals');
+        assert.equal(page.status, 302);
+        assert.equal(page.headers.location, '/admin/users');
         assert.equal((await admin.get('/admin/withdrawals')).status, 200);
         assert.equal((await new Client().get('/api/buyer/wallet/withdrawals')).status, 401);
     });

@@ -3,6 +3,7 @@ const router = express.Router();
 const { Seller } = require("../../models");
 const { idParam, optionalLimit, handleValidationErrors } = require("../../middleware/validate");
 const { getCityCoordinates, haversineDistance } = require("../../data/turkey-coordinates");
+const { numOr } = require("../../lib/numbers");
 
 router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
     try {
@@ -82,8 +83,8 @@ router.get("/", optionalLimit, handleValidationErrors, async (req, res) => {
                 imageUrl,
                 bannerUrl,
                 description: seller.description || "",
-                deliveryFee: parseFloat(seller.delivery_fee) || 15.00,
-                minOrderAmount: parseFloat(seller.min_order_amount) || 50.00,
+                deliveryFee: numOr(seller.delivery_fee, 15),
+                minOrderAmount: numOr(seller.min_order_amount, 50),
                 totalReviews: parseInt(seller.total_reviews) || 0,
                 isOpen: seller.is_open !== false && seller.is_open !== 0,
                 pickupEnabled: seller.pickup_enabled !== false && seller.pickup_enabled !== 0,
@@ -200,8 +201,8 @@ router.get("/:id", idParam, handleValidationErrors, async (req, res) => {
             imageUrl,
             bannerUrl,
             description: seller.description || "",
-            deliveryFee: parseFloat(seller.delivery_fee) || 15.00,
-            minOrderAmount: parseFloat(seller.min_order_amount) || 50.00,
+            deliveryFee: numOr(seller.delivery_fee, 15),
+            minOrderAmount: numOr(seller.min_order_amount, 50),
             totalReviews: parseInt(seller.total_reviews) || 0,
             isOpen: seller.is_open !== false && seller.is_open !== 0,
             pickupEnabled: seller.pickup_enabled !== false && seller.pickup_enabled !== 0,

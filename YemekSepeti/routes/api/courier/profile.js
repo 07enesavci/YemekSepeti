@@ -89,12 +89,6 @@ router.get("/profile", async (req, res) => {
     }
 });
 
-router.options("/profile", (req, res) => {
-    res.header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
-    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.sendStatus(200);
-});
-
 router.put("/location", async (req, res) => {
     try {
         const courierId = req.session.user.id;

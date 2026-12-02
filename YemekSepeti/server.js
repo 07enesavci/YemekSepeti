@@ -145,7 +145,7 @@ try {
             res.header("Access-Control-Allow-Credentials", "true");
             res.header("Vary", "Origin");
         }
-        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
         res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-CSRF-Token");
         if (req.method === "OPTIONS") return res.sendStatus(200);
         next();
@@ -159,8 +159,14 @@ try {
     //   express-validator sanitizer'ları üzerine yazamaz (değişiklik sessizce kaybolur).
     //   İstek başına bir kez ayrıştırıp yazılabilir bir özellik yapıyoruz.
     // - Gövdesiz isteklerde req.body artık undefined (Express 4'te {}); route'lar {} varsayıyor.
+    // - HTTP parametre kirliliği: tekrarlanan parametre (?location=a&location=b) dizi gelir; hiçbir route
+    //   dizi beklemiyor ve string metotları (toLowerCase/trim) 500'e düşüyordu. Son değer kullanılır.
     app.use((req, _res, next) => {
-        Object.defineProperty(req, 'query', { value: req.query, writable: true, configurable: true, enumerable: true });
+        const query = req.query;
+        for (const k of Object.keys(query)) {
+            if (Array.isArray(query[k])) query[k] = query[k][query[k].length - 1];
+        }
+        Object.defineProperty(req, 'query', { value: query, writable: true, configurable: true, enumerable: true });
         if (req.body === undefined) req.body = {};
         next();
     });
@@ -482,6 +488,8 @@ try {
                 p === '/favicon.svg';
 
             if (isLoginPage || isStaticAsset) return next();
+            // Partner kök adresi: giriş/kayıt yönlendiren "Partner portalı" karşılama sayfası (girişsiz görülür)
+            if (domainType === 'partner' && p === '/') return next();
             if (domainType === 'partner' && (isRegisterPage || isAuthApi || isPasswordResetPage)) return next();
             if (domainType === 'admin' && isAuthApi) {
                 // Admin domainde kayıt endpointleri kapalı; sadece login/logout/me izinli.
@@ -750,7 +758,7 @@ try {
     app.get("/seller/uzak-mesafe", requireRole('seller'), requireSellerApproved, (req, res) => res.render("seller/uzak-mesafe", { title: "Uzak Mesafe Kargo Menüsü", pageCss: "seller-menu.css", pageJs: "seller.js" }));
     app.get("/seller/own-couriers", requireRole('seller'), requireSellerApproved, (req, res) => res.render("seller/own-couriers", { title: "Kurye Yönetimi", pageCss: "seller-dashboard.css", pageJs: "seller.js" }));
     app.get("/seller/reviews", requireRole('seller'), requireSellerApproved, (req, res) => res.render("seller/reviews", { title: "Müşteri Yorumları", pageCss: "seller-dashboard.css", pageJs: "seller.js" }));
-    app.get("/seller/:id/reviews", requireRole('seller'), requireSellerApproved, (req, res) => res.render("seller/reviews", { title: "Müşteri Yorumları", pageCss: "seller-dashboard.css", pageJs: "seller.js", sellerId: req.params.id }));
+    app.get("/seller/:id/reviews", requireRole('seller'), requireSellerApproved, requireSelfSeller, (req, res) => res.render("seller/reviews", { title: "Müşteri Yorumları", pageCss: "seller-dashboard.css", pageJs: "seller.js", sellerId: req.params.id }));
     app.get("/seller/feedback", requireRole('seller'), requireSellerApproved, (req, res) => res.render("seller/feedback", { title: "Öneri & Şikayet", pageCss: "seller-dashboard.css", pageJs: "feedback.js" }));
 
     // URL :id parametresi session'daki seller ID ile eşleşmeli (IDOR önlemi)

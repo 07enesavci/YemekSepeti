@@ -3,32 +3,6 @@ require('dotenv').config();
 // NOT: Kimlik doğrulama yalnızca sunucu tarafı session ile yapılır. Eskiden login yanıtında
 // kullanılmayan bir JWT dönüyordu (yalnızca sızabilecek bir sır); kaldırıldı.
 
-function requireAdmin(req, res, next) {
-	if (req.session) 
-	{
-		if (req.session.user) 
-		{
-			req.user=req.session.user;
-		}
-	}
-	
-	if (!req.user) 
-	{
-		return res.status(403).json({
-			success: false,
-			message: 'Bu işlem için admin yetkisi gereklidir.'
-		});
-	}
-	if (req.user.role!=='admin') 
-	{
-		return res.status(403).json({
-			success: false,
-			message: 'Bu işlem için admin yetkisi gereklidir.'
-		});
-	}
-	next();
-}
-
 function requireAuth(req, res, next) 
 {
 	if (!req.session) 
@@ -133,24 +107,22 @@ function requireRole(allowedRoles)
 			{
 				redirectPath='/seller/dashboard';
 			} 
-			else if (userRole==='admin') 
+			else if (userRole==='admin' || userRole==='super_admin' || userRole==='support')
 			{
 				redirectPath='/admin/users';
-			} 
-			else if (userRole==='courier') 
+			}
+			else if (userRole==='courier')
 			{
 				let courierId=req.session.user.courierId;
 				redirectPath=courierId ? '/courier/' + courierId + '/dashboard' : '/courier/pending-approval';
 			}
-			
-			if (req.path) 
+
+			// Sayfa isteği (GET, API dışı): tarayıcıya ham JSON göstermek yerine kendi paneline yönlendir
+			if (req.method==='GET' && !isApiPath)
 			{
-				if (req.path.endsWith('.html')) 
-				{
-					return res.redirect(redirectPath);
-				}
+				return res.redirect(redirectPath);
 			}
-			
+
 			return res.status(403).json({
 				success: false,
 				message: "Bu sayfaya erişim yetkiniz yok.",
@@ -424,7 +396,6 @@ function requireCourierApproved(req, res, next)
 }
 
 module.exports = {
-	requireAdmin,
 	requireAuth,
 	requireRole,
     getDomainType,

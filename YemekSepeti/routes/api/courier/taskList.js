@@ -5,6 +5,7 @@ const express = require("express");
 const { User, Order, Seller, Address, CourierTask, OrderItem } = require("../../../models");
 const { Op, QueryTypes } = require("sequelize");
 const { sequelize } = require("../../../config/sequelize");
+const { numOr } = require("../../../lib/numbers");
 const router = express.Router();
 
 function getDistance(lat1, lon1, lat2, lon2) {
@@ -123,7 +124,7 @@ router.get("/available", async (req, res) => {
                 dropoffLat: task.address?.latitude ? parseFloat(task.address.latitude) : null,
                 dropoffLng: task.address?.longitude ? parseFloat(task.address.longitude) : null,
                 customer: customerName,
-                payout: parseFloat(task.delivery_fee) || 25.00,
+                payout: numOr(task.delivery_fee, 0),
                 estimatedTime: task.estimated_delivery_time || '30 dakika',
                 createdAt: task.created_at,
                 distanceKm: taskDistance,
@@ -182,7 +183,7 @@ router.get("/tasks/active", async (req, res) => {
                 dropoffLat: address.latitude != null ? parseFloat(address.latitude) : null,
                 dropoffLng: address.longitude != null ? parseFloat(address.longitude) : null,
                 customer: buyer.fullname ? `${buyer.fullname} (${(buyer.phone || '000').toString().substring(0, 3)}***)` : 'Müşteri',
-                payout: parseFloat(task.delivery_fee) || 25.00,
+                payout: numOr(task.delivery_fee, 0),
                 paymentMethod: task.payment_method || 'credit_card',
                 cashPaymentMethod: task.cash_payment_method || null,
                 status: task.status,
@@ -242,7 +243,7 @@ router.get("/tasks/history", async (req, res) => {
                 pickup: task.seller?.shop_name || 'Restoran',
                 dropoff: deliveryLocation,
                 customer: customerName,
-                payout: parseFloat(task.courierTask?.actual_payout || task.delivery_fee) || 25.00,
+                payout: numOr(task.courierTask?.actual_payout ?? task.delivery_fee, 0),
                 status: task.status || 'delivered',
                 deliveredAt: task.courierTask?.delivered_at || task.created_at,
                 createdAt: task.created_at

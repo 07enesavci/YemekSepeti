@@ -85,10 +85,4 @@ router.get("/profile", asyncRoute(async (req, res) => {
     res.json({ success: true, profile: await getProfile(req.session.user.id) });
 }, "Sunucu hatası."));
 
-router.options("/profile", (req, res) => {
-    res.header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
-    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.sendStatus(200);
-});
-
 module.exports = router;

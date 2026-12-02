@@ -400,7 +400,7 @@ async function addToCart(mealId, sellerId, quantity) {
             const seller = await sellerResponse.json();
             sellerName = seller.name || sellerName;
             if (seller.deliveryFee !== undefined) {
-                cachedDeliveryFee = parseFloat(seller.deliveryFee) || 15.00;
+                cachedDeliveryFee = Number.isFinite(parseFloat(seller.deliveryFee)) ? parseFloat(seller.deliveryFee) : 15.00;
                 cachedSellerId = sellerId;
             }
         }
@@ -558,7 +558,7 @@ async function _sepetiYenileImpl()
    	            const sellerResponse = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
    	            if (sellerResponse.ok) {
    	                const seller = await sellerResponse.json();
-   	                teslimatUcreti = parseFloat(seller.deliveryFee) || 15.00;
+   	                teslimatUcreti = Number.isFinite(parseFloat(seller.deliveryFee)) ? parseFloat(seller.deliveryFee) : 15.00;
    	                // Cache'le
    	                cachedDeliveryFee = teslimatUcreti;
    	                cachedSellerId = sellerId;
@@ -820,7 +820,7 @@ window.getSepetTotals = async function(){
    	            const sellerResponse = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
    	            if (sellerResponse.ok) {
    	                const seller = await sellerResponse.json();
-   	                teslimatUcreti = parseFloat(seller.deliveryFee) || 15.00;
+   	                teslimatUcreti = Number.isFinite(parseFloat(seller.deliveryFee)) ? parseFloat(seller.deliveryFee) : 15.00;
    	                cachedDeliveryFee = teslimatUcreti;
    	                cachedSellerId = sellerId;
    	            }

@@ -38,15 +38,6 @@ const sequelize = new Sequelize(
     }
 );
 
-async function testConnection() {
-    try {
-        await sequelize.authenticate();
-        return true;
-    } catch (error) {
-        return false;
-    }
-}
-
 /**
  * APPROVE_ALL_SELLERS_ON_STARTUP=true iken (yalnızca geliştirme) tüm satıcıları onaylı ve açık işaretler.
  * Şema değişikliği değildir; migration'lardan ayrı tutulur.
@@ -71,6 +62,5 @@ async function approveAllSellersOnStartupIfEnabled() {
 
 module.exports = {
     sequelize,
-    testConnection,
     approveAllSellersOnStartupIfEnabled
 };

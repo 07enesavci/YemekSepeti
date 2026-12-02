@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth, requireRole } = require('../../middleware/auth');
 const { UserFavoriteSeller, Seller } = require('../../models');
+const { numOr } = require('../../lib/numbers');
 
 router.use(requireAuth);
 router.use(requireRole('buyer'));
@@ -28,8 +29,8 @@ router.get('/', async (req, res) => {
                 location: s.location,
                 rating: parseFloat(s.rating) || 0,
                 imageUrl: s.logo_url || null,
-                deliveryFee: parseFloat(s.delivery_fee) || 15,
-                minOrderAmount: parseFloat(s.min_order_amount) || 50,
+                deliveryFee: numOr(s.delivery_fee, 15),
+                minOrderAmount: numOr(s.min_order_amount, 50),
                 totalReviews: parseInt(s.total_reviews) || 0
             };
         });
