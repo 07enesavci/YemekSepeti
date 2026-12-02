@@ -3,6 +3,7 @@
  * (admin.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
+const { positiveId } = require('../../../lib/numbers');
 const { requireRole } = require("../../../middleware/auth");
 const { User, Feedback } = require("../../../models");
 const { Op } = require("sequelize");
@@ -69,7 +70,8 @@ router.get("/feedback", requireRole(['admin','super_admin','support']), async (r
 // Talebi güncelle: durum değiştir ve/veya yanıt ekle
 router.put("/feedback/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const id = parseInt(req.params.id);
+        const id = positiveId(req.params.id);
+        if (!id) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const { status, adminNote } = req.body;
 
         const feedback = await Feedback.findByPk(id);

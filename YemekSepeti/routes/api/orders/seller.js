@@ -3,6 +3,7 @@
  * (orders.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
+const { positiveId } = require('../../../lib/numbers');
 const { requireRole } = require("../../../middleware/auth");
 const { Seller, Address, Order, OrderItem, User, CourierTask, Courier } = require("../../../models");
 const { Op } = require("sequelize");
@@ -356,7 +357,8 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
 
 router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res) => {
     try {
-        const orderId = parseInt(req.params.id);
+        const orderId = positiveId(req.params.id);
+        if (!orderId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const userId = req.session.user.id;
         const sellerRecord = await Seller.findOne({ where: { user_id: userId }, attributes: ['id'] });
 
@@ -403,9 +405,11 @@ router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res
             message: "Sipariş havuzda yayınlanmaktadır. Çevredeki kuryelerin siparişi teslim alması bekleniyor.",
         });
     } catch (error) {
+        // İç hata metni (ör. SQL hatası) istemciye gönderilmez
+        console.error('assign-courier error:', error?.message);
         res.status(500).json({
             success: false,
-            message: error.message || "Sunucu hatası."
+            message: "Sunucu hatası."
         });
     }
 });

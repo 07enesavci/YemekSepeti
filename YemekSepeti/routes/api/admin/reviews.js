@@ -3,6 +3,7 @@
  * (admin.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
+const { positiveId } = require('../../../lib/numbers');
 const { Review } = require("../../../models");
 const { recalculateSellerRatings } = require("../../../lib/sellerRatingHelper");
 const { sequelize } = require("../../../models");
@@ -32,7 +33,8 @@ router.get("/review-deletion-requests", async (req, res) => {
 
 router.post("/reviews/:id/approve-deletion", async (req, res) => {
     try {
-        const reviewId = parseInt(req.params.id);
+        const reviewId = positiveId(req.params.id);
+        if (!reviewId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const review = await Review.findOne({ where: { id: reviewId, deletion_requested: 1, is_visible: true } });
         if (!review) return res.status(404).json({ success: false, message: "Yorum bulunamadı veya istek aktif değil." });
         await review.update({ is_visible: false, deletion_requested: 0 });
@@ -47,7 +49,8 @@ router.post("/reviews/:id/approve-deletion", async (req, res) => {
 
 router.post("/reviews/:id/reject-deletion", async (req, res) => {
     try {
-        const reviewId = parseInt(req.params.id);
+        const reviewId = positiveId(req.params.id);
+        if (!reviewId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const review = await Review.findOne({ where: { id: reviewId, deletion_requested: 1, is_visible: true } });
         if (!review) return res.status(404).json({ success: false, message: "Yorum bulunamadı veya istek aktif değil." });
         await review.update({ deletion_requested: 0, deletion_rejected: 1 });

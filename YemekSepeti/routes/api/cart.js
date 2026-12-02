@@ -1,11 +1,13 @@
 const express = require("express");
+const { positiveId } = require('../../lib/numbers');
 const router = express.Router();
 const { Meal, Seller, Coupon, CouponUsage } = require("../../models");
 const { strictLimiter } = require("../../middleware/security");
 
 router.get("/product/:id", async (req, res) => {
     try {
-        const productId = parseInt(req.params.id);
+        const productId = positiveId(req.params.id);
+        if (!productId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const meal = await Meal.findOne({
             where: { id: productId, is_available: true },
             include: [{

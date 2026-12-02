@@ -18,8 +18,10 @@ function maskFullname(fullname) {
 // Satıcıya ait yorumları listele (herkese açık)
 router.get('/seller/:sellerId', async (req, res) => {
     try {
-        const sellerId = parseInt(req.params.sellerId);
-        const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+        // Geçersiz kimlik (NaN) veya negatif limit sorguyu patlatıp 500 döndürüyordu
+        const sellerId = Number(req.params.sellerId);
+        if (!Number.isInteger(sellerId) || sellerId <= 0) return res.status(400).json({ success: false, message: 'Geçersiz satıcı.', reviews: [] });
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
         const reviews = await Review.findAll({
             where: { seller_id: sellerId, is_visible: true },
             include: [{ model: User, as: 'user', attributes: ['fullname'], where: { is_active: true } }],
@@ -55,7 +57,7 @@ router.get('/mine', requireAuth, requireRole('seller'), async (req, res) => {
     try {
         const seller = await Seller.findOne({ where: { user_id: req.session.user.id }, attributes: ['id'] });
         if (!seller) return res.status(404).json({ success: false, message: 'Satıcı kaydı bulunamadı.' });
-        const limit = Math.min(parseInt(req.query.limit) || 100, 200);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 200);
         const reviews = await Review.findAll({
             where: { seller_id: seller.id, is_visible: true },
             include: [{ model: User, as: 'user', attributes: ['fullname'] }],

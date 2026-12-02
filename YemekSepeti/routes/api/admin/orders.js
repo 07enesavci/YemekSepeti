@@ -23,8 +23,11 @@ const ORDER_STATUS_GROUPS = {
 
 router.get("/orders", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const { status, group, search, page = 1, limit = 50 } = req.query;
-        const offset = (parseInt(page) - 1) * parseInt(limit);
+        const { status, group, search } = req.query;
+        // Negatif/sıfır sayfa veya limit negatif OFFSET/LIMIT üretip 500 döndürüyordu
+        const pageNum = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), 100000);
+        const limitNum = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+        const offset = (pageNum - 1) * limitNum;
 
         const where = {};
         // Öncelik gruplu filtrede (beklemede/hazir/kuryede/teslim/iptal); yoksa tekil status
@@ -50,8 +53,8 @@ router.get("/orders", requireRole(['admin','super_admin','support']), async (req
             ],
             order: [['created_at', 'DESC']],
             distinct: true,
-            limit: parseInt(limit) || 50,
-            offset: offset || 0
+            limit: limitNum,
+            offset
         });
 
         res.json({
@@ -86,8 +89,8 @@ router.get("/orders", requireRole(['admin','super_admin','support']), async (req
                 })) : []
             })),
             total: result.count,
-            page: parseInt(page),
-            totalPages: Math.ceil(result.count / (parseInt(limit) || 50))
+            page: pageNum,
+            totalPages: Math.ceil(result.count / limitNum)
         });
     } catch (err) {
         console.error("Admin orders error:", err);

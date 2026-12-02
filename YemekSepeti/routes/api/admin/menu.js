@@ -3,6 +3,7 @@
  * (admin.js dosyasından bölündü — erişim kontrolü üst router'da)
  */
 const express = require("express");
+const { positiveId } = require('../../../lib/numbers');
 const { requireRole } = require("../../../middleware/auth");
 const { Seller, Meal } = require("../../../models");
 const { Op } = require("sequelize");
@@ -103,7 +104,8 @@ router.get("/menu-items", requireRole(['admin','super_admin','support']), async 
 // Ürün düzenle (admin)
 router.put("/menu-items/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
-        const mealId = parseInt(req.params.id);
+        const mealId = positiveId(req.params.id);
+        if (!mealId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const { name, category, description, price, image_url, is_available, is_approved, stock_quantity } = req.body;
 
         const meal = await Meal.findByPk(mealId);
@@ -138,7 +140,8 @@ router.put("/menu-items/:id", requireRole(ADMIN_ROLES), async (req, res) => {
 // Ürün durumunu değiştir (toggle is_available)
 router.patch("/menu-items/:id/toggle", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const mealId = parseInt(req.params.id);
+        const mealId = positiveId(req.params.id);
+        if (!mealId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const meal = await Meal.findByPk(mealId);
         if (!meal) return res.status(404).json({ success: false, message: "Ürün bulunamadı." });
 
@@ -157,7 +160,8 @@ router.patch("/menu-items/:id/toggle", requireRole(['admin','super_admin','suppo
 // Ürün onayla
 router.patch("/menu-items/:id/approve", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const mealId = parseInt(req.params.id);
+        const mealId = positiveId(req.params.id);
+        if (!mealId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const meal = await Meal.findByPk(mealId);
         if (!meal) return res.status(404).json({ success: false, message: "Ürün bulunamadı." });
 
@@ -176,7 +180,8 @@ router.patch("/menu-items/:id/approve", requireRole(['admin','super_admin','supp
 // Ürün sil (admin)
 router.delete("/menu-items/:id", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
-        const mealId = parseInt(req.params.id);
+        const mealId = positiveId(req.params.id);
+        if (!mealId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const meal = await Meal.findByPk(mealId);
         if (!meal) return res.status(404).json({ success: false, message: "Ürün bulunamadı." });
         const sellerIdForEvent = meal.seller_id;

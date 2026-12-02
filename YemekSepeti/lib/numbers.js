@@ -12,4 +12,15 @@ function numOr(value, fallback) {
     return Number.isFinite(n) ? n : fallback;
 }
 
-module.exports = { numOr };
+/**
+ * URL'den gelen kimlik: yalnızca pozitif tam sayı kabul edilir, aksi halde null.
+ * `parseInt('abc')` NaN döndürür; NaN sorguya giderse MySQL hata verir ve uç 500 döndürüyordu.
+ */
+function positiveId(value) {
+    const s = String(value ?? '').trim();
+    if (!/^\d{1,15}$/.test(s)) return null;
+    const n = Number(s);
+    return n > 0 ? n : null;
+}
+
+module.exports = { numOr, positiveId };

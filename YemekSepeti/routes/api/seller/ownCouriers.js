@@ -2,6 +2,7 @@
  * Satıcı — kendi kuryeleri
  */
 const express = require("express");
+const { positiveId } = require('../../../lib/numbers');
 const { Seller, Courier, User } = require("../../../models");
 const { Op } = require("sequelize");
 const router = express.Router();
@@ -156,7 +157,8 @@ router.post("/own-couriers", async (req, res) => {
 router.delete("/own-couriers/:id", async (req, res) => {
     try {
         const userId = req.session.user.id;
-        const courierId = parseInt(req.params.id);
+        const courierId = positiveId(req.params.id);
+        if (!courierId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
 
         const seller = await Seller.findOne({ where: { user_id: userId }, attributes: ['id', 'shop_name'] });
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });

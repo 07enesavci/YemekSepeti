@@ -544,6 +544,8 @@ try {
                 stack: error.stack,
                 path: path.resolve(__dirname, `routes${route}.js`)
             });
+            // Testte sessizce yutulursa bozuk route dosyası 404'e düşer ve testler yanlışlıkla geçer
+            if (process.env.NODE_ENV === 'test') throw error;
         }
     });
 

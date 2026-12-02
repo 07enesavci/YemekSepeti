@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth, requireRole } = require('../../middleware/auth');
 const { UserFavoriteSeller, Seller } = require('../../models');
-const { numOr } = require('../../lib/numbers');
+const { numOr, positiveId } = require('../../lib/numbers');
 
 router.use(requireAuth);
 router.use(requireRole('buyer'));
@@ -65,7 +65,8 @@ router.post('/:sellerId', async (req, res) => {
 router.delete('/:sellerId', async (req, res) => {
     try {
         const userId = req.user.id;
-        const sellerId = parseInt(req.params.sellerId);
+        const sellerId = positiveId(req.params.sellerId);
+        if (!sellerId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const deleted = await UserFavoriteSeller.destroy({
             where: { user_id: userId, seller_id: sellerId }
         });
@@ -79,7 +80,8 @@ router.delete('/:sellerId', async (req, res) => {
 router.get('/check/:sellerId', async (req, res) => {
     try {
         const userId = req.user.id;
-        const sellerId = parseInt(req.params.sellerId);
+        const sellerId = positiveId(req.params.sellerId);
+        if (!sellerId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const fav = await UserFavoriteSeller.findOne({
             where: { user_id: userId, seller_id: sellerId }
         });

@@ -5,14 +5,15 @@ const express = require("express");
 const { User, Order, Seller, Address, CourierTask, OrderItem, Courier } = require("../../../models");
 const { Op } = require("sequelize");
 const { sequelize } = require("../../../config/sequelize");
-const { numOr } = require("../../../lib/numbers");
+const { numOr, positiveId } = require("../../../lib/numbers");
 const { createNotification } = require("../../../lib/notificationHelper");
 const { sendInvoiceEmail } = require("../../../config/email");
 const router = express.Router();
 
 router.post("/tasks/:id/accept", async (req, res) => {
     try {
-        const orderId = parseInt(req.params.id);
+        const orderId = positiveId(req.params.id);
+        if (!orderId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const courierId = req.session.user.id;
             const orderRecord = await Order.findByPk(orderId, {
                 attributes: ['id', 'user_id', 'seller_id', 'courier_id', 'status', 'delivery_fee', 'estimated_delivery_time', 'delivery_type'],
@@ -170,7 +171,8 @@ router.patch("/tasks/:id/location", async (req, res) => {
 
 router.put("/tasks/:id/pickup", async (req, res) => {
     try {
-        const orderId = parseInt(req.params.id);
+        const orderId = positiveId(req.params.id);
+        if (!orderId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const courierId = req.session.user.id;
             const orderCheck = await Order.findByPk(orderId, { attributes: ['id', 'courier_id', 'status', 'delivery_type'] });
 
@@ -224,7 +226,8 @@ router.put("/tasks/:id/pickup", async (req, res) => {
 
 router.put("/tasks/:id/complete", async (req, res) => {
     try {
-        const orderId = parseInt(req.params.id);
+        const orderId = positiveId(req.params.id);
+        if (!orderId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
         const courierId = req.session.user.id;
             const orderCheck = await Order.findByPk(orderId, { attributes: ['id', 'user_id', 'courier_id', 'status', 'delivery_type'] });
 

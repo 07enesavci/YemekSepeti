@@ -81,7 +81,8 @@ router.post('/test', requireAuth, async (req, res) => {
         });
         res.json({ success: true, result });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('push test error:', err?.message);
+        res.status(500).json({ success: false, message: 'Test bildirimi gönderilemedi.' });
     }
 });
 
