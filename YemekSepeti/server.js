@@ -154,6 +154,17 @@ try {
     app.use(express.json({ limit: '2mb' }));
     app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
+    // Express 5 uyumu:
+    // - req.query her erişimde URL'den yeniden ayrıştırılan bir getter; aşağıdaki temizlik ve
+    //   express-validator sanitizer'ları üzerine yazamaz (değişiklik sessizce kaybolur).
+    //   İstek başına bir kez ayrıştırıp yazılabilir bir özellik yapıyoruz.
+    // - Gövdesiz isteklerde req.body artık undefined (Express 4'te {}); route'lar {} varsayıyor.
+    app.use((req, _res, next) => {
+        Object.defineProperty(req, 'query', { value: req.query, writable: true, configurable: true, enumerable: true });
+        if (req.body === undefined) req.body = {};
+        next();
+    });
+
     // Null byte ve CRLF karakterlerini tüm string alanlardan temizle.
     // Null byte → MySQL/driver'ı çökertiyor (500); CRLF → header injection denemeleri.
     app.use((req, _res, next) => {

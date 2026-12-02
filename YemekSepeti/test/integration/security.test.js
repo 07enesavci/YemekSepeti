@@ -203,3 +203,23 @@ describe('hata sayfaları bilgi sızdırmaz', () => {
         assert.doesNotMatch(r.text, /at \w+ \(|node_modules/);
     });
 });
+
+describe('Express 5 uyumu: girdi temizliği', () => {
+    test('query içindeki null byte temizlenir (req.query getter üzerine yazılabilir)', async () => {
+        const seller = await F.createSeller();
+        const admin = await F.createUser({ role: 'admin' });
+        const c = new Client('admin'); await c.login(admin.email);
+        // Temizlik çalışmazsa arama "\0" içerir ve hiçbir satıcıyla eşleşmez
+        const e = seller.email;
+        const search = encodeURIComponent(e.slice(0, 4)) + '%00' + encodeURIComponent(e.slice(4));
+        const r = await c.get(`/api/admin/all-sellers?search=${search}`);
+        assert.equal(r.status, 200);
+        assert.ok(r.text.includes(e), 'null byte temizlenmiş arama satıcıyı bulmalı');
+    });
+
+    test('gövdesiz POST 500 vermez (req.body undefined değil)', async () => {
+        // forgot-password gövdeyi try dışında açar: req.body undefined olsaydı 500 dönerdi
+        const r = await new Client().request('POST', '/api/auth/forgot-password');
+        assert.equal(r.status, 200, `status ${r.status}`);
+    });
+});
