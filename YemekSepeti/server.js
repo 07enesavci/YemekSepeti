@@ -452,6 +452,8 @@ try {
     app.use(restrictPanelNavigation);
     app.use(requireEnv);
     app.use(cspNonce);
+    // /assets adreslerine dosya sürümü eklenir: Cloudflare önbelleği deploy sonrası eski JS vermesin
+    app.use(require('./lib/assetVersion').assetVersionMiddleware);
     app.use(helmetMiddleware());
     app.use(enforceRoleDomain);
     app.use('/api', apiLimiter);
