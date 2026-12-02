@@ -96,7 +96,8 @@ try {
                         url: req.url,
                         statusCode: res.statusCode,
                         duration: `${duration}ms`,
-                        ip: req.ip || req.headers['x-forwarded-for'] || 'unknown'
+                        // Rate limit ile aynı kaynak: proxy arkasında req.ip ara geçidin IP'si olabilir
+                        ip: require('./middleware/security').getClientIp(req)
                     };
                     const level = res.statusCode >= 500 ? 'ERROR' : res.statusCode >= 400 ? 'WARN' : 'INFO';
                     writeLog(level, `${req.method} ${req.path} - ${res.statusCode}`, logData);
