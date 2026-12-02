@@ -338,7 +338,10 @@ window.__socketManager = (function () {
                 userId: currentUserId || 'guest',
                 role: currentRole || 'guest'
             },
-            transports: ['websocket', 'polling'],
+            // Canlıda (Cloudflare → IIS/iisnode) WebSocket upgrade 520 ile düşüyor, her sayfada konsol hatası
+            // üretiyordu; api.js createAppSocket ile aynı şekilde yalnızca long-polling kullanılır.
+            transports: ['polling'],
+            upgrade: false,
             reconnection: true,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,

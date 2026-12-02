@@ -105,7 +105,8 @@ async function loadSellerReviews(sellerId) {
         const reviews = data.reviews || [];
         const averageRating = data.averageRating != null ? data.averageRating : 0;
         let reviewableOrders = [];
-        try {
+        // Değerlendirilebilir sipariş yalnızca giriş yapmış alıcı için sorulur (misafirde her ziyarette 401 dönüyordu)
+        if (window.__userRole === 'buyer') try {
             const ordRes = await fetch(baseUrl + '/api/orders/reviewable?seller_id=' + sellerId, { credentials: 'include' });
             const ordData = await ordRes.json();
             if (ordData.success && ordData.orders && ordData.orders.length > 0) reviewableOrders = ordData.orders;
