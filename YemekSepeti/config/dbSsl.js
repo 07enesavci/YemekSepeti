@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 require('dotenv').config();
 
 /**
@@ -26,7 +27,8 @@ function getDbSslConfig() {
     }
     const cfg = { rejectUnauthorized, minVersion: 'TLSv1.2' };
     if (process.env.DB_CA_PATH) {
-        cfg.ca = fs.readFileSync(process.env.DB_CA_PATH);
+        // Göreli yol proje köküne göre çözülür: iisnode'da çalışma dizini uygulama klasörü olmayabilir
+        cfg.ca = fs.readFileSync(path.resolve(__dirname, '..', process.env.DB_CA_PATH));
     }
     return cfg;
 }
