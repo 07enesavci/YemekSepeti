@@ -153,10 +153,7 @@ router.get("/me", async (req, res) => {
 router.post("/logout", (req, res) => {
     try {
         // Cookie domain hesapla (subdomain'lerde de temizlenebilmesi için)
-        const buyerDomain = process.env.BUYER_DOMAIN || '';
-        const rootDomain = (buyerDomain && buyerDomain !== 'localhost')
-            ? '.' + buyerDomain.split('.').slice(-2).join('.')
-            : undefined;
+        const rootDomain = require('../../../lib/cookieDomain').getCookieDomain();
         const cookieOpts = { path: '/' };
         if (rootDomain && process.env.NODE_ENV === 'production') cookieOpts.domain = rootDomain;
 

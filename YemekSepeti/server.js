@@ -307,13 +307,18 @@ try {
     global.SESSION_MAX_AGE_REMEMBER = SESSION_MAX_AGE_REMEMBER;
 
     // Tüm subdomain'lerde session paylaşımı için cookie domain
-    const _rootDomain = (() => {
-        const d = process.env.BUYER_DOMAIN || '';
-        if (!d || d === 'localhost') return undefined;
-        // partner.example.com → .example.com  |  example.com → .example.com
-        const parts = d.split('.');
-        return parts.length >= 2 ? '.' + parts.slice(-2).join('.') : ('.' + d);
-    })();
+    // COOKIE_DOMAIN (yoksa BUYER_DOMAIN) → .example.com ; .com.tr gibi uzantılar lib/cookieDomain.js'te tanınır
+    const _rootDomain = require('./lib/cookieDomain').getCookieDomain();
+
+    // Üretimde SESSION_SECRET yoksa ya da örnek değerdeyse sunucu AÇILMAZ (bilinen bir anahtarla
+    // oturum çerezi imzalanırsa herkes sahte oturum üretebilir). Geliştirmede yedek değer kullanılır.
+    if (process.env.NODE_ENV === 'production') {
+        const s = (process.env.SESSION_SECRET || '').trim();
+        if (!s || /degistirin/i.test(s)) {
+            console.error('[Security] SESSION_SECRET tanımlı değil veya örnek değerde — üretimde sunucu başlatılamaz.');
+            process.exit(1);
+        }
+    }
 
     const sessionConfig = {
         name: 'ys-sid',

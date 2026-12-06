@@ -4,6 +4,7 @@
  */
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const { kitchenName } = require("../../../lib/turkishSuffix");
 const { requireRole } = require("../../../middleware/auth");
 const { User, Seller, Courier, Review } = require("../../../models");
 const { recalculateSellerRatings } = require("../../../lib/sellerRatingHelper");
@@ -117,7 +118,7 @@ router.post("/users", requireRole(ADMIN_ROLES), async (req, res) => {
         {
             await Seller.create({
                 user_id: newUserId,
-                shop_name: `${fullname}'nın Mutfağı`,
+                shop_name: kitchenName(fullname),
                 location: 'İstanbul',
                 is_active: true
             });

@@ -119,9 +119,10 @@ router.get("/pending-sellers", requireRole(['admin','super_admin','support']), a
 
 
 // 2. Satıcıyı Onayla (POST)
-router.post("/approve-seller/:id", requireRole(ADMIN_ROLES), async (req, res) => {
+// :sellerId = sellers.id (kullanıcı kimliği DEĞİL)
+router.post("/approve-seller/:sellerId", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
-        const seller = await Seller.findByPk(req.params.id, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
+        const seller = await Seller.findByPk(req.params.sellerId, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
 
         await seller.update({ is_active: true });
@@ -144,9 +145,10 @@ router.post("/approve-seller/:id", requireRole(ADMIN_ROLES), async (req, res) =>
 
 // 3. Satıcıyı Reddet ve Sil (POST) — Red e-postası gönderilir, sonra satıcı + kullanıcı silinir
 // Kalıcı silme işlemi — support rolü için kapsam dışı (yalnızca admin/super_admin).
-router.post("/reject-seller/:id", requireRole(['admin','super_admin']), async (req, res) => {
+// :sellerId = sellers.id (kullanıcı kimliği DEĞİL)
+router.post("/reject-seller/:sellerId", requireRole(['admin','super_admin']), async (req, res) => {
     try {
-        const seller = await Seller.findByPk(req.params.id);
+        const seller = await Seller.findByPk(req.params.sellerId);
         if (!seller) return res.status(404).json({ success: false, message: "Satıcı bulunamadı." });
 
         const userId = seller.user_id;
@@ -258,9 +260,10 @@ router.get("/all-sellers", requireRole(['admin','super_admin','support']), async
 });
 
 
-router.get("/seller-stats/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+// :userId = users.id (sellers.id DEĞİL)
+router.get("/seller-stats/:userId", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const userId = parseInt(req.params.id); // Note: frontend sends user_id
+        const userId = parseInt(req.params.userId); // Note: frontend sends user_id
         if (!userId) return res.status(400).json({ success: false, message: "Geçersiz satıcı ID." });
 
         const user = await User.findByPk(userId, {
@@ -295,9 +298,10 @@ router.get("/seller-stats/:id", requireRole(['admin','super_admin','support']), 
 
 // Belirli bir satıcının rapor/sipariş geçmişini Excel olarak indir.
 // Tarih aralığı sınırlı (parseExportDateRange) + satır sayısı MAX_EXPORT_ROWS ile sınırlı.
-router.get("/seller-stats/:id/export", requireRole(['admin','super_admin','support']), exportLimiter, async (req, res) => {
+// :userId = users.id (sellers.id DEĞİL)
+router.get("/seller-stats/:userId/export", requireRole(['admin','super_admin','support']), exportLimiter, async (req, res) => {
     try {
-        const userId = parseInt(req.params.id);
+        const userId = parseInt(req.params.userId);
         if (!userId) return res.status(400).json({ success: false, message: "Geçersiz satıcı ID." });
 
         const range = parseExportDateRange(req.query);

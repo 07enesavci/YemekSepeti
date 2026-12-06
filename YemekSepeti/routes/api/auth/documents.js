@@ -11,6 +11,7 @@ const { writeLog } = require('../../../config/logger');
 const { uploadLimiter } = require('../../../middleware/security');
 const { submitDocumentsJsonValidation, handleValidationErrors: handleValidate } = require('../../../middleware/validate');
 const { removeMerchantDocument } = require('../../../lib/uploadFiles');
+const { kitchenName } = require('../../../lib/turkishSuffix');
 const router = express.Router();
 
 // --- MAGIC BYTES KONTROLÜ (Belge yüklemeleri için) ---
@@ -194,7 +195,7 @@ router.post("/submit-documents", uploadLimiter, requireDocumentUploader, (req, r
 
             const seller = await Seller.create({
                 user_id: userId,
-                shop_name: user.fullname + "'nın Mutfağı",
+                shop_name: kitchenName(user.fullname),
                 location: locationText,
                 is_active: false,
                 is_open: true,
@@ -329,7 +330,7 @@ router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, do
 
             const seller = await Seller.create({
                 user_id: userId,
-                shop_name: user.fullname + "'nın Mutfağı",
+                shop_name: kitchenName(user.fullname),
                 location: locationText,
                 is_active: false,
                 is_open: true,

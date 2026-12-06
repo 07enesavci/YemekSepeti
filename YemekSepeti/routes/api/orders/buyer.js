@@ -509,9 +509,9 @@ router.get("/:id", requireAuth, async (req, res) => {
         }
         const userRole = req.session.user.role;
         const isSeller = userRole === 'seller' && order.seller && order.seller.user_id === userId;
-        // Diğer admin uçlarıyla aynı: admin, super_admin ve support sipariş detayını görebilir
-        const isAdminRole = ['admin', 'super_admin', 'support'].includes(userRole);
-        if (order.user_id !== userId && !isSeller && !isAdminRole) {
+        // Bu uç müşteri sitesine ait; admin/partner alan adlarında blockShoppingApisOnPanelHosts zaten kapatır.
+        // Admin paneli sipariş detayı için /api/admin/orders uçlarını kullanır.
+        if (order.user_id !== userId && !isSeller && userRole !== 'admin') {
             return res.status(403).json({ success: false, message: "Bu siparişi görüntüleme yetkiniz yok." });
         }
         const items = await OrderItem.findAll({ where: { order_id: orderId }, order: [['id', 'ASC']] });

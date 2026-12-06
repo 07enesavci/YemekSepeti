@@ -53,11 +53,27 @@ function shouldSkipRateLimit(req) {
     return RATE_LIMIT_DISABLED || req.method === 'OPTIONS';
 }
 
-// Genel API rate limit (dakikada 200 istek)
+// Genel API rate limit. Giriş yapmış kullanıcı IP'ye değil kullanıcıya göre sayılır (aynı ofis/NAT
+// arkasındakiler birbirinin kotasını yemez); girişsiz istekler IP'ye göre sayılır.
+// Admin alan adı sayfaları açılışta 6-8 istek attığı için orada sınır daha yüksektir.
+const API_LIMIT_DEFAULT = 200;
+const API_LIMIT_ADMIN = 600;
+function apiLimitKey(req) {
+    const u = req.session && req.session.user;
+    if (u && u.id) return 'u:' + u.id;
+    return socketIpKey(req);
+}
+function apiLimitMax(req) {
+    try {
+        const { getDomainType } = require('./auth');
+        if (getDomainType(req) === 'admin') return API_LIMIT_ADMIN;
+    } catch (_) {}
+    return API_LIMIT_DEFAULT;
+}
 const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 200,
-    keyGenerator: socketIpKey,
+    max: apiLimitMax,
+    keyGenerator: apiLimitKey,
     message: { success: false, message: 'Çok fazla istek. Lütfen biraz bekleyin.' },
     standardHeaders: true,
     legacyHeaders: false,
@@ -175,10 +191,7 @@ function csrfProtection(req, res, next) {
     const referer = (req.headers && req.headers['referer']) || '';
     const host    = ((req.headers && req.headers['host']) || '').split(':')[0].toLowerCase();
 
-    const getRootDomain = (h) => {
-        const parts = h.replace(/:\d+$/, '').split('.');
-        return parts.length >= 2 ? parts.slice(-2).join('.') : h;
-    };
+    const getRootDomain = require('../lib/cookieDomain').rootDomainOf;
     const isSameSite = (value) => {
         try {
             const hn = new URL(value).hostname.toLowerCase();

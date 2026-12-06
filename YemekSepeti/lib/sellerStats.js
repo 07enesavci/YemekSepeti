@@ -48,7 +48,13 @@ async function sellerEarnings(sellerId, period) {
     };
 }
 
-const maskName = (name) => `${(name || '').charAt(0)}*** ${(name || '').slice(-1)}`;
+// "Enes Avcı" → "E*** A." (ad ve soyad ayrı maskelenir; tek parça isim "E***")
+const maskName = (name) => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    const first = `${parts[0].charAt(0)}***`;
+    return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0)}.` : first;
+};
 
 async function sellerDashboard(seller) {
     const today = await Order.findOne({

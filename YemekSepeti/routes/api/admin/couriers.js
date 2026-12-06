@@ -32,9 +32,10 @@ router.get("/pending-couriers", requireRole(['admin','super_admin','support']), 
     }
 });
 
-router.post("/approve-courier/:id", requireRole(ADMIN_ROLES), async (req, res) => {
+// :courierId = couriers.id (kullanıcı kimliği DEĞİL)
+router.post("/approve-courier/:courierId", requireRole(ADMIN_ROLES), async (req, res) => {
     try {
-        const courier = await Courier.findByPk(req.params.id, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
+        const courier = await Courier.findByPk(req.params.courierId, { include: [{ model: User, as: 'user', attributes: ['email'] }] });
         if (!courier) return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
         await courier.update({ is_active: true });
         const user = courier.user || await User.findByPk(courier.user_id);
@@ -52,9 +53,10 @@ router.post("/approve-courier/:id", requireRole(ADMIN_ROLES), async (req, res) =
 });
 
 // Kalıcı silme işlemi — support rolü için kapsam dışı (yalnızca admin/super_admin).
-router.post("/reject-courier/:id", requireRole(['admin','super_admin']), async (req, res) => {
+// :courierId = couriers.id (kullanıcı kimliği DEĞİL)
+router.post("/reject-courier/:courierId", requireRole(['admin','super_admin']), async (req, res) => {
     try {
-        const courier = await Courier.findByPk(req.params.id);
+        const courier = await Courier.findByPk(req.params.courierId);
         if (!courier) return res.status(404).json({ success: false, message: "Kurye bulunamadı." });
         const userId = courier.user_id;
         const user = await User.findByPk(userId);
@@ -148,9 +150,10 @@ router.get("/all-couriers", requireRole(['admin','super_admin','support']), asyn
 });
 
 
-router.get("/courier-stats/:id", requireRole(['admin','super_admin','support']), async (req, res) => {
+// :userId = users.id (couriers.id DEĞİL)
+router.get("/courier-stats/:userId", requireRole(['admin','super_admin','support']), async (req, res) => {
     try {
-        const userId = parseInt(req.params.id);
+        const userId = parseInt(req.params.userId);
         if (!userId) return res.status(400).json({ success: false, message: "Kurye ID geçersiz." });
 
         const user = await User.findByPk(userId, {
@@ -173,9 +176,10 @@ router.get("/courier-stats/:id", requireRole(['admin','super_admin','support']),
 
 // Belirli bir kuryenin rapor/teslimat geçmişini Excel olarak indir.
 // Tarih aralığı sınırlı (parseExportDateRange) + satır sayısı MAX_EXPORT_ROWS ile sınırlı.
-router.get("/courier-stats/:id/export", requireRole(['admin','super_admin','support']), exportLimiter, async (req, res) => {
+// :userId = users.id (couriers.id DEĞİL)
+router.get("/courier-stats/:userId/export", requireRole(['admin','super_admin','support']), exportLimiter, async (req, res) => {
     try {
-        const userId = parseInt(req.params.id);
+        const userId = parseInt(req.params.userId);
         if (!userId) return res.status(400).json({ success: false, message: "Kurye ID geçersiz." });
 
         const range = parseExportDateRange(req.query);

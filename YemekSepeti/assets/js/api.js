@@ -39,21 +39,53 @@ window.apiFetch = async function(url, options) {
 };
 
 // /api/auth/me paylaşımlı çağrı: sayfa açılışında header, sepet, yüzen sepet vb. aynı anda soruyordu
-// (misafirde konsola 5 ayrı 401 düşüyordu). Yalnızca HÂLÂ SÜREN istek paylaşılır; istek bitince sonuç
-// saklanmaz (giriş/çıkış sonrası eski oturum durumu dönmesin). Her çağıran kendi Response kopyasını alır.
+// (misafirde konsola 5 ayrı 401 düşüyordu). Sonuç sayfa ömrü boyunca saklanır; /api/auth/* altına
+// yapılan her başarılı yazma isteği (giriş, çıkış, kayıt, profil güncelleme...) ve bfcache'ten geri
+// dönüş önbelleği sıfırlar. Her çağıran kendi Response kopyasını alır.
 window.fetchAuthMe = window.fetchAuthMe || (function() {
-    let pending = null;
-    let pendingUrl = '';
+    let cached = null;
+    let cachedUrl = '';
+    window.resetAuthMeCache = function() { cached = null; cachedUrl = ''; };
+    window.addEventListener('pageshow', function(e) { if (e.persisted) window.resetAuthMeCache(); });
     return function(baseUrl) {
         const url = (baseUrl || '') + '/api/auth/me';
-        if (!pending || pendingUrl !== url) {
-            pendingUrl = url;
+        if (!cached || cachedUrl !== url) {
+            cachedUrl = url;
             const p = fetch(url, { credentials: 'include' });
-            pending = p;
-            const clear = () => { if (pending === p) pending = null; };
-            p.then(clear, clear);
+            cached = p;
+            // Ağ hatası kalıcılaşmasın
+            p.catch(() => { if (cached === p) window.resetAuthMeCache(); });
         }
-        return pending.then((r) => r.clone());
+        return cached.then((r) => r.clone());
+    };
+})();
+
+// Genel fetch gözlemcisi: (1) /api/auth/* yazma isteği başarılıysa /me önbelleğini sıfırlar,
+// (2) /api isteği 429 (rate limit) dönerse kullanıcıya bir kez uyarı gösterir; aksi halde
+// listeler hata vermeden boş görünüyordu.
+(function() {
+    if (window.__ysFetchObserved) return;
+    window.__ysFetchObserved = true;
+    const nativeFetch = window.fetch.bind(window);
+    let lastRateToast = 0;
+    window.fetch = function(input, init) {
+        let url = '';
+        try { url = typeof input === 'string' ? input : (input && input.url) || String(input); } catch (_) {}
+        const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        return nativeFetch(input, init).then(function(res) {
+            try {
+                if (url.indexOf('/api/auth/') !== -1 && method !== 'GET' && res.ok && window.resetAuthMeCache) {
+                    window.resetAuthMeCache();
+                }
+                if (res.status === 429 && url.indexOf('/api/') !== -1 && Date.now() - lastRateToast > 5000) {
+                    lastRateToast = Date.now();
+                    if (window.YsUI && window.YsUI.showToast) {
+                        window.YsUI.showToast('Çok fazla istek gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.', 'warning', 5000);
+                    }
+                }
+            } catch (_) {}
+            return res;
+        });
     };
 })();
 

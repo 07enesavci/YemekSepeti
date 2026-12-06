@@ -67,6 +67,10 @@ router.get("/available", async (req, res) => {
         // Kendi kurye ise yalnızca bağlı olduğu satıcının siparişleri
         if (ownSellerIdFilter) {
             orderWhere.seller_id = ownSellerIdFilter;
+        } else {
+            // Platform kuryesi: kendi kuryesi olan restoranların siparişleri ortak havuza düşmez
+            // (duyuru da yalnızca o restoranın kuryelerine gider; liste ve kabul ucu aynı kuralı izler).
+            orderWhere.seller_id = { [Op.notIn]: sequelize.literal('(SELECT id FROM sellers WHERE has_own_couriers = 1)') };
         }
 
         const tasks = await Order.findAll({

@@ -150,6 +150,15 @@ async function seed() {
           console.log(`   └─ Menü oluşturuldu (${mealsToCreate.length} yemek): ${u.shop_name}`);
         }
       }
+
+      // Seed daha önce çalıştıysa eski yemekler onaysız kalmış olabilir: seed satıcılarının yemeklerini onayla
+      {
+        const [approvedCount] = await Meal.update(
+          { is_approved: true },
+          { where: { seller_id: seller.id, is_approved: false } }
+        );
+        if (approvedCount > 0) console.log(`   └─ ${approvedCount} yemek onaylandı: ${u.shop_name}`);
+      }
     }
 
     // Kurye paneli couriers kaydı (onaylı) olmadan açılmaz; görev alabilmesi için durumu da aktif olmalı

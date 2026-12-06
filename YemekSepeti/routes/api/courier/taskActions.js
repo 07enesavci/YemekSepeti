@@ -50,6 +50,13 @@ router.post("/tasks/:id/accept", async (req, res) => {
         if (me && me.seller_id && me.seller_id !== orderRecord.seller_id) {
             return res.status(403).json({ success: false, message: "Yalnızca bağlı olduğunuz restoranın siparişlerini alabilirsiniz." });
         }
+        // Platform kuryesi, kendi kuryesi olan restoranın siparişini alamaz (havuz listesiyle aynı kural)
+        if (!(me && me.seller_id)) {
+            const orderSeller = await Seller.findByPk(orderRecord.seller_id, { attributes: ['has_own_couriers'] });
+            if (orderSeller && orderSeller.has_own_couriers) {
+                return res.status(403).json({ success: false, message: "Bu restoran kendi kuryeleriyle çalışıyor; sipariş ortak havuzda değil." });
+            }
+        }
 
         // Aktif görev limiti: kurye aynı anda en fazla 3 sipariş alabilir
         const activeTaskCount = await Order.count({

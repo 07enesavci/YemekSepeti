@@ -144,12 +144,22 @@ describe('havuz ve teslim alma', () => {
         assert.equal((await x.courier.post(`/api/courier/tasks/${y.id}/accept`, {})).status, 403);
         assert.equal((await y.order()).courier_id, null);
     });
-    test('red edilmiş sipariş havuzdan başka kurye tarafından alınabilir', async () => {
+    test('red edilmiş sipariş restoranın başka kuryesi tarafından alınabilir; platform kuryesi alamaz', async () => {
         const x = await setup();
         await x.assign();
         await act(x.courier, (await x.task()).id, 'reject');
-        const k = new Client('partner'); await k.login((await F.createCourier()).email);
-        const r = await k.post(`/api/courier/tasks/${x.id}/accept`, {});
+        // Kendi kuryesi olan restoranın siparişi ortak havuza düşmez: platform kuryesi göremez/kabul edemez
+        const platform = new Client('partner'); await platform.login((await F.createCourier()).email);
+        const denied = await platform.post(`/api/courier/tasks/${x.id}/accept`, {});
+        assert.equal(denied.status, 403, denied.text);
+        assert.equal((await x.order()).courier_id, null);
+        const list = await platform.get('/api/courier/available');
+        assert.ok(!(list.body.tasks || []).some((t) => t.id === x.id), 'platform kuryesinin havuzunda görünmemeli');
+        // Aynı restoranın başka kuryesi alabilir
+        const k2 = await F.createCourier();
+        await F.q(`UPDATE couriers SET seller_id = ?, invite_status = 'accepted' WHERE id = ?`, [x.s.sellerId, k2.courierId]);
+        const own = new Client('partner'); await own.login(k2.email);
+        const r = await own.post(`/api/courier/tasks/${x.id}/accept`, {});
         assert.equal(r.status, 200, r.text);
     });
     test('geçmiş: bozuk sayfalama parametreleri 500 vermez ve üst sınır uygulanır', async () => {
