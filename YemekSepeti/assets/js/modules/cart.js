@@ -280,9 +280,9 @@ async function sepeteEkle(id, adet)
 async function checkAuth() {
 	try {
 		const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-		const response = await fetch(`${baseUrl}/api/auth/me`, {
+		const response = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
 			credentials: 'include'
-		}).catch(() => null); // Network hatalarını sessizce handle et
+		})).catch(() => null); // Network hatalarını sessizce handle et
 		
 		if (!response || !response.ok) {
 			return false;
@@ -1224,18 +1224,6 @@ function removeCoupon() {
     loadAvailableCoupons();
 }
 
-document.addEventListener('click', function(e) {
-	var cartLink = e.target.closest('a[href*="/buyer/cart"]');
-	if (!cartLink) return;
-	sepetiYukle();
-	if (sepet.length === 0) {
-		e.preventDefault();
-		alert('Sepetiniz boş. Ana sayfaya yönlendiriliyorsunuz.');
-		var baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-		window.location.href = baseUrl ? baseUrl + '/' : '/';
-	}
-}, true);
-
 document.addEventListener('DOMContentLoaded', async function(){
 	const isAuthPage = window.location.pathname.includes('/login') || 
 	                   window.location.pathname.includes('/register') ||
@@ -1263,13 +1251,15 @@ document.addEventListener('DOMContentLoaded', async function(){
     }
 
    	if (window.location.pathname.includes('/buyer/cart') || window.location.pathname.includes('/buyer/checkout')) {
+   		// Boş sepet: sepet sayfası kendi "Sepetiniz Boş" görünümünü gösterir (sepetiYenile → #cart-empty).
+   		// Boş sepetle ödeme sayfasına gelindiyse uyarısız sepete dönülür.
    		if (sepet.length === 0) {
-   			alert('Sepetiniz boş. Ana sayfaya yönlendiriliyorsunuz.');
-   			const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-   			window.location.href = baseUrl || '/';
-   			return;
-   		}
-   		if (!await checkAuth()) {
+   			if (window.location.pathname.includes('/buyer/checkout')) {
+   				const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
+   				window.location.href = `${baseUrl}/buyer/cart`;
+   				return;
+   			}
+   		} else if (!await checkAuth()) {
    			alert('Sepeti görüntülemek için lütfen giriş yapın.');
    			const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
    			window.location.href = `${baseUrl}/login?redirect=${encodeURIComponent(window.location.pathname)}`;

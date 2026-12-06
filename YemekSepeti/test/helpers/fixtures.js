@@ -22,6 +22,10 @@ function db() {
             connectionLimit: 3,
             timezone: '+00:00'
         });
+        // timezone seçeneği yalnızca JS Date dönüşümünü etkiler; SQL'deki NOW()/DATE_ADD oturum saat dilimini
+        // kullanır. Uygulama UTC çalıştığından fixture bağlantısı da UTC olmalı (UTC olmayan MySQL'de
+        // "süresi dolmuş token" gibi testler yanlış saatle kırılıyordu).
+        pool.pool.on('connection', (conn) => { conn.query("SET time_zone = '+00:00'"); });
     }
     return pool;
 }
@@ -75,8 +79,10 @@ async function createMeal(sellerId, { price = 100, stock = -1, approved = true, 
     return { id: r.insertId, price, sellerId };
 }
 
-async function createCourier({ isActive = true } = {}) {
+async function createCourier({ isActive = true, online = true } = {}) {
     const user = await createUser({ role: 'courier' });
+    // Varsayılan courier_status 'offline' (pasif); pasif kurye görev alamaz. Testler aksi belirtilmedikçe aktif kurye kullanır.
+    if (online) await q(`UPDATE users SET courier_status = 'online' WHERE id = ?`, [user.id]);
     const r = await q(
         `INSERT INTO couriers (user_id, is_active, created_at, updated_at) VALUES (?, ?, NOW(), NOW())`,
         [user.id, isActive ? 1 : 0]

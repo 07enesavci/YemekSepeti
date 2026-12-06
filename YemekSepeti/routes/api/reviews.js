@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { Sequelize } = require('sequelize');
-const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireAuth, requireRole, requireSellerApproved } = require('../../middleware/auth');
 const { handleValidationErrors, createReviewValidation } = require('../../middleware/validate');
 const { Review, Order, User, Seller } = require('../../models');
 const { recalculateSellerRatings } = require('../../lib/sellerRatingHelper');
@@ -53,7 +53,7 @@ router.get('/seller/:sellerId', async (req, res) => {
 });
 
 // Satıcının kendi yorumlarını listele (yanıt yazmak için panelden çekilir)
-router.get('/mine', requireAuth, requireRole('seller'), async (req, res) => {
+router.get('/mine', requireAuth, requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const seller = await Seller.findOne({ where: { user_id: req.session.user.id }, attributes: ['id'] });
         if (!seller) return res.status(404).json({ success: false, message: 'Satıcı kaydı bulunamadı.' });
@@ -84,7 +84,7 @@ router.get('/mine', requireAuth, requireRole('seller'), async (req, res) => {
 });
 
 // Satıcı: yorumu silme isteği gönder (admin onaylayacak)
-router.post('/mine/:id/request-deletion', requireAuth, requireRole('seller'), async (req, res) => {
+router.post('/mine/:id/request-deletion', requireAuth, requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const reviewId = parseInt(req.params.id);
         if (!reviewId) return res.status(400).json({ success: false, message: 'Geçersiz yorum ID.' });
@@ -106,7 +106,7 @@ router.post('/mine/:id/request-deletion', requireAuth, requireRole('seller'), as
 });
 
 // Satıcı: yoruma yanıt yaz (sadece kendi yorumlarına)
-router.post('/:id/reply', requireAuth, requireRole('seller'), async (req, res) => {
+router.post('/:id/reply', requireAuth, requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const reviewId = parseInt(req.params.id);
         const reply = (req.body && req.body.reply || '').toString().trim();
@@ -148,7 +148,7 @@ router.post('/:id/reply', requireAuth, requireRole('seller'), async (req, res) =
 });
 
 // Satıcı: kendi yanıtını sil
-router.delete('/:id/reply', requireAuth, requireRole('seller'), async (req, res) => {
+router.delete('/:id/reply', requireAuth, requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const reviewId = parseInt(req.params.id);
         if (!reviewId) return res.status(400).json({ success: false, message: 'Geçersiz yorum ID.' });

@@ -2019,9 +2019,9 @@ async function initializeSellerPages() {
     if (!sellerId && path.includes('/seller/')) {
         try {
             const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-            const response = await fetch(`${baseUrl}/api/auth/me`, {
+            const response = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
                 credentials: 'include'
-            });
+            }));
             if (response.ok) {
                 const data = await response.json();
                 if (data.success && data.user && data.user.sellerId) {

@@ -30,7 +30,8 @@
         if (p.startsWith('/seller') || p.startsWith('/courier') || p.startsWith('/admin')) return true;
         if (p.startsWith('/register/documents')) return true;
         
-        // Alıcı odaklı tüm sayfalarda (Giriş/Kayıt dahil) konum bilgisi aktif olmalı
+        // Alıcı odaklı tüm sayfalarda (Giriş/Kayıt dahil) konum çubuğu görünür;
+        // ancak zorunlu (kapatılamayan) modal giriş/kayıtta açılmaz (bkz. init / isAuthPage)
         return false;
     }
 
@@ -653,9 +654,16 @@
             showBuyerPicker();
             return;
         }
-        if (!readStored()) {
+        // Giriş/kayıt sayfalarında konum çipi görünür kalır ama kapatılamayan modal kendiliğinden
+        // açılmaz: yeni ziyaretçi konum girmeden de giriş yapabilmeli / kayıt olabilmeli.
+        if (!readStored() && !isAuthPage()) {
             openDeliveryModal({ mode: 'blocking' });
         }
+    }
+
+    function isAuthPage() {
+        const p = (window.location.pathname || '').toLowerCase();
+        return p === '/login' || p === '/register' || p.startsWith('/auth/');
     }
 
     window.getDeliveryArea = function () {

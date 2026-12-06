@@ -62,7 +62,35 @@ async function updateAddress(userId, addressId, body) {
         if (title) changes.title = title.trim();
         if (district) changes.district = district.trim();
         if (city) changes.city = city.trim();
-        if (detail) changes.full_address = `${detail.trim()}, ${district || ''}, ${city || ''}`.replace(/^,\s*|,\s*$/g, '');
+        // Tam adres "detay, ilçe, il" biçiminde. Gönderilmeyen ilçe/il mevcut kayıttan alınır: eskiden yalnızca
+        // detay güncellenince il ve ilçe tam adresten düşüyordu.
+        const join = (...parts) => parts.map((p) => String(p || '').trim()).filter(Boolean).join(', ');
+        const newDistrict = changes.district || address.district;
+        const newCity = changes.city || address.city;
+        // Düzenleme formu detay alanını tam adresle ("detay, ilçe, il") doldurur: sondaki ilçe/il eki
+        // tekrar eklenmesin diye çıkarılır (yoksa her kayıtta ", ilçe, il" bir kez daha uzuyordu).
+        const stripSuffix = (text, ...suffixes) => {
+            let t = String(text || '').trim();
+            for (const sfx of suffixes) {
+                if (!sfx || t.length <= sfx.length || !t.toLocaleLowerCase('tr-TR').endsWith(sfx.toLocaleLowerCase('tr-TR'))) continue;
+                const head = t.slice(0, t.length - sfx.length).trimEnd();
+                if (!head.endsWith(',')) continue; // ek ayrı bir parça olmalı ("..., Kadıköy, İstanbul")
+                t = head.slice(0, -1).trim();
+                break;
+            }
+            return t;
+        };
+        if (detail && detail.trim()) {
+            const bare = stripSuffix(detail, join(address.district, address.city), join(newDistrict, newCity));
+            changes.full_address = join(bare || detail, newDistrict, newCity);
+        } else if (changes.district || changes.city) {
+            // Detay gönderilmeden ilçe/il değiştiyse tam adresin sonundaki eski ilçe/il de güncellensin
+            const oldSuffix = join(address.district, address.city);
+            const full = String(address.full_address || '');
+            if (oldSuffix && full.endsWith(oldSuffix)) {
+                changes.full_address = join(full.slice(0, full.length - oldSuffix.length).replace(/,\s*$/, ''), newDistrict, newCity);
+            }
+        }
         if (isDefault !== undefined) changes.is_default = !!isDefault;
         // Haritadan konum seçimi; aralık dışı değer yok sayılır
         for (const [key, value, limit] of [['latitude', latitude, 90], ['longitude', longitude, 180]]) {

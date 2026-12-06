@@ -195,11 +195,19 @@ function startScheduledTasks() {
     if (_tasksStarted) return;
     _tasksStarted = true;
 
-    // Her 60 saniyede bir tüm görevleri çalıştır
+    // Her 60 saniyede bir tüm görevleri çalıştır. Önceki tur bitmediyse (yavaş DB / iyzico sorguları)
+    // yenisi başlamaz: aynı siparişe iki tur aynı anda iptal/mutabakat denemesin.
+    let running = false;
     const tick = async () => {
-        try { await applyScheduleAutoToggle(); } catch (_) {}
-        try { await applyOrderTimeout(); } catch (_) {}
-        try { await cleanupAbandonedPayments(); } catch (_) {}
+        if (running) return;
+        running = true;
+        try {
+            try { await applyScheduleAutoToggle(); } catch (_) {}
+            try { await applyOrderTimeout(); } catch (_) {}
+            try { await cleanupAbandonedPayments(); } catch (_) {}
+        } finally {
+            running = false;
+        }
     };
 
     // İlk çalıştırma: server start sonrası 10 sn bekle (DB hazır olsun)

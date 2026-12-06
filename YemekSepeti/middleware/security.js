@@ -65,10 +65,13 @@ const apiLimiter = rateLimit({
     skip: shouldSkipRateLimit
 });
 
-// Auth endpoint'leri: 15 dakikada 10 deneme (brute-force önleme)
+// Auth endpoint'leri: 15 dakikada 10 BAŞARISIZ deneme (brute-force önleme).
+// Başarılı girişler sayılmaz: aynı IP'yi paylaşan kullanıcılar (ofis, yurt, mobil operatör NAT'ı)
+// birbirinin başarılı girişleri yüzünden kilitlenmesin.
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
+    skipSuccessfulRequests: true,
     keyGenerator: socketIpKey,
     message: { success: false, message: 'Çok fazla giriş denemesi. 15 dakika sonra tekrar deneyin.' },
     standardHeaders: true,

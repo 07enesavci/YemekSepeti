@@ -4,7 +4,7 @@
  */
 const express = require("express");
 const { positiveId } = require('../../../lib/numbers');
-const { requireRole } = require("../../../middleware/auth");
+const { requireRole, requireSellerApproved } = require("../../../middleware/auth");
 const { Seller, Address, Order, OrderItem, User, CourierTask, Courier } = require("../../../models");
 const { Op } = require("sequelize");
 const { createNotification } = require("../../../lib/notificationHelper");
@@ -17,7 +17,7 @@ const { writeLog } = require("../../../config/logger");
 const router = express.Router();
 
 
-router.get("/seller/orders", requireRole('seller'), async (req, res) => {
+router.get("/seller/orders", requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const userId = req.session?.user?.id;
         if (!userId) return res.status(401).json({ success: false, orders: [], message: "Oturum bulunamadı." });
@@ -117,7 +117,7 @@ router.get("/seller/orders", requireRole('seller'), async (req, res) => {
 });
 
 
-router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) => {
+router.put("/seller/orders/:id/status", requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
         const sellerId = req.session.user.id;
@@ -355,7 +355,7 @@ router.put("/seller/orders/:id/status", requireRole('seller'), async (req, res) 
 });
 
 
-router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res) => {
+router.post("/seller/assign-courier/:id", requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const orderId = positiveId(req.params.id);
         if (!orderId) return res.status(400).json({ success: false, message: 'Geçersiz kimlik.' });
@@ -418,7 +418,7 @@ router.post("/seller/assign-courier/:id", requireRole('seller'), async (req, res
 // ═══════════════════════════════════════════════════════════
 // KENDİ KURYESİNE SİPARİŞ ATA (Zincir Restoran)
 // ═══════════════════════════════════════════════════════════
-router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req, res) => {
+router.post("/seller/assign-own-courier/:id", requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
         const userId = req.session.user.id;
@@ -476,7 +476,9 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
             return res.status(404).json({ success: false, message: "Bu kurye kadronuzda bulunamadı." });
         }
 
-        // Siparişe kurye ata — durum 'on_delivery' olarak güncellenir (kurye yola çıkıyor).
+        // Siparişe kurye ata — durum 'ready' kalır: paket henüz restoranda. 'on_delivery'ye kurye
+        // "teslim al" adımında geçer (platform havuzundan kabulde de böyle); eskiden atama anında
+        // "yolda" görünüyordu.
         // WHERE'e courier_id:null eklenerek atomik hale getirildi (TOCTOU önlemi — iki eşzamanlı
         // atama isteğinden sadece biri başarılı olur).
         // Görev kaydı aynı transaction'da: zorunlu alanlar eksik olduğu için kayıt her seferinde başarısız oluyor,
@@ -489,7 +491,7 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
         const deliveryLocation = (addr && ([addr.district, addr.city].filter(Boolean).join(', ') || addr.full_address)) || 'Adres bilgisi yok';
         const newTaskId = await Order.sequelize.transaction(async (transaction) => {
             const [assignedRows] = await Order.update(
-                { courier_id: courier.user.id, status: 'on_delivery' },
+                { courier_id: courier.user.id },
                 { where: { id: orderId, courier_id: null, status: 'ready' }, transaction }
             );
             if (assignedRows === 0) return null;
@@ -522,7 +524,7 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
             if (buyerOrder) {
                 global.io.to(`buyer-${buyerOrder.user_id}`).emit('order_status_updated', {
                     orderId: orderId,
-                    status: 'on_delivery',
+                    status: 'ready',
                     deliveryType: buyerOrder.delivery_type,
                     message: `Siparişiniz kuryeye atandı. Kurye: ${courier.user.fullname}`
                 });
@@ -531,11 +533,11 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
             // Satıcıya bildir (diğer sekmeler için)
             global.io.to(`seller-${userId}`).emit('order_status_updated', {
                 orderId: orderId,
-                status: 'on_delivery',
+                status: 'ready',
                 deliveryType: order.delivery_type
             });
             // Admin sipariş sayfası canlı güncellensin
-            global.io.to('admin').emit('admin_orders_updated', { reason: 'status', orderId: orderId, status: 'on_delivery' });
+            global.io.to('admin').emit('admin_orders_updated', { reason: 'courier_assigned', orderId: orderId });
         }
 
         res.json({
@@ -550,7 +552,7 @@ router.post("/seller/assign-own-courier/:id", requireRole('seller'), async (req,
 });
 
 
-router.post("/seller/cargo-ship/:id", requireRole('seller'), async (req, res) => {
+router.post("/seller/cargo-ship/:id", requireRole('seller'), requireSellerApproved, async (req, res) => {
     try {
         const orderId = parseInt(req.params.id);
         const userId = req.session.user.id;

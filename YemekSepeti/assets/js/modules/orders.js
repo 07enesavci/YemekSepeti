@@ -662,10 +662,10 @@ async function renderOrders() {
     if (!userId) {
         try {
             const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-            const authResponse = await fetch(`${baseUrl}/api/auth/me`, {
+            const authResponse = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
                 method: 'GET',
                 credentials: 'include'
-            });
+            }));
             if (authResponse.ok) {
                 const authData = await authResponse.json();
                 if (authData.success && authData.user && authData.user.id) {

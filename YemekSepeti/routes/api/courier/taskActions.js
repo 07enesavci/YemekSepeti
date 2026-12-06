@@ -39,6 +39,12 @@ router.post("/tasks/:id/accept", async (req, res) => {
             return res.status(400).json({ success: false, message: "Bu sipariş henüz hazır değil." });
         }
 
+        // Pasif kurye görev alamaz (uygun görev listesi de pasifken boş döner; doğrudan istekle aşılamasın)
+        const meUser = await User.findByPk(courierId, { attributes: ['courier_status'] });
+        if (meUser && meUser.courier_status === 'offline') {
+            return res.status(403).json({ success: false, message: "Pasif durumdasınız. Görev almak için durumunuzu aktif yapın." });
+        }
+
         // Bir satıcının kadrosundaki kurye yalnızca o satıcının siparişlerini alabilir (liste de böyle filtrelenir)
         const me = await Courier.findOne({ where: { user_id: courierId }, attributes: ['seller_id'] });
         if (me && me.seller_id && me.seller_id !== orderRecord.seller_id) {
@@ -327,8 +333,9 @@ async function respondToAssignment(courierId, taskId, accept) {
             return { status: 409, message: "Bu sipariş artık aktif değil." };
         }
         if (accept) {
+            // Sipariş 'ready' kalır: kurye restorana gidiyor, paket henüz alınmadı.
+            // 'on_delivery'ye "teslim al" (/pickup) adımında geçer.
             await task.update({ status: 'on_way' }, { transaction });
-            await order.update({ status: 'on_delivery' }, { transaction });
         } else {
             await task.update({ status: 'cancelled' }, { transaction });
             await order.update({ courier_id: null, status: 'ready' }, { transaction });
@@ -345,7 +352,7 @@ router.put("/tasks/:id/accept-assigned", async (req, res) => {
         if (order && global.io) {
             global.io.to(`buyer-${order.user_id}`).emit('order_status_updated', {
                 orderId: order.id,
-                status: 'on_delivery',
+                status: 'ready',
                 orderNumber: order.order_number,
                 message: 'Kurye siparişinizi almak için yola çıktı.'
             });
@@ -363,8 +370,23 @@ router.put("/tasks/:id/reject-assigned", async (req, res) => {
         if (!taskId) return res.status(400).json({ success: false, message: "Geçersiz görev ID." });
         const { status, message, order } = await respondToAssignment(req.session.user.id, taskId, false);
         if (order && global.io) {
-            global.io.emit('order_pool_added', { orderId: order.id });
-            global.io.to(`buyer-${order.user_id}`).emit('order_status_updated', { orderId: order.id, status: 'ready', orderNumber: order.order_number });
+            // Ret zaten kaydedildi: yayın sırasındaki bir hata kuryeye "başarısız" yanıtı döndürmemeli
+            try {
+                // Havuz duyurusu satıcı tarafıyla aynı (orders/seller.js): kendi kuryesi olan satıcının
+                // siparişi yalnızca o satıcının kuryelerine duyurulur, tüm kuryelere değil.
+                const sellerForPool = await Seller.findByPk(order.seller_id, { attributes: ['has_own_couriers'] });
+                if (!sellerForPool || !sellerForPool.has_own_couriers) {
+                    global.io.emit('order_pool_added', { orderId: order.id });
+                } else {
+                    const ownCouriers = await Courier.findAll({ where: { seller_id: order.seller_id, is_active: true }, attributes: ['user_id'] });
+                    ownCouriers.forEach(c => {
+                        global.io.to(`courier-${c.user_id}`).emit('order_pool_added', { orderId: order.id });
+                    });
+                }
+                global.io.to(`buyer-${order.user_id}`).emit('order_status_updated', { orderId: order.id, status: 'ready', orderNumber: order.order_number });
+            } catch (emitErr) {
+                console.error('REJECT-ASSIGNED yayın hatası:', emitErr.message);
+            }
         }
         return res.status(status).json({ success: status === 200, message: message || "Görev reddedildi. Sipariş tekrar havuza alındı." });
     } catch (error) {

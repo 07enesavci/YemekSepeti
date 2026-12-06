@@ -143,8 +143,15 @@
 <div class="panel-layout">
     <%- include('../partials/sidebar') %>
     <main class="panel-content">
+        <%# Normal ve Uzak Mesafe (kargo) menü kontrolü aynı şablonu kullanır; fark yalnızca uzakMesafe bayrağı %>
+        <% const isUzakMesafeView = typeof uzakMesafe !== 'undefined' && uzakMesafe === true; %>
+        <% if (isUzakMesafeView) { %>
+        <h1 class="panel-title">Uzak Mesafe Menü Kontrol Paneli</h1>
+        <p class="panel-subtitle">Sadece Uzak Mesafe (Kargo) ürünlerini görüntüleyebilir, düzenleyebilir veya onaylayabilirsiniz.</p>
+        <% } else { %>
         <h1 class="panel-title">Menü Kontrol Paneli</h1>
         <p class="panel-subtitle">Tüm satıcıların ürünlerini görüntüleyebilir, düzenleyebilir, onaylayabilir veya kaldırabilirsiniz.</p>
+        <% } %>
 
         <form id="menu-filter-form" class="filter-bar">
             <div class="form-group">
@@ -317,7 +324,7 @@ async function loadMenuItems() {
     if (search) params.append('search', search);
     if (province) params.append('province', province);
     if (district) params.append('district', district);
-    params.append('isUzakMesafe', 'false');
+    params.append('isUzakMesafe', '<%= isUzakMesafeView ? "true" : "false" %>');
 
     try {
         const res = await fetch(`${baseUrl}/api/admin/menu-items?${params.toString()}`, { credentials: 'include' });

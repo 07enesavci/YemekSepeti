@@ -5,7 +5,8 @@ const express = require("express");
 const crypto = require("crypto");
 const { User, EmailVerificationCode } = require("../../../models");
 const { Op } = require("sequelize");
-const { sendVerificationCode } = require("../../../config/email");
+const { sendVerificationCode, checkMailHealth } = require("../../../config/email");
+const { writeLog } = require("../../../config/logger");
 const { validatePassword } = require('../../../lib/passwordPolicy');
 const { body } = require('express-validator');
 const { strictLimiter, verifyCodeLimiter } = require('../../../middleware/security');
@@ -51,6 +52,7 @@ router.post("/register", strictLimiter, [
 ], handleValidationErrors, async (req, res) => {
     const { email } = req.body;
     const GENERIC_MSG = "Eğer bu e-posta geçerliyse, doğrulama kodu gönderildi.";
+    const MAIL_DOWN_MSG = "Doğrulama kodu şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.";
     try {
         const domainType = getDomainType(req);
         if (domainType === 'admin') {
@@ -59,13 +61,23 @@ router.post("/register", strictLimiter, [
 
         const existingUser = await User.findOne({ where: { email }, attributes: ['id', 'email'] });
         if (existingUser) {
-            // Email adresinin varlığını sızdırma — her zaman aynı mesaj
+            // Email adresinin varlığını sızdırma — her zaman aynı mesaj. SMTP arızasında kayıtsız adres 503
+            // aldığı için kayıtlı adres de aynı 503'ü almalı (yoksa 200/503 farkı hesabın varlığını ele verir).
+            if (!(await checkMailHealth())) {
+                return res.status(503).json({ success: false, message: MAIL_DOWN_MSG });
+            }
             return res.json({ success: true, requiresVerification: true, message: GENERIC_MSG });
         }
 
         const code = generateVerificationCode();
         await saveVerificationCode(email, code, 'registration');
-        await sendVerificationCode(email, code, 'registration');
+        const sent = await sendVerificationCode(email, code, 'registration');
+        if (!sent || !sent.success) {
+            // SMTP çalışmıyorsa kullanıcı hiç gelmeyecek bir kodu beklemesin
+            await EmailVerificationCode.destroy({ where: { email: email, type: 'registration' } }).catch(() => {});
+            writeLog('ERROR', 'Kayıt doğrulama kodu gönderilemedi', { error: sent && sent.error });
+            return res.status(503).json({ success: false, message: MAIL_DOWN_MSG });
+        }
 
         res.json({ success: true, requiresVerification: true, message: GENERIC_MSG });
     } catch (error) {

@@ -73,9 +73,9 @@ async function getCurrentUser() {
 
     try {
         const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-        const response = await fetch(`${baseUrl}/api/auth/me`, {
+        const response = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
             credentials: 'include'
-        }).catch(() => null);
+        })).catch(() => null);
 
         if (response && response.ok) {
             const data = await response.json();
@@ -316,9 +316,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!isAuthPage) {
         try {
             const baseUrl = window.getBaseUrl ? window.getBaseUrl() : '';
-            const response = await fetch(`${baseUrl}/api/auth/me`, {
+            const response = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
                 credentials: 'include'
-            }).catch(() => null);
+            })).catch(() => null);
 
             if (!response || !response.ok) {
                 if (!response || response.status === 401 || response.status === 403) {

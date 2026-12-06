@@ -1,13 +1,23 @@
 /**
  * Test kullanıcılarını veritabanına ekler.
- * Şifre: 123456 (bcrypt ile hashlenir)
+ * Şifre: Test1234 (bcrypt ile hashlenir; SEED_PASSWORD ile değiştirilebilir)
  * Çalıştırma: node scripts/seed-users.js (YemekSepeti klasöründen)
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
-const { User, Seller, Meal, sequelize } = require('../models');
+const { User, Seller, Courier, Meal, sequelize } = require('../models');
+const { validatePassword } = require('../lib/passwordPolicy');
 
-const TEST_PASSWORD = '123456';
+// Uygulamanın kendi şifre kuralına uymalı (8+ karakter, büyük harf, rakam): eskiden 123456 idi ve
+// şifre değiştirme/sıfırlama ekranları bu şifreyi reddediyordu.
+const TEST_PASSWORD = process.env.SEED_PASSWORD || 'Test1234';
+{
+  const check = validatePassword(TEST_PASSWORD);
+  if (!check.ok) {
+    console.error('❌ Seed şifresi şifre kuralına uymuyor:', check.message);
+    process.exit(1);
+  }
+}
 
 const USERS = [
   { email: 'admin@gmail.com', fullname: 'Admin', role: 'admin' },
@@ -35,7 +45,7 @@ async function seed() {
   }
 
   const hashedPassword = await hashPassword(TEST_PASSWORD);
-  console.log('🔐 Şifre hash\'lendi (123456).');
+  console.log(`🔐 Şifre hash'lendi (${TEST_PASSWORD}).`);
 
   for (const u of USERS) {
     const [user, created] = await User.findOrCreate({
@@ -132,6 +142,8 @@ async function seed() {
               description: m.description,
               price: m.price,
               is_available: true,
+              // Onaysız yemek menüde görünmez; seed verisi doğrudan kullanılabilir olsun
+              is_approved: true,
               stock_quantity: -1
             }))
           );
@@ -139,9 +151,20 @@ async function seed() {
         }
       }
     }
+
+    // Kurye paneli couriers kaydı (onaylı) olmadan açılmaz; görev alabilmesi için durumu da aktif olmalı
+    if (u.role === 'courier') {
+      const [courier, courierCreated] = await Courier.findOrCreate({
+        where: { user_id: user.id },
+        defaults: { user_id: user.id, is_active: true }
+      });
+      if (!courier.is_active) await courier.update({ is_active: true });
+      await user.update({ courier_status: 'online' });
+      console.log(`   └─ Kurye kaydı ${courierCreated ? 'oluşturuldu' : 'hazır'} (onaylı, aktif)`);
+    }
   }
 
-  console.log('\n✅ Tüm test kullanıcıları hazır. Şifre: 123456');
+  console.log(`\n✅ Tüm test kullanıcıları hazır. Şifre: ${TEST_PASSWORD}`);
   await sequelize.close();
   process.exit(0);
 }

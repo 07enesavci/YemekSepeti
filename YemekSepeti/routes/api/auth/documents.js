@@ -269,7 +269,24 @@ function saveBase64ToFile(fieldName, dataUrlOrBase64, destDir) {
     return '/uploads/merchants/' + filename;
 }
 
-router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, submitDocumentsJsonValidation, handleValidate, async (req, res) => {
+// Gövde burada, oturum/rol kontrolünden SONRA ayrıştırılır (server.js genel 2MB parser'ı bu ucu atlar).
+// 4 belge x 5MB base64 (~%33 şişme) ≈ 27MB; IIS sınırı 30MB (web.config maxAllowedContentLength).
+const documentsJsonParser = express.json({ limit: '28mb' });
+// server.js'teki null byte / CRLF temizliği gövde boşken çalıştı; ayrıştırılan gövdeye burada uygulanır
+function sanitizeParsedBody(req, _res, next) {
+    const clean = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        for (const k of Object.keys(obj)) {
+            if (typeof obj[k] === 'string') obj[k] = obj[k].replace(/[\x00\r\n]/g, ''); // eslint-disable-line no-control-regex -- null byte bilerek siliniyor
+            else if (obj[k] && typeof obj[k] === 'object') clean(obj[k]);
+        }
+    };
+    if (req.body === undefined) req.body = {};
+    clean(req.body);
+    next();
+}
+
+router.post("/submit-documents-json", uploadLimiter, requireDocumentUploader, documentsJsonParser, sanitizeParsedBody, submitDocumentsJsonValidation, handleValidate, async (req, res) => {
     const addr = (req.body && req.body.address) || {};
     if (typeof addr !== 'object' || ['city', 'district', 'neighborhood', 'full_address'].some((k) => addr[k] != null && typeof addr[k] !== 'string')) {
         return res.status(400).json({ success: false, message: "Geçersiz adres bilgisi." });

@@ -41,9 +41,9 @@ document.addEventListener('DOMContentLoaded', async ()=>{
             {
                 baseUrl='';
             }
-            var response=await fetch(baseUrl + '/api/auth/me', {
+            var response=await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(baseUrl + '/api/auth/me', {
                 credentials: 'include'
-            });
+            }));
             
             if (!response.ok) 
             {

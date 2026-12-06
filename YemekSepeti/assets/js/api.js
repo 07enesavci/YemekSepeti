@@ -38,6 +38,25 @@ window.apiFetch = async function(url, options) {
     return fetch(url, options);
 };
 
+// /api/auth/me paylaşımlı çağrı: sayfa açılışında header, sepet, yüzen sepet vb. aynı anda soruyordu
+// (misafirde konsola 5 ayrı 401 düşüyordu). Yalnızca HÂLÂ SÜREN istek paylaşılır; istek bitince sonuç
+// saklanmaz (giriş/çıkış sonrası eski oturum durumu dönmesin). Her çağıran kendi Response kopyasını alır.
+window.fetchAuthMe = window.fetchAuthMe || (function() {
+    let pending = null;
+    let pendingUrl = '';
+    return function(baseUrl) {
+        const url = (baseUrl || '') + '/api/auth/me';
+        if (!pending || pendingUrl !== url) {
+            pendingUrl = url;
+            const p = fetch(url, { credentials: 'include' });
+            pending = p;
+            const clear = () => { if (pending === p) pending = null; };
+            p.then(clear, clear);
+        }
+        return pending.then((r) => r.clone());
+    };
+})();
+
 window.getBaseUrl=function() {
     const port=window.location.port;
     // Yalnızca tipik frontend dev portlarından backend'e (3000) yönlendir

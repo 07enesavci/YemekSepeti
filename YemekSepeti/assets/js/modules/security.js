@@ -23,9 +23,9 @@ const BUYER_API = {
     get2FAStatus: async () => {
         try {
             const baseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.getBaseUrl ? window.getBaseUrl() : '');
-            const response = await fetch(`${baseUrl}/api/auth/me`, {
+            const response = await (window.fetchAuthMe ? window.fetchAuthMe(baseUrl) : fetch(`${baseUrl}/api/auth/me`, {
                 credentials: 'include'
-            });
+            }));
             if (!response.ok) {
                 throw new Error('Kullanıcı bilgileri alınamadı');
             }

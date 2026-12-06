@@ -33,8 +33,13 @@ try {
         return originalEmitWarning.apply(process, arguments);
     };
 
+    // BİLİNÇLİ TERCİH: yakalanmamış istisna loglanır, süreç kapatılmaz. Kapatmak (Node önerisi) kaynağı
+    // bilinmeyen tekrarlayan bir hatada (ör. bulut MySQL bağlantı kopması → dinleyicisiz 'error') IISNode
+    // altında çök-yeniden başla döngüsüne ve canlı sipariş socket'lerinin kopmasına yol açabilir.
+    // Bu loglar düzenli izlenmeli; görülen her kaynak yerinde yakalanmalı.
     process.on('uncaughtException', (error) => {
-        writeLog('ERROR', 'Uncaught Exception', { message: error.message, stack: error.stack });
+        writeLog('ERROR', 'Uncaught Exception', { message: error && error.message, stack: error && error.stack });
+        console.error('Uncaught Exception:', error);
     });
 
     process.on('unhandledRejection', (reason, promise) => {
@@ -152,7 +157,12 @@ try {
         next();
     });
 
-    app.use(express.json({ limit: '2mb' }));
+    // Base64 belge yükleme (4 belge x 5MB) 2MB'a sığmaz: o uç gövdesini kendisi, oturum/rol
+    // kontrolünden SONRA daha yüksek limitle ayrıştırır (routes/api/auth/documents.js).
+    const jsonParser = express.json({ limit: '2mb' });
+    app.use((req, res, next) => (
+        req.method === 'POST' && req.path === '/api/auth/submit-documents-json' ? next() : jsonParser(req, res, next)
+    ));
     app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
     // Express 5 uyumu:
@@ -861,7 +871,7 @@ try {
     app.get("/admin/couriers", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/couriers", { title: "Kurye Onayları", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/all-couriers", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/all-couriers", { title: "Tüm Kuryeler", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/menu-control", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/menu-control", { title: "Menü Kontrol", pageCss: "admin.css", pageJs: "admin.js" }));
-    app.get("/admin/uzak-mesafe-menu-control", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/uzak-mesafe-menu-control", { title: "Uzak Mesafe Menü Kontrol", pageCss: "admin.css", pageJs: "admin.js" }));
+    app.get("/admin/uzak-mesafe-menu-control", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/menu-control", { title: "Uzak Mesafe Menü Kontrol", pageCss: "admin.css", pageJs: "admin.js", uzakMesafe: true }));
     app.get("/admin/reports", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/reports", { title: "Raporlar", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/review-requests", requireRole(['admin','super_admin','support']), (req, res) => res.render("admin/review-requests", { title: "Dükkan Yorumları", pageCss: "admin.css", pageJs: "admin.js" }));
     app.get("/admin/withdrawals", requireRole(['admin','super_admin']), (req, res) => res.render("admin/withdrawals", { title: "Para Çekme Talepleri", pageCss: "admin.css" }));

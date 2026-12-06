@@ -12,6 +12,18 @@ const num = (v) => parseFloat(v) || 0;
 const countIf = (status) => literal(`COUNT(CASE WHEN status IN (${status.map((s) => sequelize.escape(s)).join(', ')}) THEN 1 END)`);
 const sumDelivered = (expr) => literal(`COALESCE(SUM(CASE WHEN status = 'delivered' THEN ${expr} ELSE 0 END), 0)`);
 
+// Kupon maliyetini kuponu veren üstlenir: satıcının KENDİ kuponunun indirimi satıcı kazancından düşer;
+// admin/platform kuponunun indirimini platform karşılar (satıcı indirimsiz tutarı kazanır).
+// Bağ coupon_usages.order_id üzerinden kurulur (kupon kodu sonradan değişse de doğru kalır).
+// Yalnızca Order.findOne/findAll içinde (tablo takma adı `Order`) kullanılır.
+const SELLER_FUNDED_DISCOUNT = `(CASE WHEN EXISTS (
+    SELECT 1 FROM coupon_usages cu
+    JOIN coupons c ON c.id = cu.coupon_id
+    JOIN sellers s ON s.id = \`Order\`.\`seller_id\`
+    WHERE cu.order_id = \`Order\`.\`id\` AND c.created_by = s.user_id
+) THEN \`Order\`.\`discount_amount\` ELSE 0 END)`;
+const SELLER_NET = `(subtotal - ${SELLER_FUNDED_DISCOUNT})`;
+
 async function sellerEarnings(sellerId, period) {
     const since = periodStart(period);
     const row = await Order.findOne({
@@ -20,9 +32,11 @@ async function sellerEarnings(sellerId, period) {
             [fn('COUNT', col('id')), 'total'],
             [sumDelivered('subtotal'), 'revenue'],
             [sumDelivered('delivery_fee'), 'fees'],
-            [sumDelivered('discount_amount'), 'discounts'],
-            // Net kazanç: ürün toplamı - indirim (teslimat ücreti kuryenin/platformun payıdır, dahil edilmez)
-            [sumDelivered('subtotal - discount_amount'), 'earnings'],
+            // Kazanç sayfasında satıcıdan düşülen kalem olarak gösterilir: yalnızca satıcının kendi kuponları
+            [sumDelivered(SELLER_FUNDED_DISCOUNT), 'discounts'],
+            // Net kazanç: ürün toplamı - satıcının kendi kuponlarının indirimi
+            // (teslimat ücreti kuryenin/platformun payıdır, dahil edilmez; platform kuponu satıcıdan düşmez)
+            [sumDelivered(SELLER_NET), 'earnings'],
             [countIf(['delivered']), 'completed'],
             [countIf(['cancelled']), 'cancelled']
         ],
@@ -39,7 +53,7 @@ const maskName = (name) => `${(name || '').charAt(0)}*** ${(name || '').slice(-1
 async function sellerDashboard(seller) {
     const today = await Order.findOne({
         where: { seller_id: seller.id, created_at: { [Op.gte]: startOfDay() } },
-        attributes: [[countIf(['pending', 'confirmed']), 'fresh'], [countIf(['delivered']), 'completed'], [sumDelivered('subtotal - discount_amount'), 'earnings']],
+        attributes: [[countIf(['pending', 'confirmed']), 'fresh'], [countIf(['delivered']), 'completed'], [sumDelivered(SELLER_NET), 'earnings']],
         raw: true
     });
     const recent = await Order.findAll({

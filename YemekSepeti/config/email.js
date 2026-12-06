@@ -92,6 +92,21 @@ async function sendEmail(to, subject, html, text = null) {
     }
 }
 
+/**
+ * SMTP sunucusuna bağlanılabiliyor mu? (e-posta göndermeden). Test modunda (canlı kimlik bilgisi yok) daima true.
+ * Kayıt akışı, kayıtlı/kayıtsız e-postaya SMTP arızasında aynı yanıtı verebilmek için kullanır.
+ */
+async function checkMailHealth() {
+    try {
+        const transporter = createTransporter();
+        if (cachedMode === 'test' || typeof transporter.verify !== 'function') return true;
+        await transporter.verify();
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
 async function sendVerificationCode(email, code, type = 'registration') {
     const typeNames = {
         'registration': 'Kayıt Doğrulama',
@@ -887,6 +902,7 @@ async function sendFeedbackConfirmationEmail(email, ticketId, subject) {
 module.exports = {
     sendEmail,
     sendVerificationCode,
+    checkMailHealth,
     sendPasswordResetLink,
     sendSellerApprovalEmail,
     sendSellerRejectionEmail,

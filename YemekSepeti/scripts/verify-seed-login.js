@@ -1,11 +1,11 @@
 /**
- * Seed kullanıcılarıyla giriş testi (şifre: 123456)
+ * Seed kullanıcılarıyla giriş testi (şifre: seed-users.js ile aynı — Test1234 veya SEED_PASSWORD)
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const { User, Seller, sequelize } = require('../models');
 
-const TEST_PASSWORD = '123456';
+const TEST_PASSWORD = process.env.SEED_PASSWORD || 'Test1234';
 const EMAILS = [
   'admin@gmail.com',
   'enes@gmail.com',
@@ -19,7 +19,7 @@ const EMAILS = [
 
 async function verify() {
   await sequelize.authenticate();
-  console.log('Giriş testi (şifre: 123456)\n');
+  console.log(`Giriş testi (şifre: ${TEST_PASSWORD})\n`);
 
   for (const email of EMAILS) {
     const user = await User.scope('withPassword').findOne({ where: { email }, include: [{ model: Seller, as: 'seller', required: false }] });
