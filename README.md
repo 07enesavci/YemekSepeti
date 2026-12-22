@@ -1,4 +1,6 @@
 # Yemek Sepeti / Ev Lezzetleri
+[![Testler](https://github.com/07enesavci/YemekSepeti/actions/workflows/test.yml/badge.svg)](https://github.com/07enesavci/YemekSepeti/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/07enesavci/YemekSepeti?sort=semver)](https://github.com/07enesavci/YemekSepeti/releases)
 
 Web tabanlı yemek sipariş ve teslimat uygulaması. Alıcılar restoranlardan sipariş verir, satıcılar menü/sipariş yönetir, kuryeler teslimat yapar; admin paneli ile satıcı/kurye onayları ve raporlar yönetilir.
 
